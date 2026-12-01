@@ -10,6 +10,6 @@ class FinancialYear extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'is_current' => 'boolean'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'is_current' => 'boolean', 'subscription_required' => 'boolean', 'grace_until' => 'date', 'opened_at' => 'datetime', 'subscription_fee' => 'decimal:2'];
     }
 }

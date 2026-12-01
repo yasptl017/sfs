@@ -12,7 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // a year whose subscription is not paid becomes read-only for the office after the April grace period
+        $middleware->web(append: [\App\Http\Middleware\EnsureYearSubscription::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

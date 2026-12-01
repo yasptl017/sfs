@@ -28,8 +28,7 @@ E = env(os.path.join(ROOT, ".env"))
 db = pymysql.connect(host=E["DB_HOST"], port=int(E["DB_PORT"]), user=E["DB_USERNAME"], password=E["DB_PASSWORD"], database=E["DB_DATABASE"], charset="utf8mb4")
 cur = db.cursor()
 RANGES = ["Bayad", "Bhiloda", "Dhansura", "Himatnagar", "Idar", "Khedbrahma", "Malpur", "Meghraj", "Modasa", "Prantij", "Talod", "Vadali", "Vijaynagar"]
-SOURCES = {"2025-26": ["DIvision Range Fin. System/Division SFS 25-26 RFS.xlsx"] + [f"Range Finance System/{r} SFS 25-26 RFS.xlsx" for r in RANGES],
-           "2026-27": ["Division SFS 26-27 RFS.xlsx"]}
+SOURCES = {"2026-27": ["Division SFS 26-27 RFS.xlsx"]}   # 2025-26 registers were removed on 1 Dec 2026 (user decision); the table layout was derived from both years
 SHEETS = {"d_wager_salaries": ("D.Wager Salary", 0), "d_wager_arrears": ("D.Wager Arrears", 1)}   # (sheet name, header row index)
 RENAME = {"Sr.": "serial_number", "D.Wager Code": "d_wager_code", "D.Wager Name": "d_wager_name", "Arears Description": "arrears_description"}
 

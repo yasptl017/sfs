@@ -62,6 +62,10 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg>
                         <span>Budget Codes</span>
                     </a>
+                    <a class="nav-link {{ request()->routeIs('admin.years.*') ? 'active' : '' }}" href="{{ route('admin.years.index') }}" title="Financial years & subscriptions">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                        <span>Years & subscriptions</span>
+                    </a>
                 @endif
 
                 @if(auth()->user()->isDivision())
@@ -234,6 +238,17 @@
                 @if(session('status'))
                     <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                         {{ session('status') }}
+                    </div>
+                @endif
+
+                @php($subStatus = \App\Support\YearSubscription::status(auth()->user(), \App\Support\CurrentFinancialYear::model()))
+                @if($subStatus === 'grace')
+                    <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        The subscription of {{ \App\Support\CurrentFinancialYear::model()->code }} is not yet recorded for your office. You can work normally during the grace period until <strong>{{ \App\Support\YearSubscription::graceUntil(\App\Support\CurrentFinancialYear::model())->format('d M Y') }}</strong>; after that the year becomes read-only for your office until the payment is recorded.
+                    </div>
+                @elseif($subStatus === 'blocked')
+                    <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                        <strong>Read only:</strong> the subscription of {{ \App\Support\CurrentFinancialYear::model()->code }} is not recorded for your office and the grace period has ended. You can view and print, but not enter or change data. Please contact the administrator.
                     </div>
                 @endif
 

@@ -20,7 +20,7 @@ for line in open(os.path.join(ROOT, ".env"), encoding="utf-8"):
 db = pymysql.connect(host=E["DB_HOST"], port=int(E["DB_PORT"]), user=E["DB_USERNAME"], password=E["DB_PASSWORD"], database=E["DB_DATABASE"], charset="utf8mb4", autocommit=False)
 cur = db.cursor()
 MONTHS = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"]
-SOURCES = [("2025-26", "Division Finance System/Master00 SF Sabarkantha 25-26 DFS.xlsx"), ("2026-27", "Master00 SF Sabarkantha 26-27 DFS.xlsx")]
+SOURCES = [("2026-27", "Master00 SF Sabarkantha 26-27 DFS.xlsx")]   # 2025-26 data was removed on 1 Dec 2026 (user decision)
 SHEETS = {"Summary Entry": 3, "New Summary Entry": 4}      # first column of the first month block
 problems = []
 cur.execute("SELECT code,id FROM financial_years")
