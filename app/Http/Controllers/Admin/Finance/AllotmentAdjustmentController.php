@@ -16,14 +16,24 @@ use Illuminate\View\View;
 /** Moves allotment from one budget code to another. The giving code must have enough pending (undistributed) allotment. */
 class AllotmentAdjustmentController extends Controller
 {
-    public function index(Request $r): View
+    public function index(Request $r): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->auth($r);
+        $q = AllotmentAdjustment::with(['fromBudget', 'toBudget'])->where('division_id', $r->user()->id)->orderByDesc('source_time_stamp')->orderByDesc('id');
+        if ($term = trim((string) $r->query('q'))) {
+            $q->where(fn ($w) => $w->whereHas('fromBudget', fn ($b) => $b->where('budget_code', 'like', "%{$term}%"))->orWhereHas('toBudget', fn ($b) => $b->where('budget_code', 'like', "%{$term}%"))
+                ->orWhere('remark', 'like', "%{$term}%")->orWhere('amount', 'like', "%{$term}%"));
+        }
+        $bc = fn (string $fk) => fn ($q, $d) => $q->orderBy(\App\Models\BudgetCode::withoutGlobalScopes()->select('budget_code')->whereColumn('budget_codes.id', "allotment_adjustments.$fk")->limit(1), $d);
+        \App\Support\ListTools::sort($q, $r, ['date' => 'created_at', 'from' => $bc('from_budget_code_id'), 'to' => $bc('to_budget_code_id'), 'amount' => 'amount', 'remark' => 'remark']);
+        if ($format = \App\Support\ListTools::exportFormat($r)) {
+            return \App\Support\ListTools::export($format, 'Allotment adjustments', [
+                ['Date', 'created_at', 'date'], ['From budget code', fn ($e) => $e->fromBudget?->budget_code], ['To budget code', fn ($e) => $e->toBudget?->budget_code],
+                ['Amount transferred', 'amount', 'money'], ['Remark', 'remark'],
+            ], $q->lazy(1000), \App\Support\ListTools::filterLines($r, ['q' => 'Search']));
+        }
 
-        return view('admin.finance.allotment-adjustments.index', [
-            'entries' => AllotmentAdjustment::with(['fromBudget', 'toBudget'])->where('division_id', $r->user()->id)
-                ->orderByDesc('source_time_stamp')->orderByDesc('id')->paginate(25),
-        ]);
+        return view('admin.finance.allotment-adjustments.index', ['entries' => $q->paginate(\App\Support\ListTools::perPage($r, 25))->withQueryString()]);
     }
 
     public function create(Request $r): View

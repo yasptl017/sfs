@@ -16,6 +16,7 @@
             <div class="flex items-end gap-3"><button class="primary-button" type="submit">Filter</button><a class="secondary-button" href="{{ route('division.advices.pending') }}">Reset</a></div>
         </form>
 
+        <x-list-bar :paginator="$vouchers" />
         <form method="POST" action="{{ $receiveMode ? route('division.advices.receive') : route('division.advices.store') }}" class="space-y-4">
             @csrf
             @if($receiveMode)
@@ -30,7 +31,7 @@
             @endif
             <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
                 <table class="data-table compact-data-table min-w-[70rem]">
-                    <thead><tr><th><input type="checkbox" id="all"></th><th>Range</th><th>Type</th><th>Sr.</th><th>Month</th><th>Budget</th><th>Party</th><th>Mode</th><th class="text-right">Payable</th><th class="text-right">Net</th><th></th></tr></thead>
+                    <thead><tr><th><input type="checkbox" id="all"></th><x-sort-th key="range" label="Range" /><x-sort-th key="type" label="Type" /><x-sort-th key="sr" label="Sr." /><x-sort-th key="month" label="Month" /><x-sort-th key="budget" label="Budget" /><x-sort-th key="party" label="Party" /><x-sort-th key="mode" label="Mode" /><x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><th></th></tr></thead>
                     <tbody>
                         @forelse($vouchers as $v)
                             <tr><td><input type="checkbox" name="voucher_ids[]" value="{{ $v->id }}" data-pick data-amt="{{ $v->payable_total_amount }}"></td><td>{{ $v->range?->name }}</td><td>{{ $v->entry_type }}</td><td>{{ $v->serial_number }}</td><td>{{ $v->entry_month }}</td><td>{{ $v->budget_code }}</td>
@@ -42,8 +43,8 @@
                     </tbody>
                 </table>
             </div>
-            @if($vouchers->hasPages())<div class="px-1 py-2">{{ $vouchers->links() }}</div>@endif
         </form>
+        <x-list-pager :paginator="$vouchers" />
     </div>
     <script>
         const picks = () => [...document.querySelectorAll('[data-pick]')];

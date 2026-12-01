@@ -17,9 +17,10 @@
             <p class="text-xs text-slate-600">"Data entered" includes {{ Format::inr($olderAmount) }} from vouchers flagged "only in older export". The spreadsheet's own figure does not include them.</p>
         @endif
 
+        <x-list-bar :paginator="$rows" />
         <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
             <table class="data-table compact-data-table min-w-[70rem]">
-                <thead><tr>@unless(auth()->user()->isRange())<th>Office</th>@endunless<th>Code</th><th>Scheme</th><th>Item</th><th>Model</th><th class="text-right">Allotment</th><th class="text-right">Entered</th><th class="text-right">Booked</th><th class="text-right">Remaining</th></tr></thead>
+                <thead><tr>@unless(auth()->user()->isRange())<x-sort-th key="office" label="Office" />@endunless<x-sort-th key="code" label="Code" /><x-sort-th key="scheme" label="Scheme" /><x-sort-th key="item" label="Item" /><x-sort-th key="model" label="Model" /><x-sort-th key="allotment" label="Allotment" right /><x-sort-th key="entered" label="Entered" right /><x-sort-th key="booked" label="Booked" right /><x-sort-th key="remaining" label="Remaining" right /></tr></thead>
                 <tbody>
                     @forelse($rows as $r)
                         <tr>@unless(auth()->user()->isRange())<td>{{ $r->range_name }}</td>@endunless<td class="font-semibold">{{ $r->budget_code }}</td><td class="max-w-[14rem] truncate" title="{{ $r->scheme }}">{{ $r->scheme }}</td><td class="max-w-[12rem] truncate" title="{{ $r->item }}">{{ $r->item }}</td><td class="max-w-[16rem] truncate" title="{{ $r->model }}">{{ $r->model }}</td>
@@ -30,6 +31,6 @@
                 </tbody>
             </table>
         </div>
-        @if($rows->hasPages())<div class="px-1 py-2">{{ $rows->links() }}</div>@endif
+        <x-list-pager :paginator="$rows" />
     </div>
 </x-layouts.admin>

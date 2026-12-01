@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Forest Inventory' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/list-tools.css') }}?v={{ @filemtime(public_path('css/list-tools.css')) }}">
+    <script src="{{ asset('js/list-tools.js') }}?v={{ @filemtime(public_path('js/list-tools.js')) }}" defer></script>
 </head>
 <body class="bg-stone-50 text-slate-900 antialiased">
     <div id="adminShell" class="admin-shell min-h-screen">
@@ -65,6 +67,10 @@
                     <a class="nav-link {{ request()->routeIs('admin.years.*') ? 'active' : '' }}" href="{{ route('admin.years.index') }}" title="Financial years & subscriptions">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
                         <span>Years & subscriptions</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('admin.role-switches.*') ? 'active' : '' }}" href="{{ route('admin.role-switches.index') }}" title="Role switch log">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M21 3l-7 7"/><path d="M8 21H3v-5"/><path d="M3 21l7-7"/></svg>
+                        <span>Role switch log</span>
                     </a>
                 @endif
 
@@ -195,7 +201,31 @@
                 <div class="user-tile mb-3 rounded-lg bg-emerald-50 px-3 py-3">
                     <p class="truncate text-sm font-semibold">{{ auth()->user()->name }}</p>
                     <p class="truncate text-xs capitalize text-emerald-700">{{ auth()->user()->role }} user</p>
+                    @if($switchedBy = \App\Support\RoleSwitch::switchedBy())
+                        <p class="mt-1 truncate text-xs text-amber-800">by {{ $switchedBy->name }} (switched)</p>
+                    @endif
                 </div>
+                @if($switchedBy)
+                    <form method="POST" action="{{ route('role-switch.stop') }}" class="mb-2">
+                        @csrf
+                        <button class="nav-link w-full bg-amber-100 text-amber-900" type="submit" title="Return to Division">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/></svg>
+                            <span>Return to {{ $switchedBy->name }}</span>
+                        </button>
+                    </form>
+                @elseif(($switchRanges = \App\Support\RoleSwitch::rangesFor(auth()->user()))->isNotEmpty())
+                    <form method="POST" action="{{ route('role-switch.start') }}" class="mb-2 space-y-1" onsubmit="return confirm('Switch to the selected range?')">
+                        @csrf
+                        <select name="range_id" class="form-select min-h-9 w-full py-1 text-sm" required aria-label="Range to switch to">
+                            <option value="">Choose a range...</option>
+                            @foreach($switchRanges as $sr)<option value="{{ $sr->id }}">{{ $sr->name }}</option>@endforeach
+                        </select>
+                        <button class="nav-link w-full" type="submit" title="Switch role">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M21 3l-7 7"/><path d="M8 21H3v-5"/><path d="M3 21l7-7"/></svg>
+                            <span>Switch role</span>
+                        </button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="nav-link w-full" type="submit" title="Logout">
@@ -241,6 +271,15 @@
                     </div>
                 @endif
 
+                @if($switchedBy)
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-100 px-4 py-3 text-sm text-amber-950">
+                        <span><strong>Switched role:</strong> {{ $switchedBy->name }} is working as <strong>{{ auth()->user()->name }}</strong> range.</span>
+                        <form method="POST" action="{{ route('role-switch.stop') }}">@csrf<button class="secondary-button" type="submit">Return to {{ $switchedBy->name }}</button></form>
+                    </div>
+                @endif
+                @if($errors->has('role_switch'))
+                    <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">{{ $errors->first('role_switch') }}</div>
+                @endif
                 @php($subStatus = \App\Support\YearSubscription::status(auth()->user(), \App\Support\CurrentFinancialYear::model()))
                 @if($subStatus === 'grace')
                     <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

@@ -10,9 +10,10 @@
             <div><label class="form-label" for="status">Treasury status</label><select id="status" name="status" class="form-select"><option value="">All</option><option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Not yet at treasury</option>@foreach(['Approved', 'Returned', 'Pending'] as $s)<option @selected(($filters['status'] ?? '') === $s)>{{ $s }}</option>@endforeach</select></div>
             <div class="flex items-end gap-3"><button class="primary-button" type="submit">Apply</button><a class="secondary-button" href="{{ route('division.advices.index') }}">Reset</a></div>
         </form>
+        <x-list-bar :paginator="$advices" />
         <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
             <table class="data-table compact-data-table min-w-[70rem]">
-                <thead><tr><th>Advice</th><th>Bill type</th><th>Date</th><th>Bill register</th><th class="text-right">Vouchers</th><th class="text-right">Payable</th><th class="text-right">Net</th><th>Treasury</th><th>Final nos.</th><th></th></tr></thead>
+                <thead><tr><x-sort-th key="advice" label="Advice" /><x-sort-th key="bill_type" label="Bill type" /><x-sort-th key="date" label="Date" /><x-sort-th key="register" label="Bill register" /><x-sort-th key="vouchers" label="Vouchers" right /><x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><x-sort-th key="treasury" label="Treasury" /><th>Final nos.</th><th></th></tr></thead>
                 <tbody>
                     @forelse($advices as $a)
                         <tr>
@@ -29,6 +30,6 @@
                 </tbody>
             </table>
         </div>
-        @if($advices->hasPages())<div class="px-1 py-2">{{ $advices->links() }}</div>@endif
+        <x-list-pager :paginator="$advices" />
     </div>
 </x-layouts.admin>

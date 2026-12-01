@@ -132,7 +132,11 @@ Route::middleware('auth')->group(function () {
     Route::post('division/final-voucher-cashbook/preview', [FinalVoucherCashbookController::class, 'preview'])->name('division.final-voucher-cashbook.preview');
     Route::get('division/final-voucher-cashbook/print', [FinalVoucherCashbookController::class, 'print'])->name('division.final-voucher-cashbook.print');
     Route::post('division/final-voucher-cashbook/merge-schemes', [FinalVoucherCashbookController::class, 'mergeSchemes'])->name('division.final-voucher-cashbook.merge-schemes');
-    Route::get('admin/years', [\App\Http\Controllers\Admin\YearOpeningController::class, 'index'])->name('admin.years.index');
+    Route::post('role-switch', [\App\Http\Controllers\Admin\RoleSwitchController::class, 'start'])->name('role-switch.start');
+    Route::post('role-switch/return', [\App\Http\Controllers\Admin\RoleSwitchController::class, 'stop'])->name('role-switch.stop');
+    Route::get('admin/role-switches', [\App\Http\Controllers\Admin\RoleSwitchController::class, 'index'])->name('admin.role-switches.index');
+    Route::get('admin/role-switches/{switch}', [\App\Http\Controllers\Admin\RoleSwitchController::class, 'show'])->whereNumber('switch')->name('admin.role-switches.show');
+    Route::get('admin/years',[\App\Http\Controllers\Admin\YearOpeningController::class, 'index'])->name('admin.years.index');
     Route::post('admin/years', [\App\Http\Controllers\Admin\YearOpeningController::class, 'open'])->name('admin.years.open');
     Route::put('admin/years/{year}', [\App\Http\Controllers\Admin\YearOpeningController::class, 'update'])->name('admin.years.update');
     Route::post('admin/years/{year}/payments', [\App\Http\Controllers\Admin\YearOpeningController::class, 'pay'])->name('admin.years.pay');

@@ -14,16 +14,24 @@ use Illuminate\Support\Facades\Storage;
 
 class PartyRegistrationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         abort_unless($request->user()->isRange(), 403);
+        $q = PartyRegistration::query()->where('range_id', $request->user()->id);
+        \App\Support\ListTools::search($q, $request, ['party_name', 'party_code', 'round', 'small_description', 'pan_card_no', 'gst_no', 'bank_name', 'account_no', 'ifsc', 'party_mobile_no', 'party_email', 'party_approval_no', 'party_status']);
+        \App\Support\ListTools::sort($q, $request, ['sr' => 'serial_number', 'code' => 'party_code', 'name' => 'party_name', 'round' => 'round', 'approved' => 'approved_percent', 'description' => 'small_description',
+            'pan' => 'pan_card_no', 'gst' => 'gst_no', 'bank' => 'bank_name', 'tds' => 'tds', 'status' => 'party_status', 'created' => 'created_at'], ['sr', 'desc']);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Party registration', [
+                ['Sr. no.', 'serial_number', 'number'], ['Party code', 'party_code'], ['Party name', 'party_name'], ['Round', 'round'], ['Approved %', 'approved_percent', 'number'],
+                ['Description', 'small_description'], ['PAN', 'pan_card_no'], ['GST', 'gst_no'], ['Bank', 'bank_name'], ['Account no.', 'account_no'], ['IFSC', 'ifsc'], ['Branch', 'branch'],
+                ['SGST %', 'deduction_sgst', 'number'], ['CGST %', 'deduction_cgst', 'number'], ['IGST %', 'deduction_igst', 'number'], ['Labour cess %', 'deduction_labour_cess', 'number'],
+                ['Deposit deduction %', 'deposit_deduction', 'number'], ['TDS %', 'tds', 'number'], ['Approval no.', 'party_approval_no'], ['Aadhaar no.', 'party_aadhaar_no'],
+                ['Mobile', 'party_mobile_no'], ['Email', 'party_email'], ['Address', 'party_address'], ['Status', 'party_status'], ['Created', 'created_at', 'date'],
+            ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['q' => 'Search']));
+        }
 
-        return view('admin.finance.registration.parties.index', [
-            'parties' => PartyRegistration::query()
-                ->where('range_id', $request->user()->id)
-                ->latest('serial_number')
-                ->paginate(10),
-        ]);
+        return view('admin.finance.registration.parties.index', ['parties' => $q->paginate(\App\Support\ListTools::perPage($request, 25))->withQueryString()]);
     }
 
     public function create(Request $request): View

@@ -44,9 +44,10 @@
             </div>
         @endif
 
+        <x-list-bar :paginator="$rows" />
         <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
             <table class="data-table compact-data-table min-w-[70rem]">
-                <thead><tr>@foreach($def['columns'] as $col)<th class="{{ in_array($col[2] ?? '', ['money']) ? 'text-right' : '' }}">{{ $col[0] }}</th>@endforeach @if(($def['detail'] ?? true) !== false)<th></th>@endif</tr></thead>
+                <thead><tr>@foreach($def['columns'] as $col)<x-sort-th :key="$col[1]" :label="e($col[0])" :right="in_array($col[2] ?? '', ['money'])" />@endforeach @if(($def['detail'] ?? true) !== false)<th></th>@endif</tr></thead>
                 <tbody>
                     @forelse($rows as $row)
                         <tr>
@@ -61,6 +62,6 @@
                 </tbody>
             </table>
         </div>
-        @if($rows->hasPages())<div class="px-1 py-2">{{ $rows->links() }}</div>@endif
+        <x-list-pager :paginator="$rows" />
     </div>
 </x-layouts.admin>

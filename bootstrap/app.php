@@ -14,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // a year whose subscription is not paid becomes read-only for the office after the April grace period
         $middleware->web(append: [\App\Http\Middleware\EnsureYearSubscription::class]);
+        // "Switch role": a division user working as a range - every change is logged, password change blocked
+        $middleware->web(append: [\App\Http\Middleware\AuditRoleSwitch::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

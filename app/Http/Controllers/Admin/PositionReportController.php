@@ -21,7 +21,7 @@ use Illuminate\View\View;
  */
 class PositionReportController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $user = $request->user();
         $fy = CurrentFinancialYear::id();
@@ -38,10 +38,21 @@ class PositionReportController extends Controller
         if ($request->boolean('overspent')) {
             $rows = $rows->filter(fn ($r) => $r->entered > $r->allotment + 0.5);
         }
+        $sortKeys = ['office' => 'range_name', 'code' => 'budget_code', 'scheme' => 'scheme', 'item' => 'item', 'model' => 'model', 'allotment' => 'allotment', 'entered' => 'entered', 'booked' => 'booked', 'remaining' => 'remaining'];
+        if (isset($sortKeys[$key = (string) $request->query('sort')])) {
+            $field = $sortKeys[$key];
+            $rows = $rows->sortBy(fn ($r) => is_numeric($r->{$field}) ? (float) $r->{$field} : mb_strtolower((string) $r->{$field}), SORT_REGULAR, $request->query('dir') === 'desc');
+        }
         $rows = $rows->values();
         $totals = ['allotment' => $rows->sum('allotment'), 'entered' => $rows->sum('entered'), 'booked' => $rows->sum('booked'), 'remaining' => $rows->sum('allotment') - $rows->sum('entered')];
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Allotment vs expenditure '.CurrentFinancialYear::model()->code, array_merge($user->isRange() ? [] : [['Office', 'range_name']], [
+                ['Budget code', 'budget_code'], ['Scheme', 'scheme'], ['Item', 'item'], ['Model', 'model'], ['Allotment', 'allotment', 'money'], ['Entered', 'entered', 'money'], ['Booked', 'booked', 'money'], ['Remaining', 'remaining', 'money'],
+            ]), $rows, \App\Support\ListTools::filterLines($request, ['q' => 'Search', 'range_id' => 'Office id', 'overspent' => 'Only overspent']));
+        }
+        $per = \App\Support\ListTools::perPage($request);
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $paged = new LengthAwarePaginator($rows->forPage($page, 50)->values(), $rows->count(), 50, $page, ['path' => $request->url(), 'query' => $request->query()]);
+        $paged = new LengthAwarePaginator($rows->forPage($page, $per)->values(), $rows->count(), $per, $page, ['path' => $request->url(), 'query' => $request->query()]);
         $older = DB::table('vouchers')->where('financial_year_id', $fy)->where('only_in_older_export', 1)->when($rangeIds, fn ($q) => $q->whereIn('range_id', $rangeIds))->sum('payable_total_amount');
 
         return view('admin.reports.position', [

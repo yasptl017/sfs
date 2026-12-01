@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Support\CurrentFinancialYear;
 use App\Support\Format;
+use App\Support\ListTools;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -28,9 +29,12 @@ class VoucherBrowseController extends Controller
         'Audit' => ['Time Stamp', 'Entered By', 'No. of times Edited', 'Status', 'Program Remark', 'Join 1 to 9', 'Extra 1', 'Extra 2', 'Extra 3', 'Extra 4'],
     ];
 
+    /** financial-year order of the entry months (Apr ... Mar) */
+    private const MONTH_ORDER = "CASE entry_month WHEN 'Apr' THEN 1 WHEN 'May' THEN 2 WHEN 'Jun' THEN 3 WHEN 'Jul' THEN 4 WHEN 'Aug' THEN 5 WHEN 'Sep' THEN 6 WHEN 'Oct' THEN 7 WHEN 'Nov' THEN 8 WHEN 'Dec' THEN 9 WHEN 'Jan' THEN 10 WHEN 'Feb' THEN 11 WHEN 'Mar' THEN 12 ELSE 13 END";
+
     private const NOT_MONEY = ['Approved %', 'Area (Ha.)', 'Ha / DCP Plants', 'Total No. of Plants', 'GPS-N', 'GPS-E'];
 
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $user = $request->user();
         $yearId = CurrentFinancialYear::id();
@@ -66,8 +70,29 @@ class VoucherBrowseController extends Controller
             });
         }
 
+        $q->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number');
+        ListTools::sort($q, $request, [
+            'office' => fn ($q, $d) => $q->orderBy(User::select('name')->whereColumn('users.id', 'vouchers.range_id'), $d),
+            'type' => ['entry_type', 'serial_number'], 'sr' => 'serial_number', 'month' => fn ($q, $d) => $q->orderByRaw(self::MONTH_ORDER.' '.$d),
+            'budget' => 'budget_code', 'bill_no' => 'bill_no', 'bill_date' => 'bill_date', 'party' => 'party_name',
+            'payable' => 'payable_total_amount', 'net' => 'net_amount', 'advice' => 'advice_no', 'treasury' => 'treasury_status',
+            'approval' => 'treasury_approval_date', 'final_no' => 'voucher_no_final',
+        ]);
+        if ($format = ListTools::exportFormat($request)) {
+            $money = fn ($c) => [$c[0], $c[1], 'money'];
+
+            return ListTools::export($format, 'Vouchers '.CurrentFinancialYear::model()->code, [
+                ['Office', fn ($v) => $v->range?->name], ['Entry type', 'entry_type'], ['Sr. no.', 'serial_number', 'number'], ['Month', 'entry_month'],
+                ['Budget code', 'budget_code'], ['Scheme', 'scheme'], ['Bill no.', 'bill_no'], ['Bill date', 'bill_date', 'date'],
+                ['Party code', 'party_code'], ['Party', 'party_name'], ['Round', 'round'], ['Beat', 'beat'], ['Place', 'place'],
+                $money(['Sub total', 'sub_total']), $money(['Payable', 'payable_total_amount']), $money(['Total deduction', 'total_deduction']), $money(['Net', 'net_amount']),
+                ['Advice no.', 'advice_no', 'number'], ['Treasury status', 'treasury_status'], ['Treasury approval date', 'treasury_approval_date', 'date'],
+                ['Final voucher no.', 'voucher_no_final'], ['Only in older export', fn ($v) => $v->only_in_older_export ? 'Yes' : ''],
+            ], $q->lazy(1000), ListTools::filterLines($request, ['q' => 'Search', 'entry_type' => 'Entry type', 'range_id' => 'Office id', 'month' => 'Month', 'budget_code' => 'Budget code', 'treasury_status' => 'Treasury status']));
+        }
+
         $totals = (clone $q)->reorder()->selectRaw('COUNT(*) c, SUM(sub_total) sub, SUM(payable_total_amount) pay, SUM(total_deduction) ded, SUM(net_amount) net')->first();
-        $vouchers = $q->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number')->paginate(50)->withQueryString();
+        $vouchers = $q->paginate(ListTools::perPage($request))->withQueryString();
 
         return view('admin.vouchers.index', [
             'vouchers' => $vouchers,

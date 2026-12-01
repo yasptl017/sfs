@@ -15,6 +15,16 @@
 - **Process bill**: *Not yet received* tab - mark vouchers received; *Ready to process* tab - select vouchers, choose the bill type and date, create the advice. Open an advice to enter treasury details, GST challan no., change date / bill register / order no., assign final voucher numbers, or delete it (not once the treasury approved it).
 - **Allotment from Circle / to Range / Adjustment**, **L.C. entries**, **Cash account**, **Party registration (tender parties)** as before.
 - **Allotment vs Expenditure** and **Registers & Rates -> Budget position** show circle, adjusted, distributed and pending allotment per budget code.
+- **Switch role** (bottom of the left menu): choose one of your ranges and press *Switch role* to work exactly as that range (enter, change, print). An amber bar shows that you are switched; press **Return to Division** when done (logging out also ends it). The range's password cannot be changed while switched. Every switch (start and end time) and every change made (screen, submitted values, old and new value of each changed field) is logged.
+
+## Administrator
+- **Role switch log**: every switch of a division user into a range - who, which range, start / end time (IST), how it ended, number of saves and changed records; *Details* lists each change with old and new values. Only the administrator can open it.
+
+## Lists: sorting, search, export
+- **Sort**: click a column heading (▲ ascending, click again ▼ descending; *clear sort* returns to the normal order). Sorting covers all records, not only the page shown.
+- **Search** boxes search every record (press Enter); press **/** anywhere to jump to the search box.
+- **Rows** per page: 25 / 50 / 100 / 200. Long lists have a *Page _ of _ Go* box; **Alt + ← / →** = previous / next page; the column headings stay visible while scrolling; the ↑ button returns to the top.
+- **Export** (above each list): **CSV**, **Excel** (.xlsx - numbers stay numbers, header row frozen with filters) or **PDF** (opens a print page - choose *Save as PDF*). The export contains every record matching the current filters and search, in the current sort order, with the filters printed at the top.
 
 ## Good to know
 - Allotment from Circle: the **newest** entry of a budget code is its current allotment (entries are cumulative restatements, they are not added up).

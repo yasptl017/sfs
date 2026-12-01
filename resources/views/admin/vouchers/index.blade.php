@@ -12,7 +12,7 @@
         <form method="GET" class="grid gap-3 rounded-lg border border-emerald-100 bg-white p-4 md:grid-cols-3 xl:grid-cols-6">
             <div class="xl:col-span-2">
                 <label class="form-label" for="q">Search</label>
-                <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Party, bill no., description, advice no., voucher no...">
+                <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Party, bill no., description, advice no., voucher no...  (press / to jump here)">
             </div>
             <div>
                 <label class="form-label" for="entry_type">Entry type</label>
@@ -69,13 +69,15 @@
             @endforeach
         </div>
 
+        <x-list-bar :paginator="$vouchers" />
         <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
             <table class="data-table compact-data-table min-w-[90rem]">
                 <thead>
                     <tr>
-                        @if($ranges->isNotEmpty())<th>Office</th>@endif
-                        <th>Type</th><th>Sr.</th><th>Month</th><th>Budget</th><th>Bill no.</th><th>Bill date</th><th>Party</th>
-                        <th class="text-right">Payable</th><th class="text-right">Net</th><th>Advice</th><th>Treasury</th><th></th>
+                        @if($ranges->isNotEmpty())<x-sort-th key="office" label="Office" />@endif
+                        <x-sort-th key="type" label="Type" /><x-sort-th key="sr" label="Sr." /><x-sort-th key="month" label="Month" /><x-sort-th key="budget" label="Budget" />
+                        <x-sort-th key="bill_no" label="Bill no." /><x-sort-th key="bill_date" label="Bill date" /><x-sort-th key="party" label="Party" />
+                        <x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><x-sort-th key="advice" label="Advice" /><x-sort-th key="treasury" label="Treasury" /><th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -101,8 +103,6 @@
                 </tbody>
             </table>
         </div>
-        @if($vouchers->hasPages())
-            <div class="px-1 py-2">{{ $vouchers->links() }}</div>
-        @endif
+        <x-list-pager :paginator="$vouchers" />
     </div>
 </x-layouts.admin>

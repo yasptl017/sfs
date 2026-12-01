@@ -2,7 +2,20 @@
 namespace App\Http\Controllers\Admin\Finance;
 use App\Http\Controllers\Controller;use App\Models\{BudgetCode,LcEntry};use Illuminate\Http\{RedirectResponse,Request};use Illuminate\View\View;
 class LcEntryController extends Controller {
- public function index(Request $r):View{$this->auth($r);return view('admin.finance.lc-entries.index',['entries'=>LcEntry::where('division_id',$r->user()->id)->latest('serial_number')->paginate(10)]);}
+ public function index(Request $r): View|\Symfony\Component\HttpFoundation\Response
+ {
+     $this->auth($r);
+     $q = LcEntry::where('division_id', $r->user()->id);
+     \App\Support\ListTools::search($q, $r, ['scheme', 'class', 'amount']);
+     \App\Support\ListTools::sort($q, $r, ['sr' => 'serial_number', 'scheme' => 'scheme', 'class' => 'class', 'date' => 'entry_date', 'amount' => 'amount'], ['sr', 'desc']);
+     if ($format = \App\Support\ListTools::exportFormat($r)) {
+         return \App\Support\ListTools::export($format, 'L.C. entries', [['Sr. no.', 'serial_number', 'number'], ['Scheme', 'scheme'], ['Class', 'class'], ['Date', 'entry_date', 'date'], ['Amount', 'amount', 'money']],
+             $q->lazy(1000), \App\Support\ListTools::filterLines($r, ['q' => 'Search']));
+     }
+     $total = (clone $q)->reorder()->sum('amount');
+
+     return view('admin.finance.lc-entries.index', ['entries' => $q->paginate(\App\Support\ListTools::perPage($r, 25))->withQueryString(), 'total' => $total]);
+ }
  public function create(Request $r):View{$this->auth($r);return view('admin.finance.lc-entries.form',$this->formData($r));}
  public function store(Request $r):RedirectResponse{$this->auth($r);LcEntry::create(array_merge($this->valid($r),['division_id'=>$r->user()->id,'serial_number'=>$this->next($r),'source_time_stamp'=>now()]));return redirect()->route('division.lc-entries.index')->with('status','L. C. entry created successfully.');}
  public function edit(Request $r,LcEntry $lcEntry):View{$this->owner($r,$lcEntry);return view('admin.finance.lc-entries.form',array_merge($this->formData($r),['entry'=>$lcEntry]));}

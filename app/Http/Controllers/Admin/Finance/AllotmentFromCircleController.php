@@ -13,16 +13,31 @@ use Illuminate\View\View;
 /** Circle allotments are cumulative restatements: the newest entry of a budget code is its current allotment. */
 class AllotmentFromCircleController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeDivision($request);
+        $q = AllotmentFromCircle::query()->with('budgetCode')->where('division_id', $request->user()->id)->orderByDesc('source_time_stamp')->orderByDesc('id');
+        if ($term = trim((string) $request->query('q'))) {
+            $q->where(fn ($w) => $w->whereHas('budgetCode', fn ($b) => $b->where('budget_code', 'like', "%{$term}%")->orWhere('scheme', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")->orWhere('model', 'like', "%{$term}%")->orWhere('object_class', 'like', "%{$term}%"))
+                ->orWhere('amount', 'like', "%{$term}%"));
+        }
+        $bc = fn (string $col) => fn ($q, $d) => $q->orderBy(\App\Models\BudgetCode::withoutGlobalScopes()->select($col)->whereColumn('budget_codes.id', 'allotments_from_circle.budget_code_id')->limit(1), $d);
+        $sort = ['allotment_date' => 'allotment_date', 'rate' => 'rate', 'target' => 'target', 'allotment' => 'amount'];
+        foreach (['budget_code', 'operating_head', 'scheme', 'object_class', 'object_code', 'description', 'item', 'model', 'scheme_year'] as $c) {
+            $sort[$c] = $bc($c);
+        }
+        \App\Support\ListTools::sort($q, $request, $sort);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            $cols = [];
+            foreach (['budget_code' => 'Budget code', 'operating_head' => 'Operating head', 'scheme' => 'Scheme', 'object_class' => 'Object class', 'object_code' => 'Object code', 'description' => 'Description', 'item' => 'Item', 'model' => 'Model', 'scheme_year' => 'Scheme year'] as $c => $l) {
+                $cols[] = [$l, fn ($e) => $e->budgetCode?->{$c}];
+            }
+            array_push($cols, ['Allotment date', 'allotment_date', 'date'], ['Rate', 'rate', 'money'], ['Target', 'target', 'number'], ['Allotment', 'amount', 'money']);
 
-        return view('admin.finance.allotments-from-circle.index', [
-            'entries' => AllotmentFromCircle::query()->with('budgetCode')
-                ->where('division_id', $request->user()->id)
-                ->orderByDesc('source_time_stamp')->orderByDesc('id')
-                ->paginate(25),
-        ]);
+            return \App\Support\ListTools::export($format, 'Allotment from circle', $cols, $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['q' => 'Search']));
+        }
+
+        return view('admin.finance.allotments-from-circle.index', ['entries' => $q->paginate(\App\Support\ListTools::perPage($request, 25))->withQueryString()]);
     }
 
     public function create(Request $request): View

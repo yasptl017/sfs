@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureYearSubscription
 {
-    private const ALWAYS_ALLOWED = ['logout', 'financial-year.switch', 'password.update', 'profile.password.update'];
+    private const ALWAYS_ALLOWED = ['logout', 'financial-year.switch', 'password.update', 'profile.password.update', 'role-switch.stop'];
 
     public function handle(Request $request, Closure $next): Response
     {

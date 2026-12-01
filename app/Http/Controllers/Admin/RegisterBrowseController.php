@@ -16,7 +16,7 @@ class RegisterBrowseController extends Controller
 {
     private const HIDDEN = ['id', 'created_at', 'updated_at', 'financial_year_id', 'staging_sheet_id', 'source_row', 'attachments'];
 
-    public function index(Request $request, string $key): View
+    public function index(Request $request, string $key): View|\Symfony\Component\HttpFoundation\Response
     {
         $def = $this->definition($request, $key);
         $hasRange = $this->hasRange($def);
@@ -50,7 +50,25 @@ class RegisterBrowseController extends Controller
         foreach ($def['order'] as $col) {
             $outer->orderBy($this->prefix($def).$col);
         }
-        $rows = $outer->paginate(50)->withQueryString();
+        // every displayed column can be sorted (stored columns with the table prefix, derived ones by their alias)
+        $real = array_flip(Schema::getColumnListing($def['table']));
+        $sortable = [];
+        foreach ($def['columns'] as $c) {
+            $sortable[$c[1]] = isset($def['computed']) || ! isset($real[$c[1]]) ? DB::raw($this->quoteAlias($c[1])) : 't.'.$c[1];
+        }
+        \App\Support\ListTools::sort($outer, $request, $sortable, null, $this->prefix($def).'id');
+
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            $types = ['money' => 'money', 'num' => 'number', 'date' => 'date'];
+            $columns = array_map(fn ($c) => [$c[0], fn ($r) => $r->{$c[1]} ?? null, $types[$c[2] ?? 'text'] ?? 'text'], $def['columns']);
+            $labels = ['q' => 'Search', 'range_id' => 'Office id'];
+            foreach ($def['filters'] as $col => $label) {
+                $labels["f_$col"] = $label;
+            }
+
+            return \App\Support\ListTools::export($format, $def['title'].' '.CurrentFinancialYear::model()->code, $columns, $outer->cursor(), \App\Support\ListTools::filterLines($request, $labels));
+        }
+        $rows = $outer->paginate(\App\Support\ListTools::perPage($request))->withQueryString();
 
         $rangeOptions = ($hasRange && ! $request->user()->isRange())
             ? User::whereIn('id', $this->scopedBase($request, $def, $hasRange)->distinct()->pluck('t.range_id'))->orderBy('name')->get(['id', 'name'])
@@ -109,6 +127,13 @@ class RegisterBrowseController extends Controller
         $def['filters'] ??= [];
 
         return $def;
+    }
+
+    private function quoteAlias(string $alias): string
+    {
+        abort_unless(preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $alias) === 1, 400);
+
+        return DB::getDriverName() === 'mysql' || DB::getDriverName() === 'mariadb' ? '`'.$alias.'`' : '"'.$alias.'"';
     }
 
     private function hasRange(array $def): bool

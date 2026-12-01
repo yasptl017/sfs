@@ -13,13 +13,23 @@ use Illuminate\View\View;
 
 class WlBeneficiaryController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeRange($request);
+        $q = WlBeneficiary::query()->where('range_id', $request->user()->id);
+        \App\Support\ListTools::search($q, $request, ['full_name', 'wl_bene_code', 'name_gujarati', 'round', 'beat', 'yojana_name', 'mobile_no', 'village', 'taluka', 'district', 'id_no', 'selection_year', 'party_status']);
+        \App\Support\ListTools::sort($q, $request, ['sr' => 'serial_number', 'code' => 'wl_bene_code', 'name' => 'full_name', 'round' => 'round', 'beat' => 'beat', 'yojana' => 'yojana_name',
+            'village' => 'village', 'taluka' => 'taluka', 'district' => 'district', 'year' => 'selection_year', 'status' => 'party_status', 'created' => 'created_at'], ['sr', 'desc']);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'WL beneficiaries', [
+                ['Sr. no.', 'serial_number', 'number'], ['WL bene. code', 'wl_bene_code'], ['Full name', 'full_name'], ['Name (Gujarati)', 'name_gujarati'], ['Round', 'round'], ['Beat', 'beat'],
+                ['Yojana', 'yojana_name'], ['Mobile', 'mobile_no'], ['Gender', 'gender'], ['Address', 'address'], ['PIN', 'pin_code'], ['Category', 'category'], ['Taluka', 'taluka'],
+                ['District', 'district'], ['Village', 'village'], ['Survey / block no.', 'survey_block_no'], ['ID type', 'id_type'], ['ID no.', 'id_no'], ['GPS-N', 'gps_n'], ['GPS-E', 'gps_e'],
+                ['Selection year', 'selection_year'], ['Remark', 'remark'], ['Status', 'party_status'], ['Created', 'created_at', 'date'],
+            ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['q' => 'Search']));
+        }
 
-        return view('admin.finance.registration.wl-beneficiaries.index', [
-            'beneficiaries' => WlBeneficiary::query()->where('range_id', $request->user()->id)->latest('serial_number')->paginate(10),
-        ]);
+        return view('admin.finance.registration.wl-beneficiaries.index', ['beneficiaries' => $q->paginate(\App\Support\ListTools::perPage($request, 25))->withQueryString()]);
     }
 
     public function create(Request $request): View

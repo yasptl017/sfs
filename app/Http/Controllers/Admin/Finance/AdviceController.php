@@ -31,7 +31,7 @@ class AdviceController extends Controller
         'utr_no' => 'UTR No.', 'received_at_division' => 'Received at Division', 'voucher_no_final' => 'Voucher No. Final', 'payment_mode' => 'Payment Mode'];
 
     /** Advices of the year with totals and status. */
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeDivision($request);
         $q = $this->base($request)->whereNotNull('advice_no')
@@ -48,14 +48,26 @@ class AdviceController extends Controller
             $q->where(fn ($w) => $w->where('advice_no', (int) $term)->orWhere('bill_register_no', 'like', "%{$term}%")->orWhere('treasury_voucher_no', 'like', "%{$term}%")->orWhere('epayment_code', 'like', "%{$term}%"));
         }
 
+        $q->orderByDesc('advice_no');
+        \App\Support\ListTools::sort($q, $request, ['advice' => 'advice_no', 'bill_type' => \Illuminate\Support\Facades\DB::raw('bill_type'), 'date' => \Illuminate\Support\Facades\DB::raw('advice_date'),
+            'register' => \Illuminate\Support\Facades\DB::raw('bill_register_no'), 'vouchers' => \Illuminate\Support\Facades\DB::raw('vouchers'), 'payable' => \Illuminate\Support\Facades\DB::raw('payable'),
+            'net' => \Illuminate\Support\Facades\DB::raw('net'), 'treasury' => \Illuminate\Support\Facades\DB::raw('treasury_status')], null, 'advice_no');
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Advices', [
+                ['Advice no.', 'advice_no', 'number'], ['Bill type', 'bill_type'], ['Advice date', 'advice_date', 'date'], ['Bill register no.', 'bill_register_no'], ['Vouchers', 'vouchers', 'number'],
+                ['Payable', 'payable', 'money'], ['Net', 'net', 'money'], ['Treasury status', 'treasury_status'], ['Treasury voucher no.', 'treasury_voucher_no'], ['Treasury date', 'treasury_date', 'date'],
+                ['GST challan no.', 'gst_challan_no'], ['Final nos. given', 'finals', 'number'],
+            ], $q->get(), \App\Support\ListTools::filterLines($request, ['q' => 'Search', 'bill_type' => 'Bill type', 'status' => 'Treasury status']));
+        }
+
         return view('admin.finance.advices.index', [
-            'advices' => $q->orderByDesc('advice_no')->paginate(40)->withQueryString(), 'filters' => $request->query(), 'billTypes' => self::BILL_TYPES,
+            'advices' => $q->paginate(\App\Support\ListTools::perPage($request, 50))->withQueryString(), 'filters' => $request->query(), 'billTypes' => self::BILL_TYPES,
             'pendingCount' => $this->pendingQuery($request)->count(),
         ]);
     }
 
     /** Vouchers received at the division and not yet in an advice. */
-    public function pending(Request $request): View
+    public function pending(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeDivision($request);
         $receiveMode = $request->query('received') === '0';
@@ -70,8 +82,18 @@ class AdviceController extends Controller
             $q->where('entry_type', $t);
         }
 
+        $q->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number');
+        \App\Support\ListTools::sort($q, $request, ['range' => fn ($q, $d) => $q->orderBy(User::select('name')->whereColumn('users.id', 'vouchers.range_id'), $d), 'type' => ['entry_type', 'serial_number'],
+            'sr' => 'serial_number', 'month' => 'entry_month', 'budget' => 'budget_code', 'party' => 'party_name', 'mode' => 'payment_mode', 'payable' => 'payable_total_amount', 'net' => 'net_amount']);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, $receiveMode ? 'Vouchers not yet received' : 'Vouchers ready for an advice', [
+                ['Range', fn ($v) => $v->range?->name], ['Entry type', 'entry_type'], ['Sr. no.', 'serial_number', 'number'], ['Month', 'entry_month'], ['Budget code', 'budget_code'],
+                ['Party', 'party_name'], ['Payment mode', 'payment_mode'], ['Payable', 'payable_total_amount', 'money'], ['Net', 'net_amount', 'money'],
+            ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['range_id' => 'Range id', 'payment_mode' => 'Payment mode', 'entry_type' => 'Entry type']));
+        }
+
         return view('admin.finance.advices.pending', [
-            'vouchers' => $q->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number')->paginate(100)->withQueryString(), 'filters' => $request->query(), 'billTypes' => self::BILL_TYPES,
+            'vouchers' => $q->paginate(\App\Support\ListTools::perPage($request, 100))->withQueryString(), 'filters' => $request->query(), 'billTypes' => self::BILL_TYPES,
             'ranges' => User::whereIn('id', $this->base($request)->distinct()->pluck('range_id'))->orderBy('name')->get(['id', 'name']),
             'notReceived' => $this->notReceivedQuery($request)->count(), 'receiveMode' => $receiveMode,
         ]);
