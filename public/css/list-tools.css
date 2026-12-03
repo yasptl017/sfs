@@ -85,3 +85,15 @@ th.text-right .sort-link { justify-content: flex-end; width: 100%; }
 @media (min-width: 80rem) {
     .xl\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+/* Column resize */
+.data-table thead th { position: relative; }
+.overflow-x-auto > table.data-table thead th { position: sticky; }
+.col-resizer { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; user-select: none; touch-action: none; z-index: 3; }
+.col-resizer::after { content: ''; position: absolute; top: 25%; bottom: 25%; right: 2px; width: 2px; background: #cbd5e1; border-radius: 1px; }
+.col-resizer:hover::after, .col-resizing .col-resizer::after { background: #15803d; }
+.col-resizing, .col-resizing * { cursor: col-resize !important; user-select: none !important; }
+.data-table.resized { table-layout: fixed; max-width: none; }
+.data-table.resized th, .data-table.resized td { overflow-wrap: anywhere; }
+.data-table.resized td { max-width: none !important; }
+@media print { .col-resizer { display: none; } }
