@@ -11,13 +11,21 @@ use Illuminate\View\View;
 
 class BudgetCodeController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeAdmin($request);
+        $q = BudgetCode::query()->orderBy('budget_code');
+        $cols = ['budget_code', 'operating_head', 'scheme', 'object_class', 'object_code', 'description', 'item', 'model', 'scheme_year'];
+        \App\Support\ListTools::search($q, $request, [...$cols, 'payment_mode']);
+        \App\Support\ListTools::sort($q, $request, array_combine($cols, $cols));
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Budget codes', [
+                ['Budget code', 'budget_code'], ['Operating head', 'operating_head'], ['Scheme', 'scheme'], ['Object class', 'object_class'], ['Object code', 'object_code'],
+                ['Description', 'description'], ['Item', 'item'], ['Model', 'model'], ['Scheme year', 'scheme_year'], ['Payment mode', 'payment_mode'], ['Rate', 'rate', 'money'], ['Target', 'target', 'number'],
+            ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['q' => 'Search']));
+        }
 
-        return view('admin.budget-codes.index', [
-            'budgetCodes' => BudgetCode::query()->latest()->paginate(15),
-        ]);
+        return view('admin.budget-codes.index', ['budgetCodes' => $q->paginate(\App\Support\ListTools::perPage($request, 50))->withQueryString()]);
     }
 
     public function create(Request $request): View
@@ -70,7 +78,7 @@ class BudgetCodeController extends Controller
     private function validated(Request $request, ?BudgetCode $budgetCode = null): array
     {
         return $request->validate([
-            'budget_code' => ['required', 'string', 'max:255', Rule::unique('budget_codes')->ignore($budgetCode)],
+            'budget_code' => ['required', 'string', 'max:255', Rule::unique('budget_codes')->where('financial_year_id', \App\Support\CurrentFinancialYear::id())->ignore($budgetCode)],
             'operating_head' => ['nullable', 'string', 'max:255'],
             'scheme' => ['nullable', 'string', 'max:255'],
             'object_class' => ['nullable', 'string', 'max:255'],

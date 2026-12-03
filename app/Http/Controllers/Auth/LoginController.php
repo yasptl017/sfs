@@ -22,8 +22,12 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        // deactivated accounts (e.g. old test logins) cannot sign in
+        if (Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             $request->session()->regenerate();
+            if ($request->user()->isDivision()) {
+                \App\Support\RoleSwitch::closeOpen($request->user()->id);   // a switch left open (browser closed) is closed now
+            }
 
             return redirect()->intended(route('dashboard'));
         }
@@ -35,6 +39,7 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        \App\Support\RoleSwitch::stop($request, 'logout', false);   // logging out while working as a range ends the switch
         Auth::logout();
 
         $request->session()->invalidate();

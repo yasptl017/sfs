@@ -1,15 +1,16 @@
 <x-layouts.admin title="Budget Codes | Forest Inventory" heading="Budget Code Management" subheading="All configured budget codes">
     <div class="space-y-5">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <input class="form-input min-h-9 py-1.5 sm:max-w-sm" placeholder="Search any budget code detail..." data-budget-code-search>
+            <form method="GET" class="flex w-full gap-2 sm:max-w-md"><input class="form-input min-h-9 py-1.5" type="search" name="q" value="{{ request('q') }}" placeholder="Search budget code, scheme, description, model... (Enter)" data-budget-code-search>@foreach(request()->only(['sort', 'dir', 'per_page']) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach<button class="secondary-button min-h-9 px-3" type="submit">Search</button>@if(request('q'))<a class="secondary-button min-h-9 px-3" href="{{ url()->current() }}">Clear</a>@endif</form>
             <a class="primary-button whitespace-nowrap sm:ml-auto" href="{{ route('admin.budget-codes.create') }}">Add Budget Code</a>
         </div>
+        <x-list-bar :paginator="$budgetCodes" />
         <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
             <table class="data-table compact-data-table min-w-[100rem]">
                 <thead>
                     <tr>
-                        @foreach(['Budget Code','Operating Head','Scheme','Object Class','Object Code','Description','Item','Model','Scheme Year'] as $label)
-                            <th>{{ $label }}</th>
+                        @foreach(['budget_code' => 'Budget Code','operating_head' => 'Operating Head','scheme' => 'Scheme','object_class' => 'Object Class','object_code' => 'Object Code','description' => 'Description','item' => 'Item','model' => 'Model','scheme_year' => 'Scheme Year'] as $k => $label)
+                            <x-sort-th :key="$k" :label="e($label)" />
                         @endforeach
                         <th class="text-right">Actions</th>
                     </tr>
@@ -42,8 +43,6 @@
                 </tbody>
             </table>
         </div>
-        @if($budgetCodes->hasPages())
-            <div class="border-t border-emerald-100 px-5 py-4">{{ $budgetCodes->links() }}</div>
-        @endif
+        <x-list-pager :paginator="$budgetCodes" />
     </div>
 </x-layouts.admin>

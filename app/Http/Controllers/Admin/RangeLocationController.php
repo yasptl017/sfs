@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 class RangeLocationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeDivision($request);
         $ranges = $request->user()->ranges()->orderBy('name')->get();
@@ -34,8 +34,19 @@ class RangeLocationController extends Controller
                     });
                 })
                 ->with('range')
-                ->latest()
-                ->paginate(50)
+                ->orderBy('range_id')->orderBy('round')->orderBy('beat')->orderBy('place')
+                ->tap(fn ($q) => \App\Support\ListTools::sort($q, $request, [
+                    'range' => fn ($q, $d) => $q->orderBy(\App\Models\User::select('name')->whereColumn('users.id', 'range_locations.range_id'), $d),
+                    'round' => ['round', 'beat', 'place'], 'beat' => ['beat', 'place'], 'place' => 'place', 'ha' => 'hectares', 'year' => 'place_year',
+                ]))
+                ->tap(function ($q) use ($request) {
+                    if ($format = \App\Support\ListTools::exportFormat($request)) {
+                        throw new \Illuminate\Http\Exceptions\HttpResponseException(\App\Support\ListTools::export($format, 'Plantation places', [
+                            ['Range', fn ($l) => $l->range?->name], ['Round', 'round'], ['Beat', 'beat'], ['Place', 'place'], ['Hectares', 'hectares', 'number'], ['Year', 'place_year'],
+                        ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['search' => 'Search'])));
+                    }
+                })
+                ->paginate(\App\Support\ListTools::perPage($request, 50))
                 ->withQueryString(),
         ]);
     }

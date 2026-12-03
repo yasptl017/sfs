@@ -19,6 +19,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // "Switch role": old / new values of every record changed while a division user works as a range
+        foreach (['created', 'updated', 'deleted'] as $kind) {
+            \Illuminate\Support\Facades\Event::listen("eloquent.$kind: *", function (string $event, array $models) use ($kind) {
+                if (\App\Support\RoleSwitch::activeId()) {
+                    foreach ($models as $model) {
+                        \App\Support\RoleSwitch::logModel($kind, $model);
+                    }
+                }
+            });
+        }
     }
 }
