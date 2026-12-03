@@ -12,23 +12,25 @@ use Illuminate\View\View;
 
 class RangeController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         abort_unless($request->user()->isDivision(), 403);
+        $q = $request->user()->ranges()
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
 
-        return view('admin.ranges.index', [
-            'ranges' => $request->user()->ranges()
-                ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = $request->string('search')->trim();
+                $query->where(fn ($query) => $query
+                    ->where('name', 'like', "%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%"));
+            })
+            ->orderBy('name');
+        \App\Support\ListTools::sort($q->getQuery(), $request, ['name' => 'name', 'username' => 'username', 'created' => 'created_at']);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Ranges', [['Range', 'name'], ['Username', 'username'], ['Active', fn ($u) => $u->is_active ? 'Yes' : 'No'], ['Created', 'created_at', 'date']],
+                $q->get(), \App\Support\ListTools::filterLines($request, ['search' => 'Search']));
+        }
 
-                    $query->where(fn ($query) => $query
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('username', 'like', "%{$search}%"));
-                })
-                ->latest()
-                ->paginate(50)
-                ->withQueryString(),
-        ]);
+        return view('admin.ranges.index', ['ranges' => $q->paginate(\App\Support\ListTools::perPage($request, 50))->withQueryString()]);
     }
 
     public function store(Request $request): RedirectResponse

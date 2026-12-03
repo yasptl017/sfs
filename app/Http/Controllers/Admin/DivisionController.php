@@ -12,25 +12,27 @@ use Illuminate\View\View;
 
 class DivisionController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeAdmin($request);
+        $q = User::query()
+            ->where('role', 'division')
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->string('search')->trim();
 
-        return view('admin.divisions.index', [
-            'divisions' => User::query()
-                ->where('role', 'division')
-                ->when($request->filled('search'), function ($query) use ($request) {
-                    $search = $request->string('search')->trim();
+                $query->where(fn ($query) => $query
+                    ->where('name', 'like', "%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%"));
+            })
+            ->withCount('ranges')
+            ->latest();
+        \App\Support\ListTools::sort($q, $request, ['name' => 'name', 'username' => 'username', 'ranges' => 'ranges_count', 'created' => 'created_at']);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Divisions', [['Division', 'name'], ['Username', 'username'], ['Ranges', 'ranges_count', 'number'], ['Active', fn ($u) => $u->is_active ? 'Yes' : 'No'], ['Created', 'created_at', 'date']],
+                $q->get(), \App\Support\ListTools::filterLines($request, ['search' => 'Search']));
+        }
 
-                    $query->where(fn ($query) => $query
-                        ->where('name', 'like', "%{$search}%")
-                        ->orWhere('username', 'like', "%{$search}%"));
-                })
-                ->withCount('ranges')
-                ->latest()
-                ->paginate(50)
-                ->withQueryString(),
-        ]);
+        return view('admin.divisions.index', ['divisions' => $q->paginate(\App\Support\ListTools::perPage($request, 50))->withQueryString()]);
     }
 
     public function store(Request $request): RedirectResponse

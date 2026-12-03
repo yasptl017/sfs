@@ -2,7 +2,23 @@
 namespace App\Http\Controllers\Admin\Finance;
 use App\Http\Controllers\Controller; use App\Models\RangeLocation; use App\Models\SfBeneficiary; use Illuminate\Http\RedirectResponse; use Illuminate\Http\Request; use Illuminate\Support\Facades\Storage; use Illuminate\Validation\Rule; use Illuminate\View\View;
 class SfBeneficiaryController extends Controller {
- public function index(Request $r): View { $this->auth($r); return view('admin.finance.registration.sf-beneficiaries.index',['beneficiaries'=>SfBeneficiary::where('range_id',$r->user()->id)->latest('serial_number')->paginate(10)]); }
+ public function index(Request $r): View|\Symfony\Component\HttpFoundation\Response
+ {
+     $this->auth($r);
+     $q = SfBeneficiary::where('range_id', $r->user()->id);
+     \App\Support\ListTools::search($q, $r, ['full_name', 'sf_bene_code', 'round', 'beat', 'yojana_name', 'mobile_no', 'father_name', 'account_no', 'village', 'taluka', 'id_no', 'selection_year', 'party_status']);
+     \App\Support\ListTools::sort($q, $r, ['sr' => 'serial_number', 'code' => 'sf_bene_code', 'name' => 'full_name', 'round' => 'round', 'beat' => 'beat', 'yojana' => 'yojana_name', 'gender' => 'gender',
+         'birth' => 'birth_date', 'bank' => 'bank_name', 'category' => 'category', 'taluka' => 'taluka', 'village' => 'village', 'year' => 'selection_year', 'status' => 'party_status'], ['sr', 'desc']);
+     if ($format = \App\Support\ListTools::exportFormat($r)) {
+         return \App\Support\ListTools::export($format, 'SF beneficiaries', [
+             ['Sr. no.', 'serial_number', 'number'], ['Code', 'sf_bene_code'], ['Name', 'full_name'], ['Round', 'round'], ['Beat', 'beat'], ['Yojana', 'yojana_name'], ['Mobile', 'mobile_no'],
+             ['Gender', 'gender'], ['Father', 'father_name'], ['Birth date', 'birth_date', 'date'], ['Bank', 'bank_name'], ['Account', 'account_no'], ['IFSC', 'ifsc'], ['Category', 'category'],
+             ['Taluka', 'taluka'], ['Village', 'village'], ['ID type', 'id_type'], ['ID no.', 'id_no'], ['GPS', 'gps'], ['Selection year', 'selection_year'], ['Plants', 'hactor_dcp_plants'], ['Status', 'party_status'],
+         ], $q->lazy(1000), \App\Support\ListTools::filterLines($r, ['q' => 'Search']));
+     }
+
+     return view('admin.finance.registration.sf-beneficiaries.index', ['beneficiaries' => $q->paginate(\App\Support\ListTools::perPage($r, 25))->withQueryString()]);
+ }
  public function create(Request $r): View { $this->auth($r); $copy=$r->filled('copy')?SfBeneficiary::where('range_id',$r->user()->id)->where('serial_number',$r->integer('copy'))->first():null; return $this->form($r,$copy,(bool)$copy); }
  public function store(Request $r): RedirectResponse { $this->auth($r); $data=$this->files($r,$this->validated($r)); $data['range_id']=$r->user()->id; $data['serial_number']=$this->next($r); SfBeneficiary::create($data); return redirect()->route('finance.registration.sf-beneficiaries.index')->with('status','Your data is submitted.'); }
  public function edit(Request $r,SfBeneficiary $beneficiary): View { $this->own($r,$beneficiary); return $this->form($r,$beneficiary,false); }

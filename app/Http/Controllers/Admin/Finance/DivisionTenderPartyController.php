@@ -13,15 +13,22 @@ use Illuminate\View\View;
 
 class DivisionTenderPartyController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->auth($request);
+        $q = DivisionTenderParty::where('division_id', $request->user()->id);
+        \App\Support\ListTools::search($q, $request, ['party_name', 'party_code', 'tender_type', 'tender_no', 'tender_code', 'range_name', 'round', 'bank_name', 'account_no', 'party_mobile_no', 'party_email', 'party_status']);
+        \App\Support\ListTools::sort($q, $request, ['sr' => 'serial_number', 'tender_type' => 'tender_type', 'tender_no' => 'tender_no', 'tender_code' => 'tender_code', 'party_code' => 'party_code',
+            'party_name' => 'party_name', 'range' => 'range_name', 'round' => 'round', 'bank_name' => 'bank_name', 'approved_percent' => 'approved_percent', 'party_status' => 'party_status'], ['sr', 'desc']);
+        if ($format = \App\Support\ListTools::exportFormat($request)) {
+            return \App\Support\ListTools::export($format, 'Tender parties', [
+                ['Sr. no.', 'serial_number', 'number'], ['Tender type', 'tender_type'], ['Tender no.', 'tender_no'], ['Tender code', 'tender_code'], ['Party code', 'party_code'],
+                ['Party name', 'party_name'], ['Range', 'range_name'], ['Round', 'round'], ['Bank', 'bank_name'], ['Account', 'account_no'], ['Approved %', 'approved_percent', 'number'],
+                ['Mobile', 'party_mobile_no'], ['Email', 'party_email'], ['Status', 'party_status'],
+            ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['q' => 'Search']));
+        }
 
-        return view('admin.finance.division-parties.index', [
-            'parties' => DivisionTenderParty::where('division_id', $request->user()->id)
-                ->latest('serial_number')
-                ->paginate(10),
-        ]);
+        return view('admin.finance.division-parties.index', ['parties' => $q->paginate(\App\Support\ListTools::perPage($request, 25))->withQueryString()]);
     }
 
     public function create(Request $request): View

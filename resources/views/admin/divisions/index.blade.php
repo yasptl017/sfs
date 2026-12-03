@@ -16,7 +16,8 @@
         <div class="rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="flex flex-col gap-3 border-b border-emerald-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="font-semibold text-slate-950">Created divisions</h2><p class="text-sm text-slate-500">Division accounts and their linked ranges</p></div><form class="flex w-full gap-2 sm:w-auto" method="GET" action="{{ route('admin.divisions.index') }}"><input class="form-input min-w-0 sm:w-64" name="search" value="{{ request('search') }}" placeholder="Search division or username"><button class="secondary-button" type="submit">Search</button></form></div>
             @error('division') <p class="mx-5 mt-4 form-error">{{ $message }}</p> @enderror
-            <div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Division</th><th>Username</th><th>Ranges</th><th>Created</th><th class="text-right">Actions</th></tr></thead><tbody>
+            <div class="px-5 pt-3"><x-list-bar :paginator="$divisions" /></div>
+            <div class="overflow-x-auto"><table class="data-table"><thead><tr><x-sort-th key="name" label="Division" /><x-sort-th key="username" label="Username" /><x-sort-th key="ranges" label="Ranges" /><x-sort-th key="created" label="Created" /><th class="text-right">Actions</th></tr></thead><tbody>
                 @forelse($divisions as $division)
                     <tr>
                         <td>{{ $division->name }}</td><td>{{ $division->username }}</td><td>{{ $division->ranges_count }}</td><td>{{ $division->created_at->format('d M Y') }}</td>
@@ -26,7 +27,7 @@
                     <tr><td colspan="5" class="text-center text-slate-500">No division accounts available.</td></tr>
                 @endforelse
             </tbody></table></div>
-            @if($divisions->hasPages()) <div class="border-t border-emerald-100 px-5 py-4">{{ $divisions->links() }}</div> @endif
+            <div class="px-5"><x-list-pager :paginator="$divisions" /></div>
         </div>
     </div>
 </x-layouts.admin>

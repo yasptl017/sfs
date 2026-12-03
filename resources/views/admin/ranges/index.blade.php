@@ -43,13 +43,14 @@
                     <button class="secondary-button" type="submit">Search</button>
                 </form>
             </div>
+            <div class="px-5 pt-3"><x-list-bar :paginator="$ranges" /></div>
             <div class="overflow-x-auto">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>Range</th>
-                            <th>Username</th>
-                            <th>Created</th>
+                            <x-sort-th key="name" label="Range" />
+                            <x-sort-th key="username" label="Username" />
+                            <x-sort-th key="created" label="Created" />
                             <th class="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -88,11 +89,7 @@
                     </tbody>
                 </table>
             </div>
-            @if($ranges->hasPages())
-                <div class="border-t border-emerald-100 px-5 py-4">
-                    {{ $ranges->links() }}
-                </div>
-            @endif
+            <div class="px-5"><x-list-pager :paginator="$ranges" /></div>
         </div>
     </div>
 </x-layouts.admin>

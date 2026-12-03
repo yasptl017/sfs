@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Forest Inventory' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/list-tools.css') }}?v={{ @filemtime(public_path('css/list-tools.css')) }}">
+    <script src="{{ asset('js/list-tools.js') }}?v={{ @filemtime(public_path('js/list-tools.js')) }}" defer></script>
 </head>
 <body class="bg-stone-50 text-slate-900 antialiased">
     <div id="adminShell" class="admin-shell min-h-screen">
@@ -28,6 +30,31 @@
                     <span>Dashboard</span>
                 </a>
 
+                <a class="nav-link {{ request()->routeIs('vouchers.*') ? 'active' : '' }}" href="{{ route('vouchers.index') }}" title="All Vouchers">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
+                    <span>All Vouchers</span>
+                </a>
+                <a class="nav-link {{ request()->routeIs('reports.position') ? 'active' : '' }}" href="{{ route('reports.position') }}" title="Allotment vs Expenditure">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                    <span>Allotment vs Expenditure</span>
+                </a>
+
+                @php($regMenu = collect(config('registers'))->filter(fn ($d) => in_array(auth()->user()->role, $d['roles'], true))->groupBy('group'))
+                <details class="nav-group" @if(request()->routeIs('registers.*')) open @endif>
+                    <summary class="nav-link" title="Registers & Rates">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h16"/><path d="M8 3v4M8 10v4M8 17v4"/></svg>
+                        <span>Registers &amp; Rates</span>
+                        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                    </summary>
+                    <div class="nav-submenu">
+                        @foreach(config('registers') as $regKey => $regDef)
+                            @if(in_array(auth()->user()->role, $regDef['roles'], true))
+                                <a class="{{ request()->route('key') === $regKey && request()->routeIs('registers.*') ? 'active' : '' }}" href="{{ route('registers.index', $regKey) }}">{{ $regDef['title'] }}</a>
+                            @endif
+                        @endforeach
+                    </div>
+                </details>
+
                 @if(auth()->user()->isAdmin())
                     <a class="nav-link {{ request()->routeIs('admin.divisions.*') ? 'active' : '' }}" href="{{ route('admin.divisions.index') }}" title="Divisions">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/><path d="M8 10h.01M16 10h.01"/></svg>
@@ -36,6 +63,14 @@
                     <a class="nav-link {{ request()->routeIs('admin.budget-codes.*') ? 'active' : '' }}" href="{{ route('admin.budget-codes.index') }}" title="Budget Codes">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg>
                         <span>Budget Codes</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('admin.years.*') ? 'active' : '' }}" href="{{ route('admin.years.index') }}" title="Financial years & subscriptions">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                        <span>Years & subscriptions</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('admin.role-switches.*') ? 'active' : '' }}" href="{{ route('admin.role-switches.index') }}" title="Role switch log">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M21 3l-7 7"/><path d="M8 21H3v-5"/><path d="M3 21l7-7"/></svg>
+                        <span>Role switch log</span>
                     </a>
                 @endif
 
@@ -166,7 +201,31 @@
                 <div class="user-tile mb-3 rounded-lg bg-emerald-50 px-3 py-3">
                     <p class="truncate text-sm font-semibold">{{ auth()->user()->name }}</p>
                     <p class="truncate text-xs capitalize text-emerald-700">{{ auth()->user()->role }} user</p>
+                    @if($switchedBy = \App\Support\RoleSwitch::switchedBy())
+                        <p class="mt-1 truncate text-xs text-amber-800">by {{ $switchedBy->name }} (switched)</p>
+                    @endif
                 </div>
+                @if($switchedBy)
+                    <form method="POST" action="{{ route('role-switch.stop') }}" class="mb-2">
+                        @csrf
+                        <button class="nav-link w-full bg-amber-100 text-amber-900" type="submit" title="Return to Division">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-1"/></svg>
+                            <span>Return to {{ $switchedBy->name }}</span>
+                        </button>
+                    </form>
+                @elseif(($switchRanges = \App\Support\RoleSwitch::rangesFor(auth()->user()))->isNotEmpty())
+                    <form method="POST" action="{{ route('role-switch.start') }}" class="mb-2 space-y-1" onsubmit="return confirm('Switch to the selected range?')">
+                        @csrf
+                        <select name="range_id" class="form-select min-h-9 w-full py-1 text-sm" required aria-label="Range to switch to">
+                            <option value="">Choose a range...</option>
+                            @foreach($switchRanges as $sr)<option value="{{ $sr->id }}">{{ $sr->name }}</option>@endforeach
+                        </select>
+                        <button class="nav-link w-full" type="submit" title="Switch role">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M21 3l-7 7"/><path d="M8 21H3v-5"/><path d="M3 21l7-7"/></svg>
+                            <span>Switch role</span>
+                        </button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button class="nav-link w-full" type="submit" title="Logout">
@@ -190,6 +249,15 @@
                         <p class="truncate text-xs text-slate-500">{{ $subheading ?? 'Forest stock and administrative access control' }}</p>
                     </div>
                 </div>
+                <form method="POST" action="{{ route('financial-year.switch') }}" class="ml-auto mr-3 flex items-center gap-2">
+                    @csrf
+                    <label class="hidden text-xs font-semibold text-slate-500 sm:block" for="fySwitch">Financial year</label>
+                    <select id="fySwitch" name="financial_year_id" class="form-select min-h-9 py-1 text-sm" onchange="this.form.submit()">
+                        @foreach(\App\Models\FinancialYear::orderBy('code')->get() as $fyOpt)
+                            <option value="{{ $fyOpt->id }}" @selected($fyOpt->id === \App\Support\CurrentFinancialYear::id())>{{ $fyOpt->code }}</option>
+                        @endforeach
+                    </select>
+                </form>
                 <div class="hidden items-center gap-2 rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm text-slate-600 sm:flex">
                     <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
                     {{ now()->format('d M Y') }}
@@ -200,6 +268,26 @@
                 @if(session('status'))
                     <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                         {{ session('status') }}
+                    </div>
+                @endif
+
+                @if($switchedBy)
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-400 bg-amber-100 px-4 py-3 text-sm text-amber-950">
+                        <span><strong>Switched role:</strong> {{ $switchedBy->name }} is working as <strong>{{ auth()->user()->name }}</strong> range.</span>
+                        <form method="POST" action="{{ route('role-switch.stop') }}">@csrf<button class="secondary-button" type="submit">Return to {{ $switchedBy->name }}</button></form>
+                    </div>
+                @endif
+                @if($errors->has('role_switch'))
+                    <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">{{ $errors->first('role_switch') }}</div>
+                @endif
+                @php($subStatus = \App\Support\YearSubscription::status(auth()->user(), \App\Support\CurrentFinancialYear::model()))
+                @if($subStatus === 'grace')
+                    <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        The subscription of {{ \App\Support\CurrentFinancialYear::model()->code }} is not yet recorded for your office. You can work normally during the grace period until <strong>{{ \App\Support\YearSubscription::graceUntil(\App\Support\CurrentFinancialYear::model())->format('d M Y') }}</strong>; after that the year becomes read-only for your office until the payment is recorded.
+                    </div>
+                @elseif($subStatus === 'blocked')
+                    <div class="mb-4 rounded-lg border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                        <strong>Read only:</strong> the subscription of {{ \App\Support\CurrentFinancialYear::model()->code }} is not recorded for your office and the grace period has ended. You can view and print, but not enter or change data. Please contact the administrator.
                     </div>
                 @endif
 
