@@ -201,6 +201,7 @@ Route::middleware('auth')->group(function () {
     Route::post('ranges', [RangeController::class, 'store'])->name('ranges.store');
     Route::put('ranges/{range}', [RangeController::class, 'update'])->name('ranges.update');
     Route::get('rfs/budget', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'rngBudget'])->name('rfs.budget');
+    Route::get('finance/party-limit', \App\Http\Controllers\Admin\PartyLimitLookupController::class)->name('finance.party-limit');
     Route::get('finance/item-rate', \App\Http\Controllers\Admin\ItemRateController::class)->name('finance.item-rate');
     Route::get('reports/model-wise-2', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'modelWise2'])->name('reports.model-wise-2');
     Route::get('reports/pending-vouchers', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'pendingVouchers'])->name('reports.pending-vouchers');

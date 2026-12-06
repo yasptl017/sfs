@@ -34,6 +34,19 @@ class PartyLimits
         return $limit > 0 ? $limit : null;
     }
 
+    /** Limit, paid so far and what is left for one party (null when no limit applies). */
+    public static function remaining(User $user, int $fy, string $partyCode, ?int $exceptVoucher = null): ?array
+    {
+        $divisionId = self::divisionId($user);
+        $limit = $divisionId ? self::limitFor($divisionId, $fy, $partyCode) : null;
+        if ($limit === null) {
+            return null;
+        }
+        $used = self::used($user->isDivision() ? $user : $user->division, $fy, $partyCode, $exceptVoucher);
+
+        return ['limit' => $limit, 'used' => $used, 'remaining' => $limit - $used];
+    }
+
     /** Payable total of the party's live vouchers in the year across the division's units, optionally leaving one voucher out. */
     public static function used(User $division, int $fy, string $partyCode, ?int $exceptVoucher = null): float
     {

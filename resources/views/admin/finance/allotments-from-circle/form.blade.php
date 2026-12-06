@@ -27,6 +27,8 @@
                 @foreach(['rate' => 'Rate', 'target' => 'Target', 'allotment' => 'Allotment'] as $key => $label)
                     <div><label class="form-label" for="{{ $key }}">{{ $label }}</label><input id="{{ $key }}" class="form-input" name="{{ $key }}" type="number" min="0" step="0.01" value="{{ $field($key) }}" required>@error($key)<p class="form-error">{{ $message }}</p>@enderror</div>
                 @endforeach
+                <div><label class="form-label" for="order_no">Order no.</label><input id="order_no" class="form-input" name="order_no" value="{{ old('order_no', $entry?->order_no) }}"></div>
+                <div class="md:col-span-2"><label class="form-label" for="remarks">Remarks</label><input id="remarks" class="form-input" name="remarks" value="{{ old('remarks', $entry?->remarks) }}"></div>
             </div>
         </section>
         <section class="rounded-lg border border-emerald-100 bg-white shadow-sm"><div class="flex flex-wrap justify-end gap-3 p-5"><a class="secondary-button" href="{{ route('division.allotments-from-circle.index') }}">View Details</a><button class="primary-button" type="submit">{{ $isEdit ? 'Update' : 'Submit' }}</button></div></section>

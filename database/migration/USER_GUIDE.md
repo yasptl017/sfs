@@ -118,3 +118,23 @@ Every change is logged (who, old and new value) in the register change history.
 - **Scheme groups** (Form 35 and Cash Book): Division > Scheme groups. Create (2 or more schemes), Extend (add), Replace (set the whole list), Deactivate / Reactivate. A scheme can sit in one active group only. Every step is logged.
 - **Cheque date**: assigning cheque numbers on the bank schedule now also takes the cheque date (today by default); it is shown in the schedule Excel and print.
 - **Treasury status**: a new advice starts as **Pending** (older advices that show blank are treated the same).
+
+## Tender Entry: tender parties, auto tax, remaining allotment and party limit
+
+- **Tender code** is now a list. Choosing one narrows the "Pick from the register" list to that tender's parties. The list holds the Division's **active** tender parties that are for all ranges or for your range (deactivated parties and other ranges' parties are not offered).
+- Picking a party fills bank, PAN, GST, approved % **and the tax / deduction amounts** worked out from the party's percentages (SGST, CGST, IGST, labour cess, their deductions, TDS, deposit - each rounded to the rupee). Type over any of them and that field stops following the party.
+- A new Tender Entry cannot use a deactivated party or one registered for another range. A code the register does not know is not blocked.
+- Under **Budget code** the form shows the **allotment left**; under the register picker, the party's **yearly limit, paid and left**. Both turn red and say how far over this voucher is (the same limits that stop the save).
+- Free, D.Wager and beneficiary entries keep their own registers.
+
+## D.Wager salary entry, and target limit on Allotment to Range
+
+- **D.Wager salary** (Entries > D. Wagers Salary): pick the D.Wager from the register, then fill the **Salary calculation** panel - month, year, pay scale, working and leave days, basic pay, grade pay, D.A. %, HRA %, medical allowance, CLA - and press **Work out salary & fill the lines**. The six lines (Basic Pay, Grade Pay, D.A., Medical Allowance, HRA, CLA) are filled in, **CPF** is set from the D.Wager's CPF % (of basic + grade pay + D.A.), and the printed description is written if it is empty. D.A. and HRA are on basic + grade pay, rounded to the rupee. GPF, professional tax, group insurance and TDS are typed in the deductions. Every figure can still be changed. (These rules reproduce the stored salary vouchers exactly, e.g. basic 27,600: D.A. 60 % = 16,560, HRA 8 % = 2,208, CPF 10 % = 4,416.)
+- D.Wager **arrears** entries keep the manual lines.
+- **Allotment to Range**: the target given to ranges may not pass the Circle's target (shown as "pending target"). Where the Circle fixed no target there is nothing to check; reductions are not limited by it.
+
+## Order numbers, remarks and Active flags
+
+- **L.C. entry**: new fields *L.C. order no.* and *Remarks*; the login that created the entry is recorded.
+- **Allotment from Circle**: *Order no.* and *Remarks*. **Allotment to Range** and **Allotment Adjustment**: *Order no.* (they already had a remark). Both fields are in the Excel / PDF export of the Circle and L.C. lists.
+- **Vehicles** and the **D.Wager register** have an **Active** tick. An inactive vehicle or D.Wager is not offered on new vouchers (a vehicle already on a voucher stays selectable when you edit it). Existing records are all Active.

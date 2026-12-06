@@ -99,6 +99,7 @@ class AllotmentAdjustmentController extends Controller
             'to_budget_code_id' => ['required', 'integer', 'different:from_budget_code_id', $exists],
             'amount' => ['required', 'numeric', 'gt:0'],
             'remark' => ['nullable', 'string', 'max:1000'],
+            'order_no' => ['nullable', 'string', 'max:100'],
         ]);
     }
 

@@ -122,4 +122,88 @@ class SpecGapsTest extends TestCase
         $this->actingAs($this->division)->get(route('division-settings.index'))->assertOk()->assertSee('SF Test');
         $this->actingAs($this->r1)->get(route('division-settings.index'))->assertForbidden();
     }
+
+    private function tenderParty(array $over = []): int
+    {
+        return DB::table('division_tender_parties')->insertGetId(array_merge(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'range_id' => null, 'serial_number' => DB::table('division_tender_parties')->count() + 1,
+            'tender_code' => 'TN01-2026', 'party_code' => 'TN01-2026/1', 'party_name' => 'Alpha Tender Co', 'approved_percent' => 100, 'tds' => 2, 'party_status' => 'Active', 'created_at' => now(), 'updated_at' => now()], $over));
+    }
+
+    public function test_tender_entry_offers_the_divisions_active_tender_parties_in_scope(): void
+    {
+        $this->tenderParty();
+        $this->tenderParty(['party_code' => 'TN01-2026/2', 'party_name' => 'Own Range Co', 'range_id' => $this->r1->id]);
+        $this->tenderParty(['party_code' => 'TN01-2026/3', 'party_name' => 'Other Range Co', 'range_id' => $this->r2->id]);
+        $this->tenderParty(['party_code' => 'TN01-2026/4', 'party_name' => 'Gone Co', 'party_status' => 'Deactive']);
+        $page = $this->actingAs($this->r1)->get(route('finance.tender-entries.create'))->assertOk();
+        $page->assertSee('Alpha Tender Co')->assertSee('Own Range Co')->assertDontSee('Other Range Co')->assertDontSee('Gone Co')->assertSee('TN01-2026')->assertSee('Allotment left');
+        $this->actingAs($this->r1)->get(route('finance.free-entries.create'))->assertOk()->assertDontSee('Alpha Tender Co');   // other entry types keep the range's own register
+    }
+
+    public function test_a_tender_entry_cannot_use_an_inactive_party_or_one_of_another_range(): void
+    {
+        DB::table('budget_codes')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'budget_code' => 'A3', 'scheme' => 'S', 'object_class' => 'C', 'model' => 'M']);
+        DB::table('allotments_to_range')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'range_id' => $this->r1->id, 'budget_code_id' => DB::table('budget_codes')->value('id'), 'amount' => 100000, 'created_at' => now(), 'updated_at' => now()]);
+        $this->tenderParty(['party_code' => 'T/GONE', 'party_status' => 'Deactive']);
+        $this->tenderParty(['party_code' => 'T/OTHER', 'range_id' => $this->r2->id]);
+        $this->tenderParty(['party_code' => 'T/OK']);
+        $post = fn ($code) => $this->actingAs($this->r1)->post(route('finance.tender-entries.store'), ['v' => ['entry_month' => 'Jun', 'budget_code' => 'A3', 'party_code' => $code, 'party_name' => 'X', 'approved_percent' => 100], 'items' => [['description' => 'W', 'quantity' => 1, 'rate' => 10]]]);
+        $post('T/GONE')->assertSessionHasErrors('v.party_code');
+        $post('T/OTHER')->assertSessionHasErrors('v.party_code');
+        $post('T/OK')->assertRedirect();
+        $post('UNKNOWN/1')->assertRedirect();   // a code the register does not know is not blocked
+        $this->assertSame(2, Voucher::count());
+    }
+
+    public function test_voucher_form_helpers_report_the_remaining_party_limit(): void
+    {
+        $this->voucher($this->r1, ['party_code' => 'P1', 'payable_total_amount' => 300]);
+        $mine = $this->voucher($this->r1, ['party_code' => 'P1', 'payable_total_amount' => 200]);
+        $this->actingAs($this->r1)->getJson(route('finance.party-limit', ['code' => 'P1']))->assertOk()->assertJson(['limited' => false]);
+        DB::table('party_limit_settings')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'default_limit' => 1000]);
+        $this->actingAs($this->r1)->getJson(route('finance.party-limit', ['code' => 'P1']))->assertJson(['limited' => true, 'limit' => 1000, 'used' => 500, 'remaining' => 500]);
+        $this->actingAs($this->r1)->getJson(route('finance.party-limit', ['code' => 'P1', 'voucher' => $mine->id]))->assertJson(['used' => 300, 'remaining' => 700]);   // the voucher being edited is not counted
+        $this->actingAs($this->r2)->getJson(route('finance.party-limit', ['code' => 'P1']))->assertJson(['used' => 500]);   // the limit is the Division's: all its ranges together
+    }
+
+    public function test_d_wager_salary_form_has_the_pay_structure_panel_and_the_registers_cpf_details(): void
+    {
+        DB::table('d_wagers')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $this->r1->id, 'range_name' => 'Idar', 'd_wager_code' => 'DW1/1', 'd_wager_name' => 'Test Wager', 'cpf_percent' => 10, 'cpf_no' => '2018110006500002', 'gpf_percent' => '10']);
+        $this->actingAs($this->r1)->get(route('finance.d-wager-salary-entries.create'))->assertOk()->assertSee('Salary calculation')->assertSee('D.A. %')->assertSee('HRA %')->assertSee('Medical allowance')
+            ->assertSee('"cpf_pct":', false)->assertSee('2018110006500002');
+        $this->actingAs($this->r1)->get(route('finance.free-entries.create'))->assertOk()->assertDontSee('Salary calculation');
+        $this->actingAs($this->r1)->get(route('finance.d-wager-arrears-entries.create'))->assertOk()->assertDontSee('Salary calculation');
+    }
+
+    public function test_order_numbers_remarks_and_active_flags_are_kept(): void
+    {
+        $fy = CurrentFinancialYear::id();
+        $this->actingAs($this->division)->post(route('division.lc-entries.store'), ['scheme' => 'S', 'class' => 'C', 'entry_date' => '2026-06-01', 'amount' => 500, 'lc_order_no' => 'LC/12', 'remarks' => 'first'])->assertRedirect();
+        $lc = DB::table('lc_entries')->first();
+        $this->assertSame(['LC/12', 'first', $this->division->id], [$lc->lc_order_no, $lc->remarks, (int) $lc->created_by]);
+
+        DB::table('budget_codes')->insert(['financial_year_id' => $fy, 'budget_code' => 'A3', 'scheme' => 'S', 'object_class' => 'C', 'model' => 'M']);
+        $this->actingAs($this->division)->post(route('division.allotments-from-circle.store'), ['budget_code' => 'A3', 'allotment_date' => '2026-06-01', 'rate' => 1, 'target' => 10, 'allotment' => 5000, 'order_no' => 'CIR/7', 'remarks' => 'initial'])->assertRedirect();
+        $this->assertSame(['CIR/7', 'initial'], [DB::table('allotments_from_circle')->value('order_no'), DB::table('allotments_from_circle')->value('remarks')]);
+        $codeId = DB::table('budget_codes')->value('id');
+        $this->actingAs($this->division)->post(route('division.allotments-to-range.store'), ['budget_code_id' => $codeId, 'order_no' => 'RNG/3', 'allocations' => [['range_id' => $this->r1->id, 'target' => 5, 'allotment' => 1000]]])->assertRedirect();
+        $this->assertSame('RNG/3', DB::table('allotments_to_range')->value('order_no'));
+
+        // an inactive vehicle / D.Wager is no longer offered on the voucher form (a vehicle already on the voucher stays)
+        DB::table('vehicles')->insert(['range_id' => $this->r1->id, 'vehicle_model_name' => 'Bolero', 'vehicle_no' => 'GJ-09-AB-1111', 'is_active' => true]);
+        DB::table('vehicles')->insert(['range_id' => $this->r1->id, 'vehicle_model_name' => 'Old Jeep', 'vehicle_no' => 'GJ-09-AB-2222', 'is_active' => false]);
+        DB::table('d_wagers')->insert(['financial_year_id' => $fy, 'range_id' => $this->r1->id, 'range_name' => 'Idar', 'd_wager_code' => 'DW9/1', 'd_wager_name' => 'Active One', 'is_active' => true]);
+        DB::table('d_wagers')->insert(['financial_year_id' => $fy, 'range_id' => $this->r1->id, 'range_name' => 'Idar', 'd_wager_code' => 'DW9/2', 'd_wager_name' => 'Left Service', 'is_active' => false]);
+        $page = $this->actingAs($this->r1)->get(route('finance.d-wager-salary-entries.create'))->assertOk();
+        $page->assertSee('GJ-09-AB-1111')->assertDontSee('GJ-09-AB-2222')->assertSee('Active One')->assertDontSee('Left Service');
+        $vid = DB::table('vehicles')->where('vehicle_no', 'GJ-09-AB-2222')->value('id');
+        $this->actingAs($this->r1)->put(route('vehicles.update', $vid), ['vehicle_model_name' => 'Old Jeep', 'vehicle_no' => 'GJ-09-AB-2222', 'is_active' => 1])->assertRedirect();
+        $this->assertEquals(1, DB::table('vehicles')->where('id', $vid)->value('is_active'));
+
+        // the D.Wager register edit form carries the Active tick
+        $this->actingAs($this->r1)->get(route('registers.create', 'd-wagers'))->assertOk()->assertSee('Active');
+        $id = DB::table('d_wagers')->where('d_wager_code', 'DW9/2')->value('id');
+        $this->actingAs($this->r1)->put(route('registers.update', ['d-wagers', $id]), ['d_wager_code' => 'DW9/2', 'd_wager_name' => 'Left Service', 'is_active' => '1'])->assertRedirect();
+        $this->assertEquals(1, DB::table('d_wagers')->where('id', $id)->value('is_active'));
+    }
 }

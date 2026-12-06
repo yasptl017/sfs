@@ -17,7 +17,7 @@ class AllotmentFromCircle extends Model
 
     protected $table = 'allotments_from_circle';
 
-    protected $fillable = ['division_id', 'budget_code_id', 'ledger_sr', 'rate', 'target', 'amount', 'allotment_date', 'source_time_stamp', 'entered_by', 'times_edited'];
+    protected $fillable = ['division_id', 'budget_code_id', 'ledger_sr', 'rate', 'target', 'amount', 'allotment_date', 'source_time_stamp', 'entered_by', 'times_edited', 'order_no', 'remarks'];
 
     protected function casts(): array
     {

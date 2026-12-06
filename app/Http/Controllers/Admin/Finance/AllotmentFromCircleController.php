@@ -33,7 +33,7 @@ class AllotmentFromCircleController extends Controller
             foreach (['budget_code' => 'Budget code', 'operating_head' => 'Operating head', 'scheme' => 'Scheme', 'object_class' => 'Object class', 'object_code' => 'Object code', 'description' => 'Description', 'item' => 'Item', 'model' => 'Model', 'scheme_year' => 'Scheme year'] as $c => $l) {
                 $cols[] = [$l, fn ($e) => $e->budgetCode?->{$c}];
             }
-            array_push($cols, ['Allotment date', 'allotment_date', 'date'], ['Rate', 'rate', 'money'], ['Target', 'target', 'number'], ['Allotment', 'amount', 'money']);
+            array_push($cols, ['Allotment date', 'allotment_date', 'date'], ['Rate', 'rate', 'money'], ['Target', 'target', 'number'], ['Allotment', 'amount', 'money'], ['Order no.', 'order_no'], ['Remarks', 'remarks']);
 
             return \App\Support\ListTools::export($format, 'Allotment from circle', $cols, $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['q' => 'Search']));
         }
@@ -59,7 +59,7 @@ class AllotmentFromCircleController extends Controller
             'division_id' => $request->user()->id,
             'budget_code_id' => BudgetCode::where('budget_code', $data['budget_code'])->value('id'),
             'ledger_sr' => ((int) AllotmentFromCircle::where('division_id', $request->user()->id)->max('ledger_sr')) + 1,
-            'rate' => $data['rate'], 'target' => $data['target'], 'amount' => $data['allotment'], 'allotment_date' => $data['allotment_date'],
+            'rate' => $data['rate'], 'target' => $data['target'], 'amount' => $data['allotment'], 'allotment_date' => $data['allotment_date'], 'order_no' => $data['order_no'] ?? null, 'remarks' => $data['remarks'] ?? null,
             'source_time_stamp' => now(), 'entered_by' => $request->user()->email, 'times_edited' => 0,
         ]);
 
@@ -86,7 +86,7 @@ class AllotmentFromCircleController extends Controller
 
         $allotmentFromCircle->update([
             'budget_code_id' => BudgetCode::where('budget_code', $data['budget_code'])->value('id'),
-            'rate' => $data['rate'], 'target' => $data['target'], 'amount' => $data['allotment'], 'allotment_date' => $data['allotment_date'],
+            'rate' => $data['rate'], 'target' => $data['target'], 'amount' => $data['allotment'], 'allotment_date' => $data['allotment_date'], 'order_no' => $data['order_no'] ?? null, 'remarks' => $data['remarks'] ?? null,
             'times_edited' => ((int) $allotmentFromCircle->times_edited) + 1,
         ]);
 
@@ -140,6 +140,8 @@ class AllotmentFromCircleController extends Controller
             'rate' => ['required', 'numeric', 'min:0'],
             'target' => ['required', 'numeric', 'min:0'],
             'allotment' => ['required', 'numeric', 'min:0'],
+            'order_no' => ['nullable', 'string', 'max:100'],
+            'remarks' => ['nullable', 'string', 'max:1000'],
         ]);
     }
 

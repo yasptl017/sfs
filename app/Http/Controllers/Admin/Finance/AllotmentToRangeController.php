@@ -41,6 +41,7 @@ class AllotmentToRangeController extends Controller
         $validated = $request->validate([
             'budget_code_id' => ['required', Rule::exists('budget_codes', 'id')->where('financial_year_id', \App\Support\CurrentFinancialYear::id())],
             'remark' => ['nullable', 'string', 'max:1000'],
+            'order_no' => ['nullable', 'string', 'max:100'],
             'allocations' => ['required', 'array'],
             'allocations.*.range_id' => ['required', 'integer'],
             'allocations.*.target' => ['nullable', 'numeric'],
@@ -59,6 +60,11 @@ class AllotmentToRangeController extends Controller
 
         $newAllotment = $allocations->sum(fn (array $a) => (float) ($a['allotment'] ?? 0));
         abort_if($newAllotment > $position['pending'] + 0.005, 422, 'The distribution exceeds the pending allotment ('.number_format($position['pending'], 2).') of this budget code.');
+
+        // the target given out may not pass what the Circle gave (checked only where the Circle fixed a target)
+        $newTarget = $allocations->sum(fn (array $a) => max(0.0, (float) ($a['target'] ?? 0)));
+        $pendingTarget = $this->pendingTarget($request->user()->id, $budgetCode->id, (float) ($position['circle_entry']->target ?? 0));
+        abort_if($newTarget > 0 && $pendingTarget !== null && $newTarget > $pendingTarget + 0.0005, 422, 'The distribution exceeds the pending target ('.rtrim(rtrim(number_format($pendingTarget, 3, '.', ''), '0'), '.').') of this budget code.');
 
         // a reduction (negative figure) may not take the range below what it has already billed on this code, nor below zero
         foreach ($allocations as $a) {
@@ -83,13 +89,23 @@ class AllotmentToRangeController extends Controller
             foreach ($allocations as $a) {
                 AllotmentToRange::create([
                     'division_id' => $request->user()->id, 'range_id' => $a['range_id'], 'budget_code_id' => $budgetCode->id,
-                    'ledger_sr' => ++$next, 'target' => $a['target'] ?? 0, 'amount' => $a['allotment'] ?? 0, 'remark' => $validated['remark'] ?? null,
+                    'ledger_sr' => ++$next, 'target' => $a['target'] ?? 0, 'amount' => $a['allotment'] ?? 0, 'remark' => $validated['remark'] ?? null, 'order_no' => $validated['order_no'] ?? null,
                     'source_time_stamp' => now(), 'entered_by' => $request->user()->email, 'times_edited' => 0,
                 ]);
             }
         });
 
         return redirect()->route('division.allotments-to-range.create')->with('status', 'Allotment distributed to the selected ranges successfully.');
+    }
+
+    /** Circle target not yet given to a range; null when the Circle fixed no target (then there is nothing to check against). */
+    private function pendingTarget(int $divisionId, int $budgetCodeId, float $circleTarget): ?float
+    {
+        if ($circleTarget <= 0) {
+            return null;
+        }
+
+        return $circleTarget - (float) AllotmentToRange::where('division_id', $divisionId)->where('budget_code_id', $budgetCodeId)->sum('target');
     }
 
     /** @return array<string, mixed> */
@@ -112,7 +128,7 @@ class AllotmentToRangeController extends Controller
                 'id' => $budgetCode->id, 'budget_code' => $budgetCode->budget_code,
                 'rate' => $circle->rate ?? '', 'target' => $circle->target ?? '',
                 'allotment_from_circle' => $position['circle'], 'adjusted_allotment' => $position['adjusted'],
-                'pending_allotment' => $position['pending'], 'pending_target' => $circle->target ?? '',
+                'pending_allotment' => $position['pending'], 'pending_target' => $this->pendingTarget($request->user()->id, $budgetCode->id, (float) ($circle->target ?? 0)) ?? '',
                 'scheme' => $budgetCode->scheme, 'model' => $budgetCode->model,
             ],
             'ranges' => $ranges,

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BudgetCode;
+use App\Models\DivisionTenderParty;
 use App\Models\PartyRegistration;
 use App\Models\RangeLocation;
 use App\Models\SfBeneficiary;
@@ -62,6 +63,7 @@ class VoucherEntryController extends Controller
         $voucher = DB::transaction(function () use ($data, $items, $label, $user) {
             $this->guardAllotment($data, $items, $user->id, null);
             $this->guardPartyLimit($data, $items, $user, null);
+            $this->guardTenderParty($data, $user, $label);
             $serial = ((int) Voucher::where('financial_year_id', CurrentFinancialYear::id())->where('range_id', $user->id)->where('entry_type', $label)->lockForUpdate()->max('serial_number')) + 1;
             $v = Voucher::create($data + $this->totalsFor($data, $items) + [
                 'financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $user->id, 'range_name' => $user->name, 'entry_type' => $label, 'serial_number' => $serial,
@@ -90,7 +92,9 @@ class VoucherEntryController extends Controller
         [$data, $items] = $this->validated($request);
         $voucher->load('items');
         if ($voucher->needs_recalculation) {
-            $pct = PartyRegistration::where('range_id', $voucher->range_id)->where('party_code', $data['party_code'] ?? $voucher->party_code)->value('approved_percent');
+            $code = $data['party_code'] ?? $voucher->party_code;
+            $pct = PartyRegistration::where('range_id', $voucher->range_id)->where('party_code', $code)->value('approved_percent')
+                ?? DivisionTenderParty::where('party_code', $code)->value('approved_percent');
             if ($pct !== null && round((float) ($data['approved_percent'] ?? -1), 4) !== round((float) $pct, 4)) {
                 throw ValidationException::withMessages(['v.approved_percent' => 'The party\'s approved percentage is now '.rtrim(rtrim((string) $pct, '0'), '.').'%. Re-select the party (or enter that percentage) and check the tax and deduction amounts before saving.']);
             }
@@ -208,6 +212,50 @@ class VoucherEntryController extends Controller
                 number_format($limit, 2), number_format($others, 2), number_format($new, 2), number_format($others + $new - $limit, 2)
             )]);
         }
+    }
+
+    /**
+     * Tender entries are paid to the Division's tender parties: a party that is deactivated, or registered for another range, cannot be used
+     * for a new voucher. (A code the register does not know is left alone - old vouchers and free typing keep working.)
+     */
+    private function guardTenderParty(array $data, \App\Models\User $user, string $label): void
+    {
+        $code = trim((string) ($data['party_code'] ?? ''));
+        if ($label !== 'Tender Entry' || $code === '') {
+            return;
+        }
+        $party = DivisionTenderParty::where('party_code', $code)->where('financial_year_id', CurrentFinancialYear::id())->first();
+        if (! $party) {
+            return;
+        }
+        if ($party->party_status !== 'Active') {
+            throw ValidationException::withMessages(['v.party_code' => "Party $code is not active in the tender party register."]);
+        }
+        if ($party->range_id !== null && $user->isRange() && (int) $party->range_id !== $user->id) {
+            throw ValidationException::withMessages(['v.party_code' => "Party $code is registered for another range."]);
+        }
+    }
+
+    /** Active tender parties the user may bill: those for all ranges and the user's own (the Division sees every one). */
+    private function tenderParties(\App\Models\User $user)
+    {
+        return DivisionTenderParty::where('financial_year_id', CurrentFinancialYear::id())->where('party_status', 'Active')
+            ->when($user->isRange(), fn ($q) => $q->where(fn ($w) => $w->whereNull('range_id')->orWhere('range_id', $user->id)))
+            ->orderBy('tender_code')->orderBy('party_code')
+            ->get(['tender_code', 'party_code', 'party_name', 'pan_card_no', 'gst_no', 'account_no', 'bank_name', 'ifsc', 'branch', 'approved_percent', 'sgst', 'cgst', 'igst', 'labour_cess',
+                'deduction_sgst', 'deduction_cgst', 'deduction_igst', 'deduction_labour_cess', 'tds', 'deposit_deduction', 'round', 'small_description']);
+    }
+
+    /** Allotment of the unit still free on each budget code (allotted minus billed by live vouchers, the voucher being edited left out). */
+    private function remainingAllotments(int $unitId, ?Voucher $except): array
+    {
+        $fy = CurrentFinancialYear::id();
+        $allot = DB::table('allotments_to_range as a')->join('budget_codes as b', 'b.id', '=', 'a.budget_code_id')->where('a.financial_year_id', $fy)->where('a.range_id', $unitId)
+            ->groupBy('b.budget_code')->selectRaw('b.budget_code, SUM(a.amount) amt')->pluck('amt', 'budget_code');
+        $billed = Voucher::where('financial_year_id', $fy)->where('range_id', $unitId)->whereNull('rejected_reason')->when($except, fn ($q) => $q->whereKeyNot($except->id))
+            ->groupBy('budget_code')->selectRaw('budget_code, SUM(payable_total_amount) amt')->pluck('amt', 'budget_code');
+
+        return $allot->map(fn ($a, $code) => round((float) $a - (float) ($billed[$code] ?? 0), 2))->all();
     }
 
     /** @return array{0: array<string, mixed>, 1: array<int, array<string, mixed>>} */
@@ -388,13 +436,15 @@ class VoucherEntryController extends Controller
         return [
             'type' => $type, 'label' => $label, 'voucher' => $voucher, 'source' => $source, 'isCopy' => $copy && $source !== null,
             'next' => $voucher ? $voucher->serial_number : ((int) Voucher::where('range_id', $user->id)->where('entry_type', $label)->max('serial_number')) + 1,
-            'months' => self::MONTHS, 'value' => $value, 'vehicles' => \App\Models\Vehicle::where('range_id', $user->id)->orderBy('vehicle_no')->get(),
+            'months' => self::MONTHS, 'value' => $value, 'vehicles' => \App\Models\Vehicle::where('range_id', $user->id)->where(fn ($w) => $w->where('is_active', true)->orWhere('id', $voucher?->vehicle_id ?? $source?->vehicle_id))->orderBy('vehicle_no')->get(),
             'budgetCodes' => BudgetCode::orderBy('budget_code')->get(['budget_code', 'scheme', 'object_class', 'model', 'scheme_year', 'item'])->keyBy('budget_code'),
             'beatsByRound' => $locations->groupBy('round')->map(fn ($g) => $g->pluck('beat')->unique()->sort()->values()->all())->all(),
             'placesByBeat' => $locations->groupBy('beat')->map(fn ($g) => $g->pluck('place')->filter()->unique()->sort()->values()->all())->all(),
             'rounds' => $locations->pluck('round')->filter()->unique()->sort()->values()->all(),
             'parties' => PartyRegistration::where('range_id', $user->id)->orderBy('party_code')->get(['party_code', 'party_name', 'pan_card_no', 'gst_no', 'account_no', 'bank_name', 'ifsc', 'branch', 'approved_percent', 'small_description'])->keyBy('party_code'),
-            'dwagers' => \Illuminate\Support\Facades\DB::table('d_wagers')->where('financial_year_id', CurrentFinancialYear::id())->where('range_id', $user->id)->orderBy('d_wager_code')->get(['d_wager_code', 'd_wager_name', 'pan_card_no', 'account_no', 'bank_name', 'ifsc', 'branch'])->keyBy('d_wager_code'),
+            'tenderParties' => $type === 'tender' ? $this->tenderParties($user) : collect(),
+            'remainingAllot' => $this->remainingAllotments($voucher?->range_id ?? $user->id, $voucher),
+            'dwagers' => \Illuminate\Support\Facades\DB::table('d_wagers')->where('financial_year_id', CurrentFinancialYear::id())->where('range_id', $user->id)->where('is_active', true)->orderBy('d_wager_code')->get(['d_wager_code', 'd_wager_name', 'pan_card_no', 'account_no', 'bank_name', 'ifsc', 'branch', 'cpf_no', 'cpf_percent', 'gpf_percent'])->keyBy('d_wager_code'),
             'sfBenes' => SfBeneficiary::where('range_id', $user->id)->orderBy('sf_bene_code')->get()->keyBy('sf_bene_code'),
             'wlBenes' => WlBeneficiary::where('range_id', $user->id)->orderBy('wl_bene_code')->get()->keyBy('wl_bene_code'),
             'items' => old('items', $source ? $source->items->map(fn ($i) => [

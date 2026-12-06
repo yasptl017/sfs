@@ -30,6 +30,8 @@
                                 <textarea id="{{ $col }}" name="{{ $col }}" rows="2" class="form-input" @required($req)>{{ $f($col) }}</textarea>
                             @elseif($type === 'date')
                                 <input id="{{ $col }}" name="{{ $col }}" type="date" class="form-input" value="{{ $f($col) ? \Illuminate\Support\Carbon::parse($f($col))->format('Y-m-d') : '' }}" @required($req)>
+                            @elseif($type === 'bool')
+                                <input type="hidden" name="{{ $col }}" value="0"><label class="inline-flex items-center gap-2 text-sm"><input id="{{ $col }}" name="{{ $col }}" type="checkbox" value="1" @checked(old($col, $edit ? ($row->{$col} ?? 1) : 1))> Yes</label>
                             @elseif($type === 'int')
                                 <input id="{{ $col }}" name="{{ $col }}" type="number" min="0" step="1" class="form-input" value="{{ $f($col) }}" @required($req)>
                             @elseif($type === 'decimal')

@@ -12,7 +12,7 @@ class AllotmentAdjustment extends Model
 {
     use BelongsToFinancialYear;
 
-    protected $fillable = ['division_id', 'from_budget_code_id', 'to_budget_code_id', 'ledger_sr', 'amount', 'remark', 'source_time_stamp', 'entered_by', 'times_edited'];
+    protected $fillable = ['division_id', 'from_budget_code_id', 'to_budget_code_id', 'ledger_sr', 'amount', 'remark', 'order_no', 'source_time_stamp', 'entered_by', 'times_edited'];
 
     protected function casts(): array
     {

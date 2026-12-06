@@ -18,7 +18,7 @@ return [
         'used_by' => [['d_wager_salaries', 'd_wager_code', 'salary register'], ['d_wager_arrears', 'd_wager_code', 'arrears register']],
         'fields' => [['serial_number', 'Sr. no.', 'int'], ['d_wager_code', 'D.Wager code', 'text', true], ['d_wager_name', 'Name', 'text', true], ['years_of_service', 'Years of service', 'text'],
             ['pan_card_no', 'PAN', 'pan'], ['account_no', 'Bank account no.', 'text'], ['bank_name', 'Bank', 'text'], ['ifsc', 'IFSC', 'ifsc'], ['branch', 'Branch', 'text'],
-            ['cpf_no', 'CPF no.', 'text'], ['gpf_no', 'GPF no.', 'text'], ['gpf_percent', 'GPF %', 'text'], ['cpf_percent', 'CPF %', 'decimal']],
+            ['cpf_no', 'CPF no.', 'text'], ['gpf_no', 'GPF no.', 'text'], ['gpf_percent', 'GPF %', 'text'], ['cpf_percent', 'CPF %', 'decimal'], ['is_active', 'Active', 'bool']],
     ],
     'sor' => [
         'roles' => ['division', 'admin'], 'office' => 'optional', 'unique' => ['divi_code'], 'code' => 'divi_code', 'used_by' => [['voucher_items', 'sor_code', 'vouchers']], 'frozen' => ['particular', 'unit'],   // once used: description and unit are frozen too, past rates cannot be deleted

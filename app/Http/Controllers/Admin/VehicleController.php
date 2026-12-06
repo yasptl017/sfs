@@ -64,6 +64,7 @@ class VehicleController extends Controller
             'vehicle_no' => ['required', 'regex:'.Vehicle::NUMBER_PATTERN, Rule::unique('vehicles', 'vehicle_no')->ignore($vehicle?->id)],
             'holding_officer' => ['nullable', 'string', 'max:255'],
         ], ['vehicle_no.regex' => 'Vehicle number must look like GJ-09-AB-1234 (state-district-series-number, with hyphens).']);
+        $d['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : ($vehicle?->is_active ?? true);
         $d['range_id'] = $u->isRange() ? $u->id : (int) $d['range_id'];
         $this->owns($request, $d['range_id']);
 

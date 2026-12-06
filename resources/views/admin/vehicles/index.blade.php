@@ -13,18 +13,19 @@
             </div>
             <button class="primary-button mt-4" type="submit">Add vehicle</button>
         </form>
-        <div class="rounded-lg border border-emerald-100 bg-white shadow-sm"><div class="overflow-x-auto"><table class="data-table"><thead><tr>@if($isDivision)<th>Range</th>@endif<th>Model</th><th>Vehicle no.</th><th>Holding officer</th><th></th></tr></thead><tbody>
+        <div class="rounded-lg border border-emerald-100 bg-white shadow-sm"><div class="overflow-x-auto"><table class="data-table"><thead><tr>@if($isDivision)<th>Range</th>@endif<th>Model</th><th>Vehicle no.</th><th>Holding officer</th><th>Active</th><th></th></tr></thead><tbody>
             @forelse($vehicles as $v)
                 <tr><form method="POST" action="{{ route('vehicles.update', $v) }}">@csrf @method('PUT')<input type="hidden" name="range_id" value="{{ $v->range_id }}">
                     @if($isDivision)<td>{{ $v->range?->name }}</td>@endif
                     <td><input class="form-input min-h-8 py-1" name="vehicle_model_name" value="{{ $v->vehicle_model_name }}" required></td>
                     <td><input class="form-input min-h-8 py-1" name="vehicle_no" value="{{ $v->vehicle_no }}" required></td>
                     <td><input class="form-input min-h-8 py-1" name="holding_officer" value="{{ $v->holding_officer }}"></td>
+                    <td><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" value="1" @checked($v->is_active)></td>
                     <td class="whitespace-nowrap"><button class="secondary-button min-h-8 px-3 py-1 text-xs" type="submit">Save</button></form>
                         <form method="POST" action="{{ route('vehicles.destroy', $v) }}" class="inline" onsubmit="return confirm('Delete {{ $v->vehicle_no }}?')">@csrf @method('DELETE')<button class="secondary-button min-h-8 px-3 py-1 text-xs text-red-700" type="submit">Delete</button></form></td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="text-center text-slate-500">No vehicles yet.</td></tr>
+                <tr><td colspan="6" class="text-center text-slate-500">No vehicles yet.</td></tr>
             @endforelse
         </tbody></table></div></div>
     </div>

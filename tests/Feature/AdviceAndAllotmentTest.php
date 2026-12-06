@@ -89,6 +89,19 @@ class AdviceAndAllotmentTest extends TestCase
         $this->assertEquals(300000.0, BudgetPosition::for($this->division->id, $this->a6->id)['adjusted']);
     }
 
+    public function test_target_given_to_ranges_is_limited_by_the_circle_target(): void
+    {
+        AllotmentFromCircle::create(['division_id' => $this->division->id, 'budget_code_id' => $this->a3->id, 'amount' => 100000, 'target' => 50, 'source_time_stamp' => '2026-06-01 10:00:00']);
+        $give = fn ($rangeId, $target) => $this->actingAs($this->division)->postJson(route('division.allotments-to-range.store'), ['budget_code_id' => $this->a3->id, 'allocations' => [['range_id' => $rangeId, 'target' => $target, 'allotment' => 1000]]]);
+        $give($this->rangeA->id, 30)->assertRedirect();
+        $give($this->rangeB->id, 21)->assertUnprocessable();   // only 20 of the Circle's 50 is left
+        $give($this->rangeB->id, 20)->assertRedirect();
+        $give($this->rangeA->id, -5)->assertRedirect();         // a reduction is not limited by the pending target
+        // no Circle target fixed -> nothing to check against
+        AllotmentFromCircle::create(['division_id' => $this->division->id, 'budget_code_id' => $this->a6->id, 'amount' => 10000, 'source_time_stamp' => '2026-06-01 10:00:00']);
+        $this->actingAs($this->division)->postJson(route('division.allotments-to-range.store'), ['budget_code_id' => $this->a6->id, 'allocations' => [['range_id' => $this->rangeA->id, 'target' => 999, 'allotment' => 100]]])->assertRedirect();
+    }
+
     public function test_distribution_and_adjustment_are_limited_by_the_pending_allotment(): void
     {
         $this->circle($this->a3, 100000, '2026-06-01 10:00:00');

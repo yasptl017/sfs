@@ -158,6 +158,7 @@ class RegisterEditController extends RegisterBrowseController
             'int' => ['integer', 'min:0', 'max:2000000000'],
             'decimal' => ['numeric', 'min:0', 'max:999999999999'],
             'date' => ['date'],
+            'bool' => ['boolean'],
             'pan' => ['string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/'],
             'ifsc' => ['string', 'regex:/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/'],
             'textarea' => ['string', 'max:5000'],
@@ -187,7 +188,7 @@ class RegisterEditController extends RegisterBrowseController
         $values = [];
         foreach ($form['fields'] as $f) {
             $v = $d[$f[0]] ?? null;
-            $values[$f[0]] = is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v;
+            $values[$f[0]] = $f[2] === 'bool' ? $request->boolean($f[0]) : (is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v);
             if ($f[2] === 'pan' || $f[2] === 'ifsc') {
                 $values[$f[0]] = $values[$f[0]] !== null ? strtoupper($values[$f[0]]) : null;
             }
