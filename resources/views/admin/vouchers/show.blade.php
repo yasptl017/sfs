@@ -13,6 +13,11 @@
                     <span class="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">Part of advice {{ $voucher->advice_no }} - locked</span>
                 @endif
             @endif
+            @if(auth()->user()->isDivision() && $voucher->received_at_division === 'Received' && $voucher->advice_no === null && ! $voucher->rejected_reason)
+                <form method="POST" action="{{ route('vouchers.unlock', $voucher) }}" class="flex flex-wrap items-center gap-2" onsubmit="return confirm('Send this voucher back to the range for correction?')">@csrf
+                    <input class="form-input min-h-8 w-72 py-1 text-xs" name="reason" placeholder="Reason for sending it back" required maxlength="500">
+                    <button class="secondary-button min-h-8 border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900" type="submit">Unlock for correction</button></form>
+            @endif
             @if($voucher->only_in_older_export)
                 <span class="rounded bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">Only in older export - not present in the latest register. Please review.</span>
             @endif

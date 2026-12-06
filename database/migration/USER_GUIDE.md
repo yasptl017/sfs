@@ -138,3 +138,14 @@ Every change is logged (who, old and new value) in the register change history.
 - **L.C. entry**: new fields *L.C. order no.* and *Remarks*; the login that created the entry is recorded.
 - **Allotment from Circle**: *Order no.* and *Remarks*. **Allotment to Range** and **Allotment Adjustment**: *Order no.* (they already had a remark). Both fields are in the Excel / PDF export of the Circle and L.C. lists.
 - **Vehicles** and the **D.Wager register** have an **Active** tick. An inactive vehicle or D.Wager is not offered on new vouchers (a vehicle already on a voucher stays selectable when you edit it). Existing records are all Active.
+
+## QR code on the printed voucher
+
+The voucher print now shows a **QR code** beside the barcode; both carry the same voucher code (e.g. 1070022/2). Either can be scanned on the Division's Scan voucher page - a scanner (or a phone scanner app that types into the box) enters the code and the voucher opens.
+
+## Sending a received voucher back to the range (Unlock for correction)
+
+If a range must correct a voucher the Division has already received, the Division opens the voucher (All Vouchers > the voucher, or the Scan voucher page) and uses **Unlock for correction**, entering the reason.
+- The voucher goes back to **Not Received**, so the range can edit it. The reason is saved in the voucher's history and shown to the range as the "Remark by Division".
+- After the range re-saves it, the Division receives it again (scan or tick) as usual.
+- Only the Division can do this, and only while the voucher has **no advice** and is not rejected. If the voucher is already in an advice, delete the advice first.

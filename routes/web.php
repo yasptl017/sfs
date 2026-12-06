@@ -73,6 +73,7 @@ Route::middleware('auth')->group(function () {
     Route::get('acf/vouchers', [\App\Http\Controllers\Admin\AcfController::class, 'index'])->name('acf.index');
     Route::post('acf/vouchers/approve', [\App\Http\Controllers\Admin\AcfController::class, 'approve'])->name('acf.approve');
     Route::post('acf/vouchers/{voucher}/reject', [\App\Http\Controllers\Admin\AcfController::class, 'reject'])->whereNumber('voucher')->name('acf.reject');
+    Route::post('vouchers/{voucher}/unlock', \App\Http\Controllers\Admin\VoucherUnlockController::class)->whereNumber('voucher')->name('vouchers.unlock');
     Route::get('division/scanner-logins', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'index'])->name('scanner-logins.index');
     Route::post('division/scanner-logins', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'store'])->name('scanner-logins.store');
     Route::put('division/scanner-logins/{scanner}', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'update'])->name('scanner-logins.update');

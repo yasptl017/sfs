@@ -40,6 +40,11 @@
                     <div><dt class="text-xs text-slate-500">ePayment code</dt><dd class="font-semibold">{{ $v->epayment_code ?: '-' }}</dd></div>
                 </dl>
                 @if($v->needs_recalculation)<p class="mx-4 mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Needs recalculation - the range must re-save it before it can be received.</p>@endif
+                @if(auth()->user()->isDivision() && $received && $v->advice_no === null && ! $v->rejected_reason)
+                    <div class="border-t border-slate-100 p-4"><form method="POST" action="{{ route('vouchers.unlock', $v) }}" class="flex flex-wrap items-center gap-2" onsubmit="return confirm('Send this voucher back to the range for correction?')">@csrf
+                    <input class="form-input min-h-8 w-72 py-1 text-xs" name="reason" placeholder="Reason for sending it back" required maxlength="500">
+                    <button class="secondary-button min-h-8 border-amber-300 bg-amber-50 px-3 py-1 text-xs text-amber-900" type="submit">Unlock for correction</button></form></div>
+                @endif
                 @if(! $received && ! $v->rejected_reason && ! $v->needs_recalculation)
                     <form method="POST" action="{{ route('scan.mark') }}" class="border-t border-slate-100 p-4">@csrf
                         <input type="hidden" name="code" value="{{ $v->unique_code }}">
