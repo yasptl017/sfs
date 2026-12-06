@@ -109,10 +109,10 @@
                                 <div class="flex justify-between items-center text-xs font-black text-slate-800">
                                     <span class="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono font-bold text-[11px]">D-36</span>
                                     <span class="uppercase tracking-wide text-xs sm:text-sm font-extrabold text-slate-900">ABSTRACT: {{ $demand['demand_title'] }}</span>
-                                    <span class="text-[11px] font-mono font-semibold">{{ $month }}-{{ date('Y') }}</span>
+                                    <span class="text-[11px] font-mono font-semibold">{{ $month }}-{{ $data['month_year'] }}</span>
                                 </div>
                                 <h2 class="text-xs sm:text-sm font-bold text-slate-800">
-                                    Statement showing the abstract of expenditure figures for the month {{ $month }}-{{ date('Y') }}
+                                    Statement showing the abstract of expenditure figures for the month {{ $month }}-{{ $data['month_year'] }}
                                 </h2>
                                 <h3 class="text-xs font-bold text-emerald-950">
                                     Office of {{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}, {{ $data['division_name'] }}
@@ -131,7 +131,7 @@
                             <div><strong>Sector:</strong> {{ $demand['sector'] }}</div>
                             <div><strong>Sub Major Head:</strong> {{ $demand['sub_major_head'] }}</div>
                             <div><strong>Sub Sector:</strong> {{ $demand['sub_sector'] }}</div>
-                            <div><strong>Payment Mode:</strong> {{ $paymentMode }}</div>
+                            <div><strong>Payment Mode:</strong> {{ $paymentMode }}@if($paymentMode === 'IFMS' && !empty($selectedItems)) [{{ implode(', ', $selectedItems) }}]@endif</div>
                         </div>
                     </div>
 
@@ -264,7 +264,7 @@
             <div class="monthly-sheet bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none">
                 <div class="border-b-2 border-slate-900 pb-2 mb-3 text-center space-y-0.5">
                     <h1 class="text-sm font-black text-slate-950 uppercase">{{ $data['division_name'] }} (D-36)</h1>
-                    <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Form: 63 : Schedule of E-Payment during the Month of {{ $data['month'] }}-{{ date('Y') }}</h2>
+                    <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Form: 63 : Schedule of E-Payment during the Month of {{ $data['month'] }}-{{ $data['month_year'] }}</h2>
                     <h3 class="text-[11px] font-mono font-bold text-emerald-950">Head: 8782 00 103 12 Forest Cheques Issued (New- E-Payment)</h3>
                 </div>
 
@@ -323,7 +323,7 @@
                 <div class="border-b-2 border-slate-900 pb-2 mb-3 text-center space-y-0.5">
                     <h1 class="text-sm font-black text-slate-950 uppercase">{{ $data['division_name'] }} (D-36)</h1>
                     <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Schedule of 0406 01 800 05 Remittance Remitted into Treasury</h2>
-                    <h3 class="text-[11px] font-mono font-bold text-emerald-950">For the Month of - {{ $data['month'] }}-{{ date('Y') }}</h3>
+                    <h3 class="text-[11px] font-mono font-bold text-emerald-950">For the Month of - {{ $data['month'] }}-{{ $data['month_year'] }}</h3>
                 </div>
 
                 <table class="w-full text-xs border border-slate-400 border-collapse mb-4">
@@ -374,7 +374,7 @@
             <!-- ========================================== -->
             <div class="space-y-4">
                 <div class="text-center pb-2 border-b border-slate-300 no-print">
-                    <h2 class="text-base font-bold text-slate-900">Monthly Wage Disbursement Slips - {{ $data['month'] }}-{{ date('Y') }}</h2>
+                    <h2 class="text-base font-bold text-slate-900">Monthly Wage Disbursement Slips - {{ $data['month'] }}-{{ $data['month_year'] }}</h2>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

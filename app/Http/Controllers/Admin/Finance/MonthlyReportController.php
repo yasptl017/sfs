@@ -200,6 +200,7 @@ class MonthlyReportController extends Controller
             'logo_url' => $profile->logo_url, 'address' => $profile->formatted_address,
             'selected_items' => ! empty($selectedItems) ? implode(', ', $selectedItems) : 'All Selected',
             'generated_at' => now()->format('d M Y, h:i A'),
+            'month_year' => \Illuminate\Support\Carbon::parse(\App\Support\ExpenditureReport::window(CurrentFinancialYear::id(), $month)['start'])->format('Y'),   // Jan-Mar belong to the next calendar year
         ];
     }
 

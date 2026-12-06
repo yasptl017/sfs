@@ -473,6 +473,49 @@ class Master00Controller extends Controller
             'kpis' => [['Vouchers', count($rows) - 1, 'num'], ['Payable', $tot['payable'], 'money'], ['Net', $tot['net'], 'money']]]);
     }
 
+    // ------------------------------------------------------------------------------------------ Rejected vouchers
+    /** Vouchers rejected between two dates (both included), for the Division's ranges. */
+    public function rejectedVouchers(Request $request): Response
+    {
+        $div = $this->division($request);
+        $units = $this->ranges($div);
+        $valid = fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) !== false ? $d : null;
+        $from = $valid($request->query('from')) ?? now()->startOfMonth()->toDateString();
+        $to = $valid($request->query('to')) ?? now()->toDateString();
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $q = DB::table('vouchers as v')->leftJoin('users as u', 'u.id', '=', 'v.range_id')->whereIn('v.range_id', $units->pluck('id'))
+            ->whereNotNull('v.rejected_reason')->whereBetween('v.rejection_date', [$from, $to])->selectRaw('v.*, u.name AS unit_name');
+        $rangeIds = array_values(array_intersect(array_map('intval', array_filter((array) $request->query('range_id', []), 'is_numeric')), $units->pluck('id')->all()));
+        $q->when($rangeIds, fn ($w) => $w->whereIn('v.range_id', $rangeIds));
+        $q->orderBy('v.rejection_date')->orderBy('v.range_id')->orderBy('v.serial_number');
+
+        $fmt = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d-m-Y') : null;
+        $rows = [];
+        $tot = ['payable' => 0.0, 'net' => 0.0];
+        foreach ($q->get() as $v) {
+            $rows[] = ['sr' => count($rows) + 1, 'rejected_on' => $fmt($v->rejection_date), 'range' => $v->range_id === $div->id ? 'Division' : $v->unit_name, 'type' => $v->entry_type, 'vsr' => $v->serial_number, 'month' => $v->entry_month,
+                'code' => $v->budget_code, 'scheme' => $v->scheme, 'party' => $v->party_name ?: $v->bene_full_name, 'bill' => trim(($v->bill_no ?: '').($v->bill_date ? ' / '.$fmt($v->bill_date) : '')),
+                'payable' => (float) $v->payable_total_amount, 'net' => (float) $v->net_amount, 'reason' => $v->rejected_reason, 'unique' => $v->unique_code];
+            $tot['payable'] += (float) $v->payable_total_amount;
+            $tot['net'] += (float) $v->net_amount;
+        }
+        $columns = [['Sr', 'sr', 'number'], ['Rejected on', 'rejected_on'], ['Range', 'range'], ['Entry type', 'type'], ['Voucher Sr.', 'vsr', 'number'], ['Month', 'month'], ['Budget code', 'code'], ['Scheme', 'scheme'],
+            ['Party / beneficiary', 'party'], ['Bill no. / date', 'bill'], ['Payable', 'payable', 'money'], ['Net', 'net', 'money'], ['Reason for rejection', 'reason'], ['Voucher code', 'unique']];
+        $rows[] = ['_class' => 'grand-total-row', 'sr' => null, 'rejected_on' => null, 'range' => 'Total', 'type' => null, 'vsr' => null, 'month' => null, 'code' => null, 'scheme' => null, 'party' => (count($rows)).' vouchers',
+            'bill' => null, 'payable' => $tot['payable'], 'net' => $tot['net'], 'reason' => null, 'unique' => null];
+
+        $filters = [['name' => 'from', 'label' => 'From date', 'type' => 'date', 'default' => $from], ['name' => 'to', 'label' => 'To date', 'type' => 'date', 'default' => $to],
+            ['name' => 'range_id', 'label' => 'Range', 'type' => 'multi', 'options' => $units->pluck('name', 'id')->all()]];
+
+        return $this->respond($request, ['title' => 'Rejected Vouchers Report', 'filename' => 'RejectedVouchers',
+            'definition' => 'Vouchers rejected (by the ACF) on or between the From and To dates, both included, with the reason. Download as PDF or Excel from the buttons.',
+            'filters' => $filters, 'columns' => $columns, 'rows' => $rows, 'filterLines' => ['Rejected from '.$fmt($from).' to '.$fmt($to)],
+            'kpis' => [['Rejected vouchers', count($rows) - 1, 'num'], ['Payable', $tot['payable'], 'money'], ['Net', $tot['net'], 'money']]]);
+    }
+
     // ------------------------------------------------------------------------------------------ ModelWise 2.0
     /** Allotment and treasury-approved expenditure by scheme + model, with multi-select filters, an expenditure-% range and a Pending-only switch. */
     public function modelWise2(Request $request): Response

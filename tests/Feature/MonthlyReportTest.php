@@ -109,6 +109,26 @@ class MonthlyReportTest extends TestCase
         $response->assertJsonPath('data.totals.net', 24500);
     }
 
+    public function test_form_53_follows_the_chosen_bill_type_and_prints_the_calendar_year(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        $range = User::factory()->create(['role' => 'range', 'division_id' => $div->id]);
+        \App\Models\BudgetCode::create(['budget_code' => 'A3', 'scheme' => '02- Divisional', 'operating_head' => '2406/26 Revenue', 'object_code' => '1300', 'description' => '1300 Office Expenses', 'payment_mode' => 'IFMS', 'rate' => 1]);
+        foreach ([[1, 'Simple Receipt', 1000], [2, 'Contingency', 400]] as [$n, $type, $amt]) {
+            Voucher::create(['financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $range->id, 'entry_type' => 'Tender Entry', 'serial_number' => $n, 'budget_code' => 'A3', 'scheme' => '02- Divisional',
+                'party_name' => 'P', 'payable_total_amount' => $amt, 'net_amount' => $amt, 'payment_mode' => 'IFMS', 'ifms_bill_type' => $type, 'advice_no' => $n, 'advice_date' => '2026-07-10', 'bill_register_no' => $n.'/2026-27',
+                'treasury_status' => 'Approved', 'treasury_approval_date' => '2026-07-12', 'treasury_approval_month' => 'Jul', 'treasury_voucher_no' => (string) $n]);
+        }
+        $grand = fn (array $bill) => $this->actingAs($div)->postJson(route('division.monthly-reports.preview'), ['month' => 'Jul', 'payment_mode' => 'IFMS', 'bill_types' => $bill, 'report_type' => 'form_53_abstract'])->json('data.d36_sections.grand_total_during_month');
+        $this->assertEquals(1000, $grand(['Simple Receipt']));
+        $this->assertEquals(400, $grand(['Contingency']));
+        $this->assertEquals(1400, $grand(['Simple Receipt', 'Contingency']));
+
+        $this->actingAs($div)->get(route('division.monthly-reports.print', ['month' => 'Jul', 'payment_mode' => 'IFMS', 'bill_types' => ['Simple Receipt'], 'report_type' => 'form_53_abstract']))
+            ->assertOk()->assertSee('Jul-2026')->assertSee('[Simple Receipt]');
+        $this->actingAs($div)->get(route('division.monthly-reports.print', ['month' => 'Jan', 'payment_mode' => 'IFMS', 'report_type' => 'form_53_new']))->assertOk()->assertDontSee('Jan-2026');
+    }
+
     public function test_print_endpoint_renders_printable_page(): void
     {
         $divisionUser = User::factory()->create(['role' => 'division']);

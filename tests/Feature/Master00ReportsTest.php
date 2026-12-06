@@ -199,6 +199,25 @@ class Master00ReportsTest extends TestCase
         $this->actingAs($this->division)->get(route('reports.pending-vouchers', ['export' => 'csv']))->assertOk();
     }
 
+    public function test_rejected_vouchers_report_lists_rejections_between_two_dates(): void
+    {
+        Voucher::where('serial_number', 5)->update(['rejection_date' => '2026-12-03']);
+        Voucher::where('serial_number', 1)->update(['rejected_reason' => 'late', 'rejection_date' => '2026-11-20']);
+        $get = fn (array $q) => $this->spec($this->actingAs($this->division)->get(route('reports.rejected-vouchers', $q))->assertOk());
+
+        $s = $get(['from' => '2026-12-01', 'to' => '2026-12-05']);
+        $this->assertCount(2, $s['rows']);   // voucher 5 + the total
+        $this->assertSame(['wrong', 999.0], [$s['rows'][0]['reason'], $s['rows'][1]['payable']]);
+        $this->assertCount(3, $get(['from' => '2026-11-20', 'to' => '2026-12-03'])['rows']);   // both dates are included
+        $this->assertCount(1, $get(['from' => '2026-12-04', 'to' => '2026-12-05'])['rows']);   // nothing rejected then
+        $this->assertCount(2, $get(['from' => '2026-12-05', 'to' => '2026-12-01'])['rows']);   // swapped dates are put right
+        $this->assertCount(1, $get(['from' => '2026-12-01', 'to' => '2026-12-05', 'range_id' => [$this->r2->id]])['rows']);
+
+        $this->actingAs($this->division)->get(route('reports.rejected-vouchers', ['from' => '2026-12-01', 'to' => '2026-12-05', 'export' => 'xlsx']))->assertOk();
+        $this->actingAs($this->division)->get(route('reports.rejected-vouchers', ['export' => 'pdf']))->assertOk();
+        $this->actingAs($this->r1)->get(route('reports.rejected-vouchers'))->assertForbidden();
+    }
+
     public function test_modelwise_2_filters_by_scheme_model_range_percent_and_pending(): void
     {
         $get = fn (array $q = []) => $this->spec($this->actingAs($this->division)->get(route('reports.model-wise-2', ['month' => 'Jun'] + $q))->assertOk());

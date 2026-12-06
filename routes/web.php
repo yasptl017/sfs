@@ -206,6 +206,7 @@ Route::middleware('auth')->group(function () {
     Route::get('finance/item-rate', \App\Http\Controllers\Admin\ItemRateController::class)->name('finance.item-rate');
     Route::get('reports/model-wise-2', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'modelWise2'])->name('reports.model-wise-2');
     Route::get('reports/pending-vouchers', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'pendingVouchers'])->name('reports.pending-vouchers');
+    Route::get('reports/rejected-vouchers', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'rejectedVouchers'])->name('reports.rejected-vouchers');
     Route::get('reports/lc-sheet', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'lcSheet'])->name('reports.lc-sheet');
     Route::get('reports/summary', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'summary'])->name('reports.summary');
     Route::get('reports/summary-entries', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'summaryEntries'])->name('reports.summary.entries');

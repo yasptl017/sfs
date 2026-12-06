@@ -46,7 +46,7 @@ class MonthlyReportData
             'bills' => $bills,
             'totals' => ['count' => count($bills), 'gross' => $col('gross_amount'), 'deductions' => $col('total_deductions'), 'net' => $col('net_amount'), 'gst_tds' => $col('gst_tds'),
                 'it_tds' => $col('it_tds'), 'labour_cess' => $col('labour_cess'), 'gpf' => $col('gpf'), 'nps' => $col('nps'), 'pt' => $col('pt')],
-            'd36_sections' => self::form53($fy, $month, $mode),
+            'd36_sections' => self::form53($fy, $month, $mode, $mode === 'SNA' ? [] : $selected),
             'epayment_items' => self::epayments($v, $d),
             'tds_items' => self::partyDeductions($v, 'tds', 'taxable_amount', 'tds_amount', 'FORESTRY WORKS'),
             'labour_cess_items' => self::partyDeductions($v, 'deduction_labour_cess', 'taxable_amount', 'cess_amount', 'LABOUR CESS ON FORESTRY WORKS'),
@@ -179,10 +179,12 @@ class MonthlyReportData
     }
 
     /** Form No. 53 (Abstract / D-36): expenditure up to last month and during the month per demand > minor head > scheme > object of expenditure. */
-    private static function form53(int $fy, string $month, string $mode): array
+    private static function form53(int $fy, string $month, string $mode, array $billTypes = []): array
     {
         $cfg = config('form53');
-        $rows = ExpenditureReport::codeRows($fy, $month, in_array($mode, ['IFMS', 'SNA', 'PFMS'], true) ? $mode : 'ALL');
+        // the chosen IFMS bill types (e.g. Simple Receipt only) narrow the form, as they narrow the bill lists; years without bill types are not filtered
+        $billTypes = DB::table('vouchers')->where('financial_year_id', $fy)->whereNotNull('ifms_bill_type')->exists() ? $billTypes : [];
+        $rows = ExpenditureReport::codeRows($fy, $month, in_array($mode, ['IFMS', 'SNA', 'PFMS'], true) ? $mode : 'ALL', $billTypes);
         $tree = [];
         foreach ($rows as $r) {
             if ($r->p_exp == 0 && $r->c_exp == 0) {

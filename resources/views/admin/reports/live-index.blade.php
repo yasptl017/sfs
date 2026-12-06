@@ -10,6 +10,7 @@
         $u->isDivision() ? ['Advice + Range', 'Payable of every advice split by range, and the advice register with treasury results.', route('reports.advice-range')] : null,
         $u->isDivision() ? ['ModelWise 2.0', 'Allotment, expenditure and pending by scheme and model, with multi-select scheme / model / range, an expenditure-% range and a Pending-only switch.', route('reports.model-wise-2')] : null,
         $u->isDivision() ? ['Pending Vouchers', 'Vouchers the treasury has not approved, and where each one is waiting (range, Division, advice, treasury).', route('reports.pending-vouchers')] : null,
+        $u->isDivision() ? ['Rejected Vouchers Report', 'Vouchers rejected between two dates, with the reason; download as PDF or Excel.', route('reports.rejected-vouchers')] : null,
         ['Query builder', 'Choose columns, up to three filters and an order over the vouchers; export what you see.', route('reports.query-builder')],
     ]));
 @endphp

@@ -38,11 +38,15 @@ class ExpenditureReport
      *
      * @return array<int, object{budget_code: string, operating_head: ?string, scheme: ?string, item: ?string, object_class: ?string, model: ?string, allotment: float, p_exp: float, c_exp: float}>
      */
-    public static function codeRows(int $financialYearId, string $month, string $paymentMode = 'ALL'): array
+    public static function codeRows(int $financialYearId, string $month, string $paymentMode = 'ALL', array $billTypes = []): array
     {
         $w = self::window($financialYearId, $month);
         $filter = in_array($paymentMode, ['IFMS', 'SNA', 'PFMS'], true);
         $m = $filter ? ' AND v.payment_mode = :mode' : '';
+        $billTypes = array_values(array_filter($billTypes));   // IFMS bill types (Simple Receipt / Contingency); empty = all
+        foreach ($billTypes as $i => $_) {
+            $m .= ($i === 0 ? ' AND v.ifms_bill_type IN (' : ', ').':bt'.$i.($i === count($billTypes) - 1 ? ')' : '');
+        }
         $pCond = self::approvedSql('v', $financialYearId, $month, 'before');
         $cCond = self::approvedSql('v', $financialYearId, $month, 'in');
         // expenditure: one grouped pass over the year's vouchers (was two correlated sub-queries per budget code)
@@ -61,6 +65,9 @@ class ExpenditureReport
         $params = ['end0' => $w['end'], 'fy' => $financialYearId, 'fyv' => $financialYearId];
         if ($filter) {
             $params['mode'] = $paymentMode;
+        }
+        foreach ($billTypes as $i => $bt) {
+            $params['bt'.$i] = $bt;
         }
 
         return array_map(function ($r) {

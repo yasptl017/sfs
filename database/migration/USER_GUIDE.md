@@ -149,3 +149,7 @@ If a range must correct a voucher the Division has already received, the Divisio
 - The voucher goes back to **Not Received**, so the range can edit it. The reason is saved in the voucher's history and shown to the range as the "Remark by Division".
 - After the range re-saves it, the Division receives it again (scan or tick) as usual.
 - Only the Division can do this, and only while the voucher has **no advice** and is not rejected. If the voucher is already in an advice, delete the advice first.
+
+## Rejected Vouchers Report
+
+Division login: **Reports > Live reports > Rejected Vouchers Report**. Choose the From and To date (both included, default: 1st of this month to today) and optionally ranges, press **Show**, then download with **Excel**, **CSV** or **Print / PDF**. Each row shows the rejection date, range, voucher, party, amounts and the reason for rejection. A voucher appears by its rejection date.
