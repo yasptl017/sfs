@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [\App\Http\Middleware\EnsureYearSubscription::class]);
         // "Switch role": a division user working as a range - every change is logged, password change blocked
         $middleware->web(append: [\App\Http\Middleware\AuditRoleSwitch::class]);
+        // any print page with ?format=pdf comes back as a PDF
+        $middleware->web(append: [\App\Http\Middleware\PdfResponse::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

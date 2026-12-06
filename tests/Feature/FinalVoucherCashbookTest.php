@@ -258,4 +258,31 @@ class FinalVoucherCashbookTest extends TestCase
         $this->assertEquals(0, $cb['closing_balance']);
         $this->actingAs($d)->get(route('division.final-voucher-cashbook.index'))->assertOk()->assertDontSee('General Forest Scheme Group');
     }
+
+    public function test_form_35_exports_to_excel_and_csv_with_the_standard_file_name(): void
+    {
+        [$d, $r] = $this->division();
+        $this->voucher($r, ['voucher_no_final' => 'SR-1']);
+
+        $x = $this->actingAs($d)->get(route('division.final-voucher-cashbook.export', ['month' => 'Jun', 'payment_mode' => 'IFMS', 'report_type' => 'form_35', 'export' => 'xlsx']))->assertOk();
+        $this->assertStringContainsString('Form35_IFMS_Jun_', $x->headers->get('content-disposition'));
+        $csv = $this->actingAs($d)->get(route('division.final-voucher-cashbook.export', ['month' => 'Jun', 'payment_mode' => 'IFMS', 'report_type' => 'form_35', 'export' => 'csv']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('SR-1', $csv);
+        $this->assertStringContainsString('Grand total', $csv);
+        $this->actingAs($r)->get(route('division.final-voucher-cashbook.export', ['month' => 'Jun']))->assertForbidden();
+    }
+
+    public function test_form_35_can_be_downloaded_as_a_real_pdf(): void
+    {
+        if (\App\Support\PdfRenderer::browser() === null) {
+            $this->markTestSkipped('No Edge / Chrome on this machine.');
+        }
+        [$d, $r] = $this->division();
+        $this->voucher($r, ['voucher_no_final' => 'SR-1']);
+
+        $res = $this->actingAs($d)->get(route('division.final-voucher-cashbook.print', ['month' => 'Jun', 'payment_mode' => 'IFMS', 'report_type' => 'form_35', 'format' => 'pdf']))->assertOk();
+        $this->assertSame('application/pdf', $res->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF', $res->getContent());
+        $this->assertStringContainsString('Form35_IFMS_Jun', $res->headers->get('content-disposition'));
+    }
 }

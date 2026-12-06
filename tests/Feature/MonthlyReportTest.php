@@ -125,4 +125,14 @@ class MonthlyReportTest extends TestCase
         $response->assertSee('મુખ્ય હિસાબનીશ (Head Accountant)');
         $response->assertSee('નાયબ વન સંરક્ષક (Dy. Conservator of Forests)');
     }
+
+    public function test_the_deduction_tables_export_to_excel_with_the_standard_file_name(): void
+    {
+        $divisionUser = User::factory()->create(['role' => 'division']);
+
+        $r = $this->actingAs($divisionUser)->get(route('division.monthly-reports.export', ['month' => 'Apr', 'payment_mode' => 'IFMS', 'report_type' => 'deduction_reports', 'bill_types' => ['Simple Receipt', 'Contingency'], 'export' => 'xlsx']))->assertOk();
+        $this->assertStringContainsString('Deductions_SimpleReceiptContingency_Apr_', $r->headers->get('content-disposition'));
+        $this->assertStringContainsString('.xlsx', $r->headers->get('content-disposition'));
+        $this->actingAs($divisionUser)->get(route('division.monthly-reports.export', ['month' => 'Apr', 'payment_mode' => 'IFMS', 'report_type' => 'deduction_reports', 'part' => 'tds', 'export' => 'csv']))->assertOk();
+    }
 }

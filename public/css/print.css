@@ -1,0 +1,24 @@
+/* Shared by every screen and print page: bundled Gujarati font (Noto Sans Gujarati, SIL Open Font License) so Gujarati text
+   looks the same on every computer, plus common print rules for the report pages. */
+@font-face { font-family: 'Noto Sans Gujarati'; font-weight: 400; font-style: normal; font-display: swap; src: url('../fonts/NotoSansGujarati-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Noto Sans Gujarati'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/NotoSansGujarati-Bold.ttf') format('truetype'); }
+
+/* Latin text keeps the application's own font; Gujarati characters fall through to the bundled font */
+body, .font-sans { font-family: 'Instrument Sans', ui-sans-serif, system-ui, 'Noto Sans Gujarati', 'Shruti', 'Nirmala UI', Arial, sans-serif; }
+
+.num { text-align: right; white-space: nowrap; }
+.center { text-align: center; }
+.subtotal-row { background-color: #f3f6fa; font-weight: bold; }
+.grand-total-row { background-color: #dce6f1; font-weight: bold; border-top: 1.5pt solid #000; }
+
+@media print {
+    * { box-sizing: border-box; }
+    html, body { color: #000 !important; line-height: 1.25; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table { border-collapse: collapse; }
+    thead { display: table-header-group; }
+    tfoot { display: table-row-group; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    th, td { overflow-wrap: break-word; word-wrap: break-word; vertical-align: middle; }
+    .data-table th, .data-table td, .report-table th, .report-table td { border: 0.5pt solid #333; }
+    th { background-color: #e8eef5 !important; font-weight: bold; }
+}

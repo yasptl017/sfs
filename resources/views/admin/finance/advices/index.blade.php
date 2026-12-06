@@ -4,10 +4,11 @@
         <div class="flex flex-wrap items-center gap-3">
             <a class="primary-button" href="{{ route('division.advices.pending') }}">Process bill - {{ number_format($pendingCount) }} voucher(s) waiting</a>
         </div>
-        <form method="GET" class="grid gap-3 rounded-lg border border-emerald-100 bg-white p-4 md:grid-cols-4">
+        <form method="GET" class="grid gap-3 rounded-lg border border-emerald-100 bg-white p-4 md:grid-cols-5">
             <div><label class="form-label" for="q">Search</label><input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Advice no., bill register, treasury voucher, ePayment code"></div>
             <div><label class="form-label" for="bill_type">Bill type</label><select id="bill_type" name="bill_type" class="form-select"><option value="">All</option>@foreach($billTypes as $t)<option @selected(($filters['bill_type'] ?? '') === $t)>{{ $t }}</option>@endforeach</select></div>
-            <div><label class="form-label" for="status">Treasury status</label><select id="status" name="status" class="form-select"><option value="">All</option><option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Not yet at treasury</option>@foreach(['Approved', 'Returned', 'Pending'] as $s)<option @selected(($filters['status'] ?? '') === $s)>{{ $s }}</option>@endforeach</select></div>
+            <div><label class="form-label" for="status">Treasury status</label><select id="status" name="status" class="form-select"><option value="">All</option><option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Not yet at treasury</option>@foreach(['Approved', 'Query', 'Pending'] as $s)<option @selected(($filters['status'] ?? '') === $s)>{{ $s }}</option>@endforeach</select></div>
+            <div><label class="form-label" for="gst">GST challan</label><select id="gst" name="gst" class="form-select"><option value="">All advices</option><option value="pending" @selected(($filters['gst'] ?? '') === 'pending')>GST deducted, challan no. missing</option><option value="yes" @selected(($filters['gst'] ?? '') === 'yes')>All with GST deducted</option></select></div>
             <div class="flex items-end gap-3"><button class="primary-button" type="submit">Apply</button><a class="secondary-button" href="{{ route('division.advices.index') }}">Reset</a></div>
         </form>
         <x-list-bar :paginator="$advices" />

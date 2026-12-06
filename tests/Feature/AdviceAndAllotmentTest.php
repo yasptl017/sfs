@@ -36,8 +36,14 @@ class AdviceAndAllotmentTest extends TestCase
         $this->division = User::factory()->create(['role' => 'division', 'name' => 'Division']);
         $this->rangeA = User::factory()->create(['role' => 'range', 'name' => 'Idar', 'division_id' => $this->division->id]);
         $this->rangeB = User::factory()->create(['role' => 'range', 'name' => 'Modasa', 'division_id' => $this->division->id]);
+        $this->lc(1000000);
         $this->a3 = BudgetCode::create(['budget_code' => 'A3', 'scheme' => 'Divisional', 'object_class' => 'Class-2', 'model' => 'OE', 'payment_mode' => 'IFMS']);
         $this->a6 = BudgetCode::create(['budget_code' => 'A6', 'scheme' => 'Divisional', 'object_class' => 'Class-3', 'model' => 'Material', 'payment_mode' => 'IFMS']);
+    }
+
+    private function lc(float $amount, string $class = 'Class-2'): void
+    {
+        \Illuminate\Support\Facades\DB::table('lc_entries')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'serial_number' => 1, 'scheme' => 'Divisional', 'class' => $class, 'entry_date' => '2026-04-10', 'amount' => $amount]);
     }
 
     private function voucher(User $range, array $over = []): Voucher
@@ -47,7 +53,7 @@ class AdviceAndAllotmentTest extends TestCase
 
         return Voucher::create(array_merge([
             'financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $range->id, 'range_name' => $range->name, 'entry_type' => 'Tender Entry', 'serial_number' => $n,
-            'budget_code' => 'A3', 'party_code' => 'P', 'party_name' => 'Party', 'entry_month' => 'Jun', 'sub_total' => 1000, 'payable_total_amount' => 1000,
+            'budget_code' => 'A3', 'scheme' => 'Divisional', 'class' => 'Class-2', 'party_code' => 'P', 'party_name' => 'Party', 'entry_month' => 'Jun', 'sub_total' => 1000, 'payable_total_amount' => 1000,
             'total_deduction' => 20, 'net_amount' => 980, 'payment_mode' => 'IFMS', 'received_at_division' => 'Received',
         ], $over));
     }
@@ -132,7 +138,7 @@ class AdviceAndAllotmentTest extends TestCase
         $notReceived = $this->voucher($this->rangeA, ['received_at_division' => 'Not Received']);
         $rejected = $this->voucher($this->rangeA, ['rejected_reason' => 'x']);
 
-        $this->actingAs($this->division)->post(route('division.advices.store'), ['voucher_ids' => [$a->id, $b->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24'])->assertRedirect(route('division.advices.show', 42));
+        $this->actingAs($this->division)->post(route('division.advices.store'), ['voucher_ids' => [$a->id, $b->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertRedirect(route('division.advices.show', 42));
 
         foreach ([$a, $b] as $v) {
             $v->refresh();
@@ -141,8 +147,8 @@ class AdviceAndAllotmentTest extends TestCase
             $this->assertSame('Simple Receipt', $v->ifms_bill_type);
         }
         $this->assertDatabaseCount('voucher_versions', 2);
-        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$notReceived->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24'])->assertUnprocessable();
-        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$rejected->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24'])->assertUnprocessable();
+        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$notReceived->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertUnprocessable();
+        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$rejected->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertUnprocessable();
     }
 
     public function test_sna_and_ifms_vouchers_cannot_share_an_advice_and_sna_has_its_own_series(): void
@@ -150,12 +156,55 @@ class AdviceAndAllotmentTest extends TestCase
         $ifms = $this->voucher($this->rangeA);
         $sna = $this->voucher($this->rangeA, ['payment_mode' => 'SNA']);
 
-        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$sna->id], 'bill_type' => 'Contingency', 'advice_date' => '2026-11-24'])->assertUnprocessable();
-        $this->actingAs($this->division)->post(route('division.advices.store'), ['voucher_ids' => [$sna->id], 'bill_type' => 'SNA', 'advice_date' => '2026-11-24'])->assertRedirect();
-        $this->actingAs($this->division)->post(route('division.advices.store'), ['voucher_ids' => [$ifms->id], 'bill_type' => 'Contingency', 'advice_date' => '2026-11-24'])->assertRedirect();
+        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$sna->id], 'bill_type' => 'Contingency', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertUnprocessable();
+        $this->actingAs($this->division)->post(route('division.advices.store'), ['voucher_ids' => [$sna->id], 'bill_type' => 'SNA', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertRedirect();
+        $this->actingAs($this->division)->post(route('division.advices.store'), ['voucher_ids' => [$ifms->id], 'bill_type' => 'Contingency', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertRedirect();
 
         $this->assertSame(5001, (int) $sna->fresh()->advice_no);
         $this->assertSame(1, (int) $ifms->fresh()->advice_no);
+    }
+
+    public function test_an_advice_is_blocked_when_the_selection_is_more_than_the_lc_in_hand_and_split_by_scheme_and_class(): void
+    {
+        $this->lc(1500, 'Class-3');
+        $a = $this->voucher($this->rangeA, ['payable_total_amount' => 1000]);
+        $b = $this->voucher($this->rangeA, ['payable_total_amount' => 2000, 'class' => 'Class-3']);
+        $post = fn ($ids) => $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => $ids, 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1']);
+
+        $post([$a->id, $b->id])->assertUnprocessable()->assertSee('Not enough L.C. in hand');
+        $this->assertNull($a->fresh()->advice_no, 'nothing is created when one group is short');
+
+        $this->lc(2000, 'Class-3');   // L.C. in hand of Class-3 is now 3,500
+        $post([$a->id, $b->id])->assertRedirect();
+        $this->assertNotSame($a->fresh()->advice_no, $b->fresh()->advice_no, 'one advice per scheme and object class');
+        $this->assertSame('Simple Receipt', $a->fresh()->actual_ifms_bill_type);
+    }
+
+    public function test_the_outward_no_is_required_and_an_own_actual_bill_type_is_kept(): void
+    {
+        $a = $this->voucher($this->rangeA, ['actual_ifms_bill_type' => 'Contingency']);
+        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$a->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24'])->assertUnprocessable();
+        $this->actingAs($this->division)->postJson(route('division.advices.store'), ['voucher_ids' => [$a->id], 'bill_type' => 'Simple Receipt', 'advice_date' => '2026-11-24', 'bill_order_outward_no' => 'OW1'])->assertRedirect();
+        $this->assertSame('Contingency', $a->fresh()->actual_ifms_bill_type);
+    }
+
+    public function test_treasury_query_needs_a_return_date_and_reason_and_approval_needs_voucher_no(): void
+    {
+        $v = $this->voucher($this->rangeA, ['advice_no' => 8, 'ifms_bill_type' => 'Contingency']);
+        $put = fn ($d) => $this->actingAs($this->division)->putJson(route('division.advices.treasury', 8), $d);
+
+        $put(['treasury_status' => 'Query'])->assertUnprocessable();
+        $put(['treasury_status' => 'Approved'])->assertUnprocessable();
+        $put(['treasury_status' => 'Query', 'treasury_return_date' => '2026-07-01', 'treasury_return_reason' => 'Bank account wrong'])->assertRedirect();
+        $v->refresh();
+        $this->assertSame('Query', $v->treasury_status);
+        $this->assertSame('Bank account wrong', $v->treasury_return_reason);
+        $this->assertNull($v->treasury_voucher_no);
+
+        $put(['treasury_status' => 'Approved', 'treasury_voucher_no' => '9', 'treasury_approval_date' => '2026-07-10'])->assertRedirect();
+        $v->refresh();
+        $this->assertSame('Approved', $v->treasury_status);
+        $this->assertNull($v->treasury_return_reason, 'a later approval clears the query');
     }
 
     public function test_marking_vouchers_received_makes_them_available(): void
@@ -216,5 +265,16 @@ class AdviceAndAllotmentTest extends TestCase
         $user->forceFill(['is_active' => true])->save();
         $this->post(route('login.store'), ['username' => 'gone', 'password' => 'secret-pass-1'])->assertRedirect();
         $this->assertAuthenticated();
+    }
+
+    public function test_the_gst_filter_lists_only_advices_with_gst_and_no_challan(): void
+    {
+        $this->voucher($this->rangeA, ['advice_no' => 11, 'ifms_bill_type' => 'Contingency', 'deduction_sgst' => 90, 'deduction_cgst' => 90]);
+        $this->voucher($this->rangeA, ['advice_no' => 12, 'ifms_bill_type' => 'Contingency', 'deduction_sgst' => 90, 'gst_challan_no' => 'GC1']);
+        $this->voucher($this->rangeA, ['advice_no' => 13, 'ifms_bill_type' => 'Contingency']);
+
+        $ids = fn ($gst) => $this->actingAs($this->division)->get(route('division.advices.index', ['gst' => $gst]))->assertOk()->viewData('advices')->pluck('advice_no')->map(fn ($n) => (int) $n)->sort()->values()->all();
+        $this->assertSame([11], $ids('pending'));
+        $this->assertSame([11, 12], $ids('yes'));
     }
 }

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $data['report_title'] }} - {{ $month }} ({{ $paymentMode }}) | Forest Inventory</title>
     @vite(['resources/css/app.css'])
+    <link rel="stylesheet" href="{{ asset('css/print.css') }}?v={{ filemtime(public_path('css/print.css')) }}">
     <style>
         @media print {
             html, body {
@@ -13,7 +14,7 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                font-size: 11px !important;
+                font-size: 8pt !important;
             }
             .no-print {
                 display: none !important;
@@ -54,8 +55,8 @@
                 margin-top: 1.25rem !important;
             }
             @page {
-                size: A4 portrait;
-                margin: 8mm 10mm 10mm 10mm;
+                size: A4 landscape;
+                margin: 8mm 8mm 10mm 8mm;
             }
         }
     </style>
@@ -74,6 +75,13 @@
                 </span>
             </div>
             <div class="flex items-center gap-2">
+                @php $isDed = in_array($reportType, ['deduction_reports', 'deduction_reports_yearly'], true); @endphp
+                @foreach(($isDed ? ['' => 'Bills', 'tds' => 'TDS', 'labour_cess' => 'Labour cess', 'ptax' => 'P.Tax'] : ($reportType === 'gpf_nps_reports' ? ['' => 'GPF', 'nps' => 'NPS'] : ['' => ''])) as $part => $partLabel)
+                    <span class="text-[11px] font-semibold text-slate-600">{{ $partLabel }}</span>
+                    <a class="secondary-button text-xs py-1 px-2" href="{{ route('division.monthly-reports.export', array_merge(request()->query(), ['export' => 'xlsx', 'part' => $part])) }}">Excel</a>
+                    <a class="secondary-button text-xs py-1 px-2" href="{{ route('division.monthly-reports.export', array_merge(request()->query(), ['export' => 'csv', 'part' => $part])) }}">CSV</a>
+                @endforeach
+                @include('partials.pdf-link', ['styled' => true])
                 <button onclick="window.print()" class="primary-button text-xs py-1.5 px-4 bg-emerald-700 hover:bg-emerald-800 flex items-center gap-1.5 font-bold shadow-sm">
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />

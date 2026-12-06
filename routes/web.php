@@ -105,6 +105,12 @@ Route::middleware('auth')->group(function () {
     Route::get('division/advices', [AdviceController::class, 'index'])->name('division.advices.index');
     Route::get('division/advices/pending', [AdviceController::class, 'pending'])->name('division.advices.pending');
     Route::post('division/advices', [AdviceController::class, 'store'])->name('division.advices.store');
+    Route::get('division/advices/{adviceNo}/office-order', [\App\Http\Controllers\Admin\Finance\AdviceDocumentController::class, 'officeOrder'])->name('division.advices.office-order');
+    Route::get('division/advices/{adviceNo}/treasury-payment', [\App\Http\Controllers\Admin\Finance\AdviceDocumentController::class, 'treasuryPayment'])->name('division.advices.treasury-payment');
+    Route::get('division/advices/{adviceNo}/bank-schedule', [\App\Http\Controllers\Admin\Finance\BankScheduleController::class, 'show'])->whereNumber('adviceNo')->name('division.advices.bank-schedule');
+    Route::get('division/advices/{adviceNo}/bank-schedule/{group}', [\App\Http\Controllers\Admin\Finance\BankScheduleController::class, 'schedule'])->whereNumber('adviceNo')->name('division.advices.bank-schedule.print');
+    Route::post('division/advices/{adviceNo}/bank-schedule/{group}/cheques', [\App\Http\Controllers\Admin\Finance\BankScheduleController::class, 'assign'])->whereNumber('adviceNo')->name('division.advices.bank-schedule.assign');
+    Route::put('division/office-order-settings', [\App\Http\Controllers\Admin\Finance\AdviceDocumentController::class, 'saveSettings'])->name('division.office-order-settings.save');
     Route::post('division/advices/receive', [AdviceController::class, 'receive'])->name('division.advices.receive');
     Route::get('division/advices/{adviceNo}', [AdviceController::class, 'show'])->whereNumber('adviceNo')->name('division.advices.show');
     Route::put('division/advices/{adviceNo}/treasury', [AdviceController::class, 'treasury'])->whereNumber('adviceNo')->name('division.advices.treasury');
@@ -122,7 +128,9 @@ Route::middleware('auth')->group(function () {
     Route::get('division/monthly-reports/schemes', [MonthlyReportController::class, 'schemes'])->name('division.monthly-reports.schemes');
     Route::post('division/monthly-reports/preview', [MonthlyReportController::class, 'preview'])->name('division.monthly-reports.preview');
     Route::get('division/monthly-reports/print', [MonthlyReportController::class, 'print'])->name('division.monthly-reports.print');
+    Route::get('division/monthly-reports/export', [MonthlyReportController::class, 'export'])->name('division.monthly-reports.export');
 
+    Route::get('division/wing-report', [\App\Http\Controllers\Admin\Finance\WingReportController::class, 'index'])->name('division.wing-report.index');
     Route::get('division/summary-reports', [SummaryReportController::class, 'index'])->name('division.summary-reports.index');
     Route::post('division/summary-reports/preview', [SummaryReportController::class, 'preview'])->name('division.summary-reports.preview');
     Route::get('division/summary-reports/print', [SummaryReportController::class, 'print'])->name('division.summary-reports.print');
@@ -131,6 +139,7 @@ Route::middleware('auth')->group(function () {
     Route::post('division/final-voucher-cashbook/assign', [FinalVoucherCashbookController::class, 'assignVouchers'])->name('division.final-voucher-cashbook.assign');
     Route::post('division/final-voucher-cashbook/preview', [FinalVoucherCashbookController::class, 'preview'])->name('division.final-voucher-cashbook.preview');
     Route::get('division/final-voucher-cashbook/print', [FinalVoucherCashbookController::class, 'print'])->name('division.final-voucher-cashbook.print');
+    Route::get('division/final-voucher-cashbook/export', [\App\Http\Controllers\Admin\Finance\FinalVoucherCashbookController::class, 'export'])->name('division.final-voucher-cashbook.export');
     Route::post('division/final-voucher-cashbook/merge-schemes', [FinalVoucherCashbookController::class, 'mergeSchemes'])->name('division.final-voucher-cashbook.merge-schemes');
     Route::post('role-switch', [\App\Http\Controllers\Admin\RoleSwitchController::class, 'start'])->name('role-switch.start');
     Route::post('role-switch/return', [\App\Http\Controllers\Admin\RoleSwitchController::class, 'stop'])->name('role-switch.stop');

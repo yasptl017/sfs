@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $title }}</title>
+    <link rel="stylesheet" href="{{ asset('css/print.css') }}?v={{ filemtime(public_path('css/print.css')) }}">
     <style>
         @page { size: A4 landscape; margin: 10mm; }
         body { font-family: "Noto Sans Gujarati", "Shruti", Calibri, Arial, sans-serif; font-size: 10px; color: #111; margin: 0; }

@@ -25,8 +25,9 @@
             <div class="grid gap-4 rounded-lg border border-emerald-100 bg-white p-4 md:grid-cols-4">
                 <div><label class="form-label" for="bill_type">Bill type</label><select id="bill_type" name="bill_type" class="form-select" required>@foreach($billTypes as $t)<option>{{ $t }}</option>@endforeach</select></div>
                 <div><label class="form-label" for="advice_date">Advice date</label><input id="advice_date" name="advice_date" type="date" class="form-input" value="{{ now()->toDateString() }}" required></div>
-                <div class="md:col-span-2"><label class="form-label" for="oo">Bill order outward no. (optional)</label><input id="oo" name="bill_order_outward_no" class="form-input"></div>
-                <div class="md:col-span-4 flex items-center gap-4"><span class="text-sm text-slate-600" id="selInfo">0 selected</span><button class="primary-button" type="submit">Create advice from selected vouchers</button></div>
+                <div class="md:col-span-2"><label class="form-label" for="oo">Bill order outward no.</label><input id="oo" name="bill_order_outward_no" class="form-input" required></div>
+                <div class="md:col-span-4 flex items-center gap-4"><span class="text-sm text-slate-600" id="selInfo">0 selected</span><button class="primary-button" id="createBtn" type="submit">Create advice(s) from selected vouchers</button></div>
+                <div class="md:col-span-4 hidden space-y-2" id="selGroups"><p class="text-xs text-slate-500">One advice is made for each scheme and object class. L.C. in hand = L.C. issued - expenditure already approved by the treasury.</p><table class="data-table compact-data-table"><thead><tr><th>Scheme</th><th>Class</th><th class="text-right">Selected</th><th class="text-right">L.C. in hand</th><th>EDP code-wise</th></tr></thead><tbody id="selGroupRows"></tbody></table></div>
             </div>
             @endif
             <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
@@ -34,7 +35,7 @@
                     <thead><tr><th><input type="checkbox" id="all"></th><x-sort-th key="range" label="Range" /><x-sort-th key="type" label="Type" /><x-sort-th key="sr" label="Sr." /><x-sort-th key="month" label="Month" /><x-sort-th key="budget" label="Budget" /><x-sort-th key="party" label="Party" /><x-sort-th key="mode" label="Mode" /><x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><th></th></tr></thead>
                     <tbody>
                         @forelse($vouchers as $v)
-                            <tr><td><input type="checkbox" name="voucher_ids[]" value="{{ $v->id }}" data-pick data-amt="{{ $v->payable_total_amount }}"></td><td>{{ $v->range?->name }}</td><td>{{ $v->entry_type }}</td><td>{{ $v->serial_number }}</td><td>{{ $v->entry_month }}</td><td>{{ $v->budget_code }}</td>
+                            <tr><td><input type="checkbox" name="voucher_ids[]" value="{{ $v->id }}" data-pick data-amt="{{ $v->payable_total_amount }}" data-scheme="{{ $v->scheme }}" data-class="{{ $v->class }}" data-edp="{{ $v->edp_code }}"></td><td>{{ $v->range?->name }}</td><td>{{ $v->entry_type }}</td><td>{{ $v->serial_number }}</td><td>{{ $v->entry_month }}</td><td>{{ $v->budget_code }}</td>
                                 <td class="max-w-[16rem] truncate">{{ $v->party_name }}</td><td>{{ $v->payment_mode }}</td><td class="text-right">{{ Format::inr($v->payable_total_amount) }}</td><td class="text-right">{{ Format::inr($v->net_amount) }}</td>
                                 <td><a class="secondary-button min-h-7 px-2 py-0.5 text-[11px]" href="{{ route('vouchers.show', $v) }}" target="_blank">View</a></td></tr>
                         @empty
@@ -47,8 +48,38 @@
         <x-list-pager :paginator="$vouchers" />
     </div>
     <script>
+        const LC = @json($lcInHand);
+        const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const picks = () => [...document.querySelectorAll('[data-pick]')];
-        const info = () => { const c = picks().filter((x) => x.checked); document.getElementById('selInfo').textContent = c.length + ' selected - payable ' + c.reduce((s, x) => s + parseFloat(x.dataset.amt || 0), 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }); };
+        const info = () => {
+            const c = picks().filter((x) => x.checked);
+            const el = document.getElementById('selInfo');
+            el.textContent = c.length + ' selected - payable ' + money(c.reduce((s, x) => s + parseFloat(x.dataset.amt || 0), 0));
+            const box = document.getElementById('selGroups');
+            if (!box) return;
+            const g = {};
+            c.forEach((x) => {
+                const k = x.dataset.scheme + '|' + x.dataset.class;
+                g[k] ??= { scheme: x.dataset.scheme, cls: x.dataset.class, total: 0, edp: {} };
+                const a = parseFloat(x.dataset.amt || 0);
+                g[k].total += a;
+                const e = x.dataset.edp || '-';
+                g[k].edp[e] = (g[k].edp[e] || 0) + a;
+            });
+            let blocked = false;
+            const rows = Object.keys(g).sort().map((k) => {
+                const hand = LC[k] ?? 0;
+                const over = g[k].total > hand + 0.004;
+                blocked = blocked || over;
+                const edp = Object.keys(g[k].edp).sort().map((e) => e + ': ' + money(g[k].edp[e])).join(' | ');
+                return '<tr class="' + (over ? 'bg-red-50 text-red-800 font-semibold' : '') + '"><td>' + g[k].scheme + '</td><td>' + g[k].cls + '</td><td class="text-right">' + money(g[k].total) + '</td><td class="text-right">' + money(hand) + (over ? ' - NOT ENOUGH' : '') + '</td><td>' + edp + '</td></tr>';
+            });
+            document.getElementById('selGroupRows').innerHTML = rows.join('');
+            box.classList.toggle('hidden', rows.length === 0);
+            const btn = document.getElementById('createBtn');
+            btn.disabled = blocked;
+            btn.title = blocked ? 'Selected total is more than the L.C. in hand' : '';
+        };
         document.getElementById('all').addEventListener('change', (e) => { picks().forEach((x) => x.checked = e.target.checked); info(); });
         document.addEventListener('change', (e) => { if (e.target.matches('[data-pick]')) info(); });
     </script>

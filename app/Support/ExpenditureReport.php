@@ -46,7 +46,7 @@ class ExpenditureReport
         $pCond = self::approvedSql('v', $financialYearId, $month, 'before');
         $cCond = self::approvedSql('v', $financialYearId, $month, 'in');
         // expenditure: one grouped pass over the year's vouchers (was two correlated sub-queries per budget code)
-        $sql = "SELECT b.budget_code, b.operating_head, b.scheme, b.item, b.object_class, b.object_code, b.description, b.model,
+        $sql = "SELECT b.budget_code, b.wing, b.operating_head, b.scheme, b.item, b.object_class, b.object_code, b.description, b.model,
                   COALESCE((SELECT f.amount FROM allotments_from_circle f WHERE f.budget_code_id = b.id AND (f.allotment_date IS NULL OR DATE(f.allotment_date) <= :end0)
                             ORDER BY f.source_time_stamp DESC, f.id DESC LIMIT 1), 0) AS allotment,
                   COALESCE(e.p_exp, 0) AS p_exp, COALESCE(e.c_exp, 0) AS c_exp
@@ -122,6 +122,24 @@ class ExpenditureReport
         }
 
         return $out;
+    }
+
+    /**
+     * L.C. in hand per scheme and object class = all L.C. issued - payable amount already approved by the treasury.
+     *
+     * @return array<string, float> keyed "scheme|class"
+     */
+    public static function lcInHand(int $financialYearId): array
+    {
+        $out = [];
+        foreach (DB::table('lc_entries')->where('financial_year_id', $financialYearId)->groupBy('scheme', 'class')->selectRaw('scheme, class, SUM(amount) AS amt')->get() as $r) {
+            $out[$r->scheme.'|'.$r->class] = (float) $r->amt;
+        }
+        foreach (DB::table('vouchers')->where('financial_year_id', $financialYearId)->where('treasury_status', 'Approved')->groupBy('scheme', 'class')->selectRaw('scheme, class, SUM(payable_total_amount) AS amt')->get() as $r) {
+            $out[$r->scheme.'|'.$r->class] = ($out[$r->scheme.'|'.$r->class] ?? 0.0) - (float) $r->amt;
+        }
+
+        return array_map(fn ($v) => round($v, 2), $out);
     }
 
     /** 'Class-1' codes carry wages / salary of daily wagers. */

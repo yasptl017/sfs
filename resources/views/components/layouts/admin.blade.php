@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Forest Inventory' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="{{ asset('css/print.css') }}?v={{ filemtime(public_path('css/print.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/list-tools.css') }}?v={{ @filemtime(public_path('css/list-tools.css')) }}">
     <script src="{{ asset('js/list-tools.js') }}?v={{ @filemtime(public_path('js/list-tools.js')) }}" defer></script>
 </head>
@@ -93,9 +94,9 @@
                         <div class="nav-submenu"><a class="{{ request()->routeIs('division.process-bill.*') ? 'active' : '' }}" href="{{ route('division.process-bill.index') }}">Process Bill (Advice)</a><a class="{{ request()->routeIs('division.gst-challan.*') ? 'active' : '' }}" href="{{ route('division.gst-challan.index') }}">Update GST Challan No.</a><a class="{{ request()->routeIs('division.bill-advice-reports.*') ? 'active' : '' }}" href="{{ route('division.bill-advice-reports.index') }}">Bill / Advice Reports</a><a class="{{ request()->routeIs('division.treasury-details.*') ? 'active' : '' }}" href="{{ route('division.treasury-details.index') }}">Add Treasury Details</a><a class="{{ request()->routeIs('division.change-bill-order-no.*') ? 'active' : '' }}" href="{{ route('division.change-bill-order-no.index') }}">Change Bill No. and Order No.</a><a class="{{ request()->routeIs('division.delete-advice.*') ? 'active' : '' }}" href="{{ route('division.delete-advice.index') }}">Delete Advice</a></div>
                     </details>
 
-                    <details class="nav-group" {{ request()->routeIs('division.monthly-reports.*') || request()->routeIs('division.summary-reports.*') || request()->routeIs('division.final-voucher-cashbook.*') ? 'open' : '' }}>
+                    <details class="nav-group" {{ request()->routeIs('division.monthly-reports.*') || request()->routeIs('division.summary-reports.*') || request()->routeIs('division.wing-report.*') || request()->routeIs('division.final-voucher-cashbook.*') ? 'open' : '' }}>
                         <summary class="nav-link" title="Monthly Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg><span>Monthly Reports</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></summary>
-                        <div class="nav-submenu"><a class="{{ request()->routeIs('division.monthly-reports.*') ? 'active' : '' }}" href="{{ route('division.monthly-reports.index') }}">Monthly Reports</a><a class="{{ request()->routeIs('division.summary-reports.*') ? 'active' : '' }}" href="{{ route('division.summary-reports.index') }}">Summary Reports</a><a class="{{ request()->routeIs('division.final-voucher-cashbook.*') ? 'active' : '' }}" href="{{ route('division.final-voucher-cashbook.index') }}">Final Voucher Nos. &amp; Form No. 35 &amp; Cashbook</a></div>
+                        <div class="nav-submenu"><a class="{{ request()->routeIs('division.monthly-reports.*') ? 'active' : '' }}" href="{{ route('division.monthly-reports.index') }}">Monthly Reports</a><a class="{{ request()->routeIs('division.wing-report.*') ? 'active' : '' }}" href="{{ route('division.wing-report.index') }}">Wing-wise Report</a><a class="{{ request()->routeIs('division.summary-reports.*') ? 'active' : '' }}" href="{{ route('division.summary-reports.index') }}">Summary Reports</a><a class="{{ request()->routeIs('division.final-voucher-cashbook.*') ? 'active' : '' }}" href="{{ route('division.final-voucher-cashbook.index') }}">Final Voucher Nos. &amp; Form No. 35 &amp; Cashbook</a></div>
                     </details>
 
                     <details class="nav-group" open>

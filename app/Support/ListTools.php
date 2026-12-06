@@ -89,9 +89,9 @@ class ListTools
      * @param  iterable  $rows  query cursor / collection
      * @param  array<int, string>  $filters  human readable filter lines printed above the table
      */
-    public static function export(string $format, string $title, array $columns, iterable $rows, array $filters = []): Response
+    public static function export(string $format, string $title, array $columns, iterable $rows, array $filters = [], ?string $filename = null): Response
     {
-        $name = Str::slug($title).'-'.now()->timezone('Asia/Kolkata')->format('Ymd-His');
+        $name = $filename !== null ? preg_replace('/[^A-Za-z0-9._-]+/', '_', $filename) : Str::slug($title).'-'.now()->timezone('Asia/Kolkata')->format('Ymd-His');
         $headers = array_map(fn ($c) => [$c[0], $c[2] ?? 'text'], $columns);
         $values = function () use ($rows, $columns) {
             $n = 0;

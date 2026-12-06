@@ -130,7 +130,7 @@ class FinalVoucherCashbookController extends Controller
         ]);
     }
 
-    public function print(Request $request): View
+    public function print(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeDivision($request);
 
@@ -141,7 +141,7 @@ class FinalVoucherCashbookController extends Controller
         $rangeId = $request->query('range_id');
         $rangeId = ! empty($rangeId) && $rangeId !== 'Choose...' ? (int) $rangeId : null;
 
-        return view('admin.finance.final-voucher-cashbook.print', [
+        $view = view('admin.finance.final-voucher-cashbook.print', [
             'month' => $month,
             'paymentMode' => $this->modeLabel($reportType, $paymentMode),
             'reportType' => $reportType,
@@ -149,6 +149,38 @@ class FinalVoucherCashbookController extends Controller
             'pageSize' => $request->query('page_size', 'A4'),
             'data' => $this->compileReportData($request, $month, $paymentMode, $reportType, $rangeId),
         ]);
+
+        if ($request->query('format') === 'pdf') {
+            return \App\Support\PdfRenderer::response($view, ($reportType === 'form_35' ? 'Form35' : 'Cashbook').'_'.$paymentMode.'_'.$month);
+        }
+
+        return $view;
+    }
+
+    /** Excel / CSV of Form 35 and the cash book: the same rows as the print page, with a grand total row. */
+    public function export(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        $this->authorizeDivision($request);
+        $recent = $this->recentBatches($request);
+        $month = $request->query('month', $recent[0]['month'] ?? Carbon::now()->format('M'));
+        $paymentMode = $request->query('payment_mode', 'IFMS');
+        $reportType = $request->query('report_type', 'form_35');
+        $rangeId = $request->query('range_id');
+        $rangeId = ! empty($rangeId) && $rangeId !== 'Choose...' ? (int) $rangeId : null;
+        $data = $this->compileReportData($request, $month, $paymentMode, $reportType, $rangeId);
+        $fy = CurrentFinancialYear::model()->code;
+
+        $rows = $data['entries'];
+        $t = $data['totals'];
+        $rows[] = ['voucher_no' => 'Grand total', 'gross_amount' => $t['gross_amount'], 'deductions' => $t['total_deductions'], 'net_amount' => $t['net_amount']];
+        $cell = fn (string $k) => fn ($r) => $r[$k] ?? '';
+
+        return \App\Support\ListTools::export(\App\Support\ListTools::exportFormat($request) ?? 'xlsx', $data['report_title'], [
+            ['Final voucher no.', $cell('voucher_no')], ['Original voucher', $cell('original_voucher_no')], ['Date', $cell('date')], ['Range', $cell('range_name')], ['Party', $cell('party_name')], ['Party GST no.', $cell('party_gst')],
+            ['Budget code', $cell('budget_code')], ['Scheme', $cell('scheme_name')], ['Description', $cell('description')],
+            ['Gross amount', $cell('gross_amount'), 'money'], ['Deductions', $cell('deductions'), 'money'], ['Net amount', $cell('net_amount'), 'money'],
+        ], $rows, ["Month: $month ($fy) | Mode: {$data['payment_mode']} | Range: {$data['range_name']}", 'Vouchers: '.$t['count']],
+            ($reportType === 'form_35' || $reportType === 'range_form_35' ? 'Form35' : $reportType).'_'.preg_replace('/[^A-Za-z0-9]+/', '', $data['payment_mode']).'_'.$month.'_'.$fy);
     }
 
     public function mergeSchemes(Request $request): JsonResponse

@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\CurrentFinancialYear;
 use App\Support\ExpenditureReport;
+use App\Support\ListTools;
 use App\Support\MonthlyReportData;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class MonthlyReportController extends Controller
 {
@@ -124,6 +126,53 @@ class MonthlyReportController extends Controller
             'divisionUser' => $request->user(),
             'profile' => $profile,
         ]);
+    }
+
+    /** Excel / CSV / PDF of the monthly report's table. Filename: {Type}_{PaymentMode or bill types}_{Month}_{FY}. */
+    public function export(Request $request): Response
+    {
+        $this->authorizeDivision($request);
+        $month = $request->query('month', $this->defaultMonth());
+        $paymentMode = $request->query('payment_mode', 'IFMS');
+        $reportType = $request->query('report_type', 'form_53_abstract');
+        $selected = (array) ($paymentMode === 'IFMS' ? $request->query('bill_types', []) : $request->query('schemes', []));
+        $data = $this->compileReportData($request->user(), $month, $paymentMode, $selected, $reportType);
+
+        $part = (string) $request->query('part', '');
+        $set = match (true) {
+            $reportType === 'epayment_report' => ['E-payment', 'epayment_items'],
+            $reportType === 'challan_report' => ['Challan', 'challan_items'],
+            $reportType === 'pay_slips' => ['PaySlips', 'pay_slips_list'],
+            $reportType === 'gpf_nps_reports' => $part === 'nps' ? ['NPS', 'nps_items'] : ['GPF', 'gpf_items'],
+            in_array($reportType, ['deduction_reports', 'deduction_reports_yearly'], true) && $part === 'tds' => ['TDS', 'tds_items'],
+            in_array($reportType, ['deduction_reports', 'deduction_reports_yearly'], true) && $part === 'labour_cess' => ['LabourCess', 'labour_cess_items'],
+            in_array($reportType, ['deduction_reports', 'deduction_reports_yearly'], true) && $part === 'ptax' => ['PTax', 'ptax_items'],
+            default => [$reportType === 'deduction_reports' ? 'Deductions' : ($reportType === 'deduction_reports_yearly' ? 'Deductions_Yearly' : 'Bills'), 'bills'],
+        };
+        $items = $data[$set[1]] ?? [];
+        $first = $items[0] ?? [];
+        $money = ['gross_amount', 'gst_tds', 'it_tds', 'labour_cess', 'pt', 'gpf', 'nps', 'total_deductions', 'net_amount', 'payable_total', 'amount', 'taxable_amount', 'tds_amount', 'cess_amount', 'gross_salary',
+            'pt_recovered', 'gross_wage', 'net_payable', 'basic_pay', 'daily_rate'];
+        $columns = [];
+        foreach (array_keys($first) as $key) {
+            if ($key === 'id') {
+                continue;
+            }
+            $label = ucwords(str_replace('_', ' ', $key));
+            $type = in_array($key, $money, true) ? 'money' : ($key === 'sr_no' ? 'number' : 'text');
+            $columns[] = [$label, fn ($r) => $r[$key] ?? '', $type];
+        }
+        if (! $columns) {
+            $columns = [['Nothing to report', fn ($r) => '']];
+        }
+        $fy = CurrentFinancialYear::model()->code;
+        $who = $paymentMode === 'IFMS' ? ($selected ? implode('', array_map(fn ($t) => preg_replace('/\s+/', '', $t), $selected)) : 'IFMS') : $paymentMode;
+        $format = ListTools::exportFormat($request) ?? 'xlsx';
+        $total = $first ? array_sum(array_map(fn ($r) => (float) ($r['net_amount'] ?? $r['amount'] ?? 0), $items)) : 0;
+
+        return ListTools::export($format, $data['report_title'], $columns, $items, [
+            "Month: $month ($fy) | Mode: $paymentMode | ".($selected ? 'Selected: '.implode(', ', $selected) : 'All'), 'Rows: '.count($items).($total ? ' | Total: '.\App\Support\Format::inr($total) : ''),
+        ], "{$set[0]}_{$who}_{$month}_{$fy}");
     }
 
     private function compileReportData(User $divisionUser, string $month, string $paymentMode, array $selectedItems, string $reportType): array

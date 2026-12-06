@@ -5,7 +5,13 @@
 @endphp
 <x-layouts.admin title="Advice {{ $adviceNo }} | Forest Inventory" heading="Advice {{ $adviceNo }}" subheading="{{ $first->ifms_bill_type }} - bill register {{ $first->bill_register_no }}">
     <div class="space-y-5">
-        <a class="secondary-button" href="{{ route('division.advices.index') }}">&larr; Advices</a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a class="secondary-button" href="{{ route('division.advices.index') }}">&larr; Advices</a>
+            <a class="primary-button" target="_blank" href="{{ route('division.advices.office-order', $adviceNo) }}">Office order (હુકમ)</a>
+            <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', $adviceNo) }}">Treasury payment report</a>
+            <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', [$adviceNo, 'by' => 'range']) }}">Range-wise treasury payment</a>
+            @if($vouchers->every(fn ($v) => $v->payment_mode === 'SNA'))<a class="secondary-button" href="{{ route('division.advices.bank-schedule', $adviceNo) }}">Bank schedules (cheque / NEFT)</a>@endif
+        </div>
         @if($errors->any())<div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 
         <div class="grid gap-3 sm:grid-cols-4">
@@ -14,14 +20,23 @@
             @endforeach
         </div>
 
+        <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
+            <table class="data-table compact-data-table">
+                <thead><tr><th>EDP code</th><th class="text-right">Vouchers</th><th class="text-right">Payable</th><th class="text-right">Net</th></tr></thead>
+                <tbody>@foreach($edpTotals as $edp => $t)<tr><td>{{ $edp }}</td><td class="text-right">{{ $t['count'] }}</td><td class="text-right">{{ Format::inr($t['payable']) }}</td><td class="text-right">{{ Format::inr($t['net']) }}</td></tr>@endforeach</tbody>
+            </table>
+        </div>
+
         <div class="grid gap-5 lg:grid-cols-2">
             <form method="POST" action="{{ route('division.advices.treasury', $adviceNo) }}" class="space-y-3 rounded-lg border border-emerald-100 bg-white p-5">
                 @csrf @method('PUT')
                 <h2 class="text-base font-semibold text-slate-950">Treasury details (applies to all vouchers)</h2>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <div><label class="form-label">Treasury voucher no.</label><input name="treasury_voucher_no" class="form-input" value="{{ old('treasury_voucher_no', $first->treasury_voucher_no) }}" required></div>
-                    <div><label class="form-label">Approval date</label><input type="date" name="treasury_approval_date" class="form-input" value="{{ old('treasury_approval_date', $d($first->treasury_approval_date)) }}" required></div>
-                    <div><label class="form-label">Status</label><select name="treasury_status" class="form-select">@foreach(['Approved', 'Returned', 'Pending'] as $s)<option @selected(old('treasury_status', $first->treasury_status) === $s)>{{ $s }}</option>@endforeach</select></div>
+                    <div><label class="form-label">Treasury voucher no.</label><input name="treasury_voucher_no" class="form-input" value="{{ old('treasury_voucher_no', $first->treasury_voucher_no) }}"></div>
+                    <div><label class="form-label">Approval date</label><input type="date" name="treasury_approval_date" class="form-input" value="{{ old('treasury_approval_date', $d($first->treasury_approval_date)) }}"></div>
+                    <div><label class="form-label">Status</label><select name="treasury_status" class="form-select">@foreach(['Approved', 'Query', 'Pending'] as $s)<option @selected(old('treasury_status', $first->treasury_status ?? 'Pending') === $s)>{{ $s }}</option>@endforeach</select></div>
+                    <div><label class="form-label">Returned on (Query)</label><input type="date" name="treasury_return_date" class="form-input" value="{{ old('treasury_return_date', $d($first->treasury_return_date)) }}"></div>
+                    <div><label class="form-label">Reason of return (Query)</label><input name="treasury_return_reason" class="form-input" value="{{ old('treasury_return_reason', $first->treasury_return_reason) }}"></div>
                     <div><label class="form-label">ePayment code</label><input name="epayment_code" class="form-input" value="{{ old('epayment_code', $first->epayment_code) }}"></div>
                     <div class="sm:col-span-2"><label class="form-label">UTR no.</label><input name="utr_no" class="form-input" value="{{ old('utr_no', $first->utr_no) }}"></div>
                 </div>

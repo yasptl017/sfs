@@ -5,16 +5,18 @@
 @endphp
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>{{ $voucher->entry_type }} {{ $voucher->serial_number }}</title>
+<link rel="stylesheet" href="{{ asset('css/print.css') }}?v={{ filemtime(public_path('css/print.css')) }}">
 <style>
+    @page { size: A4 portrait; margin: 10mm 10mm 12mm 10mm; }
     body { font-family: "Noto Sans Gujarati", "Shruti", Arial, sans-serif; font-size: 12px; color: #000; margin: 0; }
     .page { width: 190mm; margin: 8mm auto; }
     h1 { font-size: 15px; text-align: center; margin: 0 0 2px; } h2 { font-size: 12px; text-align: center; margin: 0 0 8px; font-weight: normal; }
     table { width: 100%; border-collapse: collapse; margin: 6px 0; } td, th { border: 1px solid #000; padding: 3px 5px; vertical-align: top; } th { background: #eee; text-align: left; }
     .r { text-align: right; } .nb td { border: 0; padding: 1px 4px; } .sign { display: flex; justify-content: space-between; margin-top: 40px; }
-    .noprint { text-align: center; margin: 10px; } @media print { .noprint { display: none; } .page { margin: 0 auto; } }
+    .noprint { text-align: center; margin: 10px; } @media print { body { font-size: 9pt; } .noprint { display: none; } .page { margin: 0 auto; } }
 </style></head>
 <body>
-<div class="noprint"><button onclick="window.print()">Print</button> <a href="{{ route('vouchers.show', $voucher) }}">Back</a></div>
+<div class="noprint">@include('partials.pdf-link') <button onclick="window.print()">Print</button> <a href="{{ route('vouchers.show', $voucher) }}">Back</a></div>
 <div class="page">
     <h1>{{ $profile->display_name_gujarati ?: $profile->display_name }}</h1>
     <h2>{{ $voucher->entry_type }} - Voucher / Sr. No. {{ $voucher->serial_number }} - {{ $voucher->range?->name }} - FY {{ \App\Support\CurrentFinancialYear::model()->code }}</h2>
