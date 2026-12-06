@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // any print page with ?format=pdf comes back as a PDF
         $middleware->web(append: [\App\Http\Middleware\PdfResponse::class]);
         // a voucher-scanner login can only use the scan page
-        $middleware->web(append: [\App\Http\Middleware\ScannerOnly::class]);
+        $middleware->web(append: [\App\Http\Middleware\ScannerOnly::class, \App\Http\Middleware\AcfOnly::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

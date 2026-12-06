@@ -32,6 +32,7 @@ class User extends Authenticatable
     public const ROLE_ADMIN = 'admin';
     public const ROLE_DIVISION = 'division';
     public const ROLE_RANGE = 'range';
+    public const ROLE_ACF = 'acf';   // Assistant Conservator of Forests: verifies the vouchers of the ranges assigned to it
     public const ROLE_SCANNER = 'scanner';   // clerk who only scans vouchers received at the Division
 
     public function division(): BelongsTo
@@ -89,6 +90,17 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isAcf(): bool
+    {
+        return $this->role === self::ROLE_ACF;
+    }
+
+    /** The ranges an ACF verifies. */
+    public function acfRanges(): HasMany
+    {
+        return $this->hasMany(User::class, 'acf_user_id');
     }
 
     public function isScanner(): bool

@@ -4,7 +4,7 @@
         <div class="flex flex-wrap items-center gap-3">
             <a class="secondary-button" href="{{ url()->previous() !== url()->current() ? url()->previous() : route('vouchers.index') }}">&larr; Back to list</a>
             <a class="secondary-button" href="{{ route('vouchers.print', $voucher) }}" target="_blank">Print voucher</a>
-            @php($typePlural = ['Tender Entry' => 'tender-entries', 'Free Entry' => 'free-entries', 'D.Wagers Salary' => 'd-wager-salary-entries', 'D.Wagers Arrears' => 'd-wager-arrears-entries', 'Bene. Entry' => 'sf-beneficiary-entries', 'WL Bene. Entry' => 'wl-beneficiary-entries'][$voucher->entry_type] ?? null)
+            @php($typePlural = ['Tender Entry' => 'tender-entries', 'Free Entry' => 'free-entries', 'D.Wagers Salary' => 'd-wager-salary-entries', 'D.Wagers Arrears' => 'd-wager-arrears-entries', 'Bene. Entry' => 'sf-beneficiary-entries', 'WL Bene. Entry' => 'wl-beneficiary-entries', 'B.T. Bill Entry' => 'bt-bill-entries'][$voucher->entry_type] ?? null)
             @if(auth()->user()->isRange() && $voucher->range_id === auth()->id() && $voucher->financial_year_id === \App\Support\CurrentFinancialYear::id() && $typePlural)
                 @if($voucher->advice_no === null)
                     <a class="primary-button" href="{{ route('finance.'.$typePlural.'.edit', $voucher) }}">Edit</a>

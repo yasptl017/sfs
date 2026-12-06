@@ -12,7 +12,7 @@
         <form method="GET" class="grid gap-3 rounded-lg border border-emerald-100 bg-white p-4 md:grid-cols-4">
             <div><label class="form-label">Range</label><select name="range_id" class="form-select"><option value="">All</option>@foreach($ranges as $r)<option value="{{ $r->id }}" @selected(($filters['range_id'] ?? '') == $r->id)>{{ $r->name }}</option>@endforeach</select></div>
             <div><label class="form-label">Payment mode</label><select name="payment_mode" class="form-select"><option value="">All</option>@foreach(['IFMS', 'SNA'] as $p)<option @selected(($filters['payment_mode'] ?? '') === $p)>{{ $p }}</option>@endforeach</select></div>
-            <div><label class="form-label">Entry type</label><select name="entry_type" class="form-select"><option value="">All</option>@foreach(['Tender Entry', 'Free Entry', 'D.Wagers Salary', 'D.Wagers Arrears', 'Bene. Entry', 'WL Bene. Entry'] as $t)<option @selected(($filters['entry_type'] ?? '') === $t)>{{ $t }}</option>@endforeach</select></div>
+            <div><label class="form-label">Entry type</label><select name="entry_type" class="form-select"><option value="">All</option>@foreach(['Tender Entry', 'Free Entry', 'D.Wagers Salary', 'D.Wagers Arrears', 'Bene. Entry', 'WL Bene. Entry', 'B.T. Bill Entry'] as $t)<option @selected(($filters['entry_type'] ?? '') === $t)>{{ $t }}</option>@endforeach</select></div>
             <div class="flex items-end gap-3"><button class="primary-button" type="submit">Filter</button><a class="secondary-button" href="{{ route('division.advices.pending') }}">Reset</a></div>
         </form>
 

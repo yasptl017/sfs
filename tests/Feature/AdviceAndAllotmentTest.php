@@ -143,6 +143,7 @@ class AdviceAndAllotmentTest extends TestCase
         foreach ([$a, $b] as $v) {
             $v->refresh();
             $this->assertSame(42, (int) $v->advice_no);
+            $this->assertSame('Pending', $v->treasury_status);   // a new advice waits at the treasury
             $this->assertSame('42/'.CurrentFinancialYear::model()->code, $v->bill_register_no);
             $this->assertSame('Simple Receipt', $v->ifms_bill_type);
         }

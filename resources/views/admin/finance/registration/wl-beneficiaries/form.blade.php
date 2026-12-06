@@ -25,4 +25,5 @@
         </div></section>
         <section class="rounded-lg border border-emerald-100 bg-white shadow-sm"><div class="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between"><div><label class="form-label">Party Status</label><p class="text-sm text-slate-500">Deactivate this beneficiary to stop future payments.</p><div class="mt-3 flex gap-3"><label class="radio-pill"><input type="radio" name="party_status" value="Active" @checked($field('party_status', 'Active') === 'Active')><span>Active</span></label><label class="radio-pill"><input type="radio" name="party_status" value="Deactive" @checked($field('party_status', 'Active') === 'Deactive')><span>Deactive</span></label></div></div><div class="flex gap-3"><a class="secondary-button" href="{{ route('finance.registration.wl-beneficiaries.index') }}">View Details</a><button class="primary-button" type="submit">{{ $isEdit ? 'Update' : 'Submit' }}</button></div></div></section>
     </form>
+@include('partials.taluka-district')
 </x-layouts.admin>

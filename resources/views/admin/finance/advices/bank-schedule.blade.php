@@ -26,6 +26,7 @@
                             @if(in_array($key, $chequeGroups, true))
                                 <form method="POST" action="{{ route('division.advices.bank-schedule.assign', [$adviceNo, $key]) }}" class="flex items-center gap-2">@csrf
                                     <input name="start_no" type="number" min="1" class="form-input w-36" placeholder="First cheque no." required>
+                                    <input name="cheque_date" type="date" class="form-input w-40" value="{{ now()->toDateString() }}" title="Cheque date">
                                     <button class="secondary-button" type="submit">Assign cheque nos. ({{ $rows->whereNull('cheque_no')->count() }} missing)</button>
                                 </form>
                             @endif

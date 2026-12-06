@@ -23,7 +23,7 @@ class AbstractPrintController extends Controller
     ];
 
     /** Entry types in the order they print. */
-    private array $typeOrder = ['Tender Entry', 'Free Entry', 'D.Wagers Salary', 'D.Wagers Arrears', 'Bene. Entry', 'WL Bene. Entry'];
+    private array $typeOrder = ['Tender Entry', 'Free Entry', 'D.Wagers Salary', 'D.Wagers Arrears', 'Bene. Entry', 'WL Bene. Entry', 'B.T. Bill Entry'];
 
     public function index(Request $request): View
     {

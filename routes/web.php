@@ -55,6 +55,24 @@ Route::middleware('auth')->group(function () {
     Route::post('division/party-limits/default', [\App\Http\Controllers\Admin\PartyLimitController::class, 'saveDefault'])->name('party-limits.default');
     Route::post('division/party-limits/party', [\App\Http\Controllers\Admin\PartyLimitController::class, 'saveParty'])->name('party-limits.party');
     Route::post('division/party-limits/reset', [\App\Http\Controllers\Admin\PartyLimitController::class, 'resetParty'])->name('party-limits.reset');
+    Route::get('division/settings', [\App\Http\Controllers\Admin\DivisionSettingController::class, 'index'])->name('division-settings.index');
+    Route::put('division/settings', [\App\Http\Controllers\Admin\DivisionSettingController::class, 'update'])->name('division-settings.update');
+    Route::put('division/settings/ranges', [\App\Http\Controllers\Admin\DivisionSettingController::class, 'updateRanges'])->name('division-settings.ranges');
+    Route::post('division/settings/acf', [\App\Http\Controllers\Admin\DivisionSettingController::class, 'storeAcf'])->name('division-settings.acf.store');
+    Route::put('division/settings/acf/{acf}', [\App\Http\Controllers\Admin\DivisionSettingController::class, 'updateAcf'])->name('division-settings.acf.update');
+    Route::get('division/scheme-groups', [\App\Http\Controllers\Admin\SchemeGroupController::class, 'index'])->name('scheme-groups.index');
+    Route::post('division/scheme-groups', [\App\Http\Controllers\Admin\SchemeGroupController::class, 'store'])->name('scheme-groups.store');
+    Route::put('division/scheme-groups/{group}', [\App\Http\Controllers\Admin\SchemeGroupController::class, 'update'])->name('scheme-groups.update');
+    Route::get('division/districts', [\App\Http\Controllers\Admin\DistrictController::class, 'index'])->name('districts.index');
+    Route::post('division/districts', [\App\Http\Controllers\Admin\DistrictController::class, 'storeDistrict'])->name('districts.store');
+    Route::put('division/districts/{id}', [\App\Http\Controllers\Admin\DistrictController::class, 'updateDistrict'])->whereNumber('id')->name('districts.update');
+    Route::delete('division/districts/{id}', [\App\Http\Controllers\Admin\DistrictController::class, 'destroyDistrict'])->whereNumber('id')->name('districts.destroy');
+    Route::post('division/talukas', [\App\Http\Controllers\Admin\DistrictController::class, 'storeTaluka'])->name('talukas.store');
+    Route::put('division/talukas/{id}', [\App\Http\Controllers\Admin\DistrictController::class, 'updateTaluka'])->whereNumber('id')->name('talukas.update');
+    Route::delete('division/talukas/{id}', [\App\Http\Controllers\Admin\DistrictController::class, 'destroyTaluka'])->whereNumber('id')->name('talukas.destroy');
+    Route::get('acf/vouchers', [\App\Http\Controllers\Admin\AcfController::class, 'index'])->name('acf.index');
+    Route::post('acf/vouchers/approve', [\App\Http\Controllers\Admin\AcfController::class, 'approve'])->name('acf.approve');
+    Route::post('acf/vouchers/{voucher}/reject', [\App\Http\Controllers\Admin\AcfController::class, 'reject'])->whereNumber('voucher')->name('acf.reject');
     Route::get('division/scanner-logins', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'index'])->name('scanner-logins.index');
     Route::post('division/scanner-logins', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'store'])->name('scanner-logins.store');
     Route::put('division/scanner-logins/{scanner}', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'update'])->name('scanner-logins.update');
@@ -77,7 +95,7 @@ Route::middleware('auth')->group(function () {
     foreach ([
         'tender' => ['tender-entries', 'tender-entry', 'Tender Entry'], 'free' => ['free-entries', 'free-entry', 'Free Entry'],
         'dw-salary' => ['d-wager-salary-entries', 'd-wager-salary-entry', 'D.Wagers Salary'], 'dw-arrears' => ['d-wager-arrears-entries', 'd-wager-arrears-entry', 'D.Wagers Arrears'],
-        'sf-bene' => ['sf-beneficiary-entries', 'sf-beneficiary-entry', 'Bene. Entry'], 'wl-bene' => ['wl-beneficiary-entries', 'wl-beneficiary-entry', 'WL Bene. Entry'],
+        'sf-bene' => ['sf-beneficiary-entries', 'sf-beneficiary-entry', 'Bene. Entry'], 'wl-bene' => ['wl-beneficiary-entries', 'wl-beneficiary-entry', 'WL Bene. Entry'], 'bt' => ['bt-bill-entries', 'bt-bill-entry', 'B.T. Bill Entry'],
     ] as $slug => [$plural, $single, $label]) {
         Route::get("finance/$plural", fn () => redirect()->route('vouchers.index', ['entry_type' => $label]))->name("finance.$plural.index");
         Route::get("finance/$single", fn (\Illuminate\Http\Request $r) => app(VoucherEntryController::class)->create($r, $slug))->name("finance.$plural.create");

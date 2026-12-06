@@ -107,3 +107,14 @@ Safeguards: a code that vouchers already use (SOR / tender / estimate / Bhav Pat
 4. When a party is over its limit, the Division dashboard shows a red notice with a link to the Over-limit list.
 5. Voucher entry (range or Division) is refused when it would take a party past its limit - the message names the limit, amount already paid and the excess. A save that does not raise the party's total (e.g. correcting an older voucher) is still allowed. Raise the party's limit here and the voucher can then be saved.
 Every change is logged (who, old and new value) in the register change history.
+
+## ACF, B.T. Bill Entry, districts, division settings, scheme groups, cheque date, treasury Pending
+
+- **ACF login** (Division > Division settings > ACF logins): create the login, then assign it to ranges in the "Ranges" table (ACF login column). An ACF sees only **Verify vouchers**: the vouchers of its ranges that have no advice yet. Tick and **Verify** (stores the date in the voucher's "approved by ACF"), or **Reject** with a reason. It can open a voucher read-only. Verification does not stop the Division from raising an advice - it is a record of the ACF's check.
+- **Range details**: RFO e-mail, RFO mobile (10 digits) and ACF jurisdiction are kept per range on the same page.
+- **Division settings**: office details (short code of 3 letters, forestry type, cardex, circle, treasury / AG codes, remitter account, accountant name and 10-digit mobile, DCF stamp text, reconciliation addresses). Saving keeps the office-order settings and letterhead in step.
+- **B.T. Bill Entry**: the sixth entry type (Entries menu); behaves like the other bill entries - allotment and party-limit checks, totals, lock after the Division receives it.
+- **Districts & talukas**: Division > Districts & talukas. Choosing a taluka on a beneficiary form fills in its district. DBT codes can be added; a name used on a voucher or beneficiary cannot be renamed or deleted.
+- **Scheme groups** (Form 35 and Cash Book): Division > Scheme groups. Create (2 or more schemes), Extend (add), Replace (set the whole list), Deactivate / Reactivate. A scheme can sit in one active group only. Every step is logged.
+- **Cheque date**: assigning cheque numbers on the bank schedule now also takes the cheque date (today by default); it is shown in the schedule Excel and print.
+- **Treasury status**: a new advice starts as **Pending** (older advices that show blank are treated the same).

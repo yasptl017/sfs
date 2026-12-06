@@ -58,7 +58,7 @@ class BankScheduleController extends Controller
     public function assign(Request $request, int $adviceNo, string $group): RedirectResponse
     {
         abort_unless(in_array($group, self::CHEQUE_GROUPS, true), 404);
-        $d = $request->validate(['start_no' => ['required', 'integer', 'min:1', 'max:99999999']], ['start_no.required' => 'Enter the first cheque number.']);
+        $d = $request->validate(['start_no' => ['required', 'integer', 'min:1', 'max:99999999'], 'cheque_date' => ['nullable', 'date']], ['start_no.required' => 'Enter the first cheque number.']);
         [$vouchers] = $this->load($request, $adviceNo);
 
         $n = DB::transaction(function () use ($vouchers, $group, $d, $adviceNo) {
@@ -69,7 +69,7 @@ class BankScheduleController extends Controller
                 VoucherVersion::create(['financial_year_id' => $v->financial_year_id, 'range_id' => $v->range_id, 'entry_type' => $v->entry_type, 'serial_number' => $v->serial_number, 'voucher_id' => $v->id,
                     'version_kind' => 'advice:cheque_no', 'source_file' => 'division processing', 'source_rows' => [], 'snapshot' => json_encode(['rows' => [['r' => null, 'c' => ['Cheque No.' => $v->cheque_no]]]]),
                     'differs_from_live' => true, 'diff_fields' => ['Cheque No.']]);
-                $v->forceFill(['cheque_no' => (string) $no++])->save();
+                $v->forceFill(['cheque_no' => (string) $no++, 'cheque_date' => $d['cheque_date'] ?? now()->toDateString()])->save();
             }
 
             return $todo->count();
@@ -91,10 +91,10 @@ class BankScheduleController extends Controller
 
         if (($format = ListTools::exportFormat($request)) && $format !== 'pdf') {
             $columns = [['Sr.', fn ($r) => $r['sr'], 'number'], ['Range', 'range'], ['Party name', 'party_name'], ['PAN', 'pan_card_no'], ['Bank name', 'bank_name'], ['IFSC', 'ifsc'], ['Branch', 'branch'], ['Account no.', 'account_no'],
-                ['Cheque no.', 'cheque_no'], ['Net amount', 'net_amount', 'money']];
+                ['Cheque no.', 'cheque_no'], ['Cheque date', 'cheque_date', 'date'], ['Net amount', 'net_amount', 'money']];
             $out = $rows->map(fn ($v, $i) => ['sr' => $i + 1, 'range' => $v->range?->name, 'party_name' => $v->party_name, 'pan_card_no' => $v->pan_card_no, 'bank_name' => $v->bank_name, 'ifsc' => $v->ifsc, 'branch' => $v->branch,
-                'account_no' => (string) $v->account_no, 'cheque_no' => $v->cheque_no, 'net_amount' => (float) $v->net_amount])->all();
-            $out[] = ['sr' => '', 'range' => '', 'party_name' => 'Total', 'pan_card_no' => '', 'bank_name' => '', 'ifsc' => '', 'branch' => '', 'account_no' => '', 'cheque_no' => '', 'net_amount' => $total];
+                'account_no' => (string) $v->account_no, 'cheque_no' => $v->cheque_no, 'cheque_date' => $v->cheque_date, 'net_amount' => (float) $v->net_amount])->all();
+            $out[] = ['sr' => '', 'range' => '', 'party_name' => 'Total', 'pan_card_no' => '', 'bank_name' => '', 'ifsc' => '', 'branch' => '', 'account_no' => '', 'cheque_no' => '', 'cheque_date' => '', 'net_amount' => $total];
 
             return ListTools::export($format, $title, $columns, $out, ["Advice no. $adviceNo | Remitter account: {$settings->remitter_account_no} {$settings->remitter_bank_name}"],
                 'BankSchedule_'.$group.'_Advice'.$adviceNo.'_'.CurrentFinancialYear::model()->code);

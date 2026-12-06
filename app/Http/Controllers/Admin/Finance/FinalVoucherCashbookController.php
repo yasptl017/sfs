@@ -214,7 +214,7 @@ class FinalVoucherCashbookController extends Controller
     /** @return array<int, array{name: string, schemes: array<int, string>}> */
     private function groups(): array
     {
-        return DB::table('division_scheme_groups')->where('financial_year_id', CurrentFinancialYear::id())->orderBy('id')->get()
+        return DB::table('division_scheme_groups')->where('financial_year_id', CurrentFinancialYear::id())->where('is_active', true)->orderBy('id')->get()
             ->map(fn ($g) => ['name' => $g->name, 'schemes' => json_decode($g->schemes, true) ?: []])->all();
     }
 

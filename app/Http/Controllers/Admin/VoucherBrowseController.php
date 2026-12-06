@@ -54,7 +54,7 @@ class VoucherBrowseController extends Controller
             $q->where('budget_code', $budget);
         }
         if ($status = $request->query('treasury_status')) {
-            $status === '__none' ? $q->whereNull('treasury_status') : $q->where('treasury_status', $status);
+            $status === '__none' ? $q->where(fn ($w) => $w->whereNull('treasury_status')->orWhere('treasury_status', 'Pending')) : $q->where('treasury_status', $status);
         }
         if ($request->boolean('only_older')) {
             $q->where('only_in_older_export', true);

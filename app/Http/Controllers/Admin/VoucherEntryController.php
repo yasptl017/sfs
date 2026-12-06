@@ -25,7 +25,7 @@ class VoucherEntryController extends Controller
 {
     public const TYPES = [
         'tender' => 'Tender Entry', 'free' => 'Free Entry', 'dw-salary' => 'D.Wagers Salary',
-        'dw-arrears' => 'D.Wagers Arrears', 'sf-bene' => 'Bene. Entry', 'wl-bene' => 'WL Bene. Entry',
+        'dw-arrears' => 'D.Wagers Arrears', 'sf-bene' => 'Bene. Entry', 'wl-bene' => 'WL Bene. Entry', 'bt' => 'B.T. Bill Entry',
     ];
 
     /** Columns a range may type (everything else - advice, treasury, payment, audit - is set by the system / Division). */

@@ -45,6 +45,10 @@ class Voucher extends Model
             return $query->whereIn('range_id', User::where('division_id', $user->id)->pluck('id')->push($user->id));
         }
 
+        if ($user->isAcf()) {
+            return $query->whereIn('range_id', User::where('acf_user_id', $user->id)->pluck('id'));
+        }
+
         return $query->where('range_id', $user->id);
     }
 

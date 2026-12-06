@@ -28,6 +28,7 @@ class VoucherPrintController extends Controller
         'WL Bene. Entry' => 'WL Bene. Entry',
         'Bene. Entry' => 'Bene. Entry',
         'SF Bene. Entry' => 'Bene. Entry',
+        'B.T. Bill Entry' => 'B.T. Bill Entry',
     ];
 
     public function index(Request $request): View

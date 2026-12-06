@@ -15,6 +15,9 @@ class DashboardController extends Controller
         if ($user->isScanner()) {
             return redirect()->route('scan.index');
         }
+        if ($user->isAcf()) {
+            return redirect()->route('acf.index');
+        }
         return view('admin.dashboard', [
             'rangeCount' => $user->isDivision() ? $user->ranges()->count() : null,
             'divisionCount' => User::query()->where('role', 'division')->count(),

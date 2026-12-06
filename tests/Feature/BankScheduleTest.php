@@ -44,7 +44,8 @@ class BankScheduleTest extends TestCase
 
     public function test_cheque_numbers_run_on_within_a_group_and_only_for_unnumbered_payments(): void
     {
-        $this->actingAs($this->division)->post(route('division.advices.bank-schedule.assign', [5001, 'SBI']), ['start_no' => 100200])->assertRedirect();
+        $this->actingAs($this->division)->post(route('division.advices.bank-schedule.assign', [5001, 'SBI']), ['start_no' => 100200, 'cheque_date' => '2026-11-30'])->assertRedirect();
+        $this->assertSame('2026-11-30', \App\Models\Voucher::whereNotNull('cheque_no')->first()->cheque_date);
         $nos = Voucher::where('advice_no', 5001)->whereIn('bank_name', ['State Bank of India', 'SBI'])->orderBy('serial_number')->pluck('cheque_no')->all();
         $this->assertSame(['100200', '100201'], $nos);
         $this->actingAs($this->division)->postJson(route('division.advices.bank-schedule.assign', [5001, 'SBI']), ['start_no' => 5])->assertUnprocessable();

@@ -3,7 +3,7 @@
     <div class="space-y-5">
         @if(auth()->user()->isRange())
             <div class="flex flex-wrap gap-2">
-                @foreach(['tender-entries' => 'Tender Entry', 'free-entries' => 'Free Entry', 'd-wager-salary-entries' => 'D.Wagers Salary', 'd-wager-arrears-entries' => 'D.Wagers Arrears', 'sf-beneficiary-entries' => 'SF Bene. Entry', 'wl-beneficiary-entries' => 'WL Bene. Entry'] as $pl => $lab)
+                @foreach(['tender-entries' => 'Tender Entry', 'free-entries' => 'Free Entry', 'd-wager-salary-entries' => 'D.Wagers Salary', 'd-wager-arrears-entries' => 'D.Wagers Arrears', 'sf-beneficiary-entries' => 'SF Bene. Entry', 'wl-beneficiary-entries' => 'WL Bene. Entry', 'bt-bill-entries' => 'B.T. Bill Entry'] as $pl => $lab)
                     <a class="primary-button min-h-8 px-3 py-1 text-xs" href="{{ route('finance.'.$pl.'.create') }}">+ New {{ $lab }}</a>
                 @endforeach
             </div>

@@ -48,7 +48,7 @@ class AdviceController extends Controller
             $q->where('ifms_bill_type', $t);
         }
         if ($s = $request->query('status')) {
-            $s === 'pending' ? $q->havingRaw('MAX(treasury_status) IS NULL') : $q->havingRaw('MAX(treasury_status) = ?', [$s]);
+            $s === 'pending' ? $q->havingRaw("(MAX(treasury_status) IS NULL OR MAX(treasury_status) = 'Pending')") : $q->havingRaw('MAX(treasury_status) = ?', [$s]);
         }
         // GST step of the process: only advices that deducted GST need a challan no.
         if ($g = $request->query('gst')) {
@@ -169,7 +169,7 @@ class AdviceController extends Controller
                 foreach ($g as $v) {
                     // the voucher's own (actual) IFMS bill type is kept when it already has one
                     $this->audit($v, 'advice_created', ['advice_no' => $no, 'advice_date' => $d['advice_date'], 'ifms_bill_type' => $d['bill_type'], 'actual_ifms_bill_type' => $v->actual_ifms_bill_type ?: $d['bill_type'],
-                        'bill_register_no' => "$no/$fyCode", 'bill_order_outward_no' => $d['bill_order_outward_no']]);
+                        'bill_register_no' => "$no/$fyCode", 'bill_order_outward_no' => $d['bill_order_outward_no'], 'treasury_status' => 'Pending']);
                 }
                 $made[] = $no;
             }
@@ -224,7 +224,7 @@ class AdviceController extends Controller
             'Approved' => array_merge($blank, array_intersect_key($d, $blank), ['treasury_status' => 'Approved', 'treasury_approval_month' => Carbon::parse($d['treasury_approval_date'])->format('M'),
                 'treasury_return_date' => null, 'treasury_return_reason' => null]),
             'Query' => array_merge($blank, ['treasury_status' => 'Query', 'treasury_return_date' => $d['treasury_return_date'], 'treasury_return_reason' => $d['treasury_return_reason']]),
-            default => array_merge($blank, ['treasury_status' => null]),
+            default => array_merge($blank, ['treasury_status' => 'Pending']),
         };
         $this->apply($request, $adviceNo, 'treasury_details', $values);
 

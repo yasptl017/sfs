@@ -26,7 +26,12 @@
             </div>
 
             <nav class="sidebar-nav space-y-1 px-3 py-4">
-                @if(auth()->user()->isScanner())
+                @if(auth()->user()->isAcf())
+                    <a class="nav-link active" href="{{ route('acf.index') }}" title="Verify vouchers">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+                        <span>Verify vouchers</span>
+                    </a>
+                @elseif(auth()->user()->isScanner())
                     <a class="nav-link active" href="{{ route('scan.index') }}" title="Scan voucher">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
                         <span>Scan voucher</span>
@@ -104,6 +109,18 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
                         <span>Scan voucher</span>
                     </a>
+                    <a class="nav-link {{ request()->routeIs('division-settings.*') ? 'active' : '' }}" href="{{ route('division-settings.index') }}" title="Division settings">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+                        <span>Division settings</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('districts.*') ? 'active' : '' }}" href="{{ route('districts.index') }}" title="Districts & talukas">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.4 7-12a7 7 0 1 0-14 0c0 6.6 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+                        <span>Districts & talukas</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('scheme-groups.*') ? 'active' : '' }}" href="{{ route('scheme-groups.index') }}" title="Scheme groups">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+                        <span>Scheme groups</span>
+                    </a>
                     <a class="nav-link {{ request()->routeIs('party-limits.*') ? 'active' : '' }}" href="{{ route('party-limits.index') }}" title="Party limits">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
                         <span>Party limits</span>
@@ -153,7 +170,7 @@
                             <a class="{{ request()->routeIs('finance.d-wager-arrears-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-arrears-entries.index') }}" title="D. Wagers Arrears">D. Wagers Arrears</a>
                             <a class="{{ request()->routeIs('finance.wl-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.wl-beneficiary-entries.index') }}" title="WL Beneficiary Entry">WL Beneficiary Entry</a>
                             <a class="{{ request()->routeIs('finance.sf-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.sf-beneficiary-entries.index') }}" title="SF Beneficiary Entry">SF Beneficiary Entry</a>
-                            <a href="#" title="B.T. Bill Entry">B.T. Bill Entry</a>
+                            <a class="{{ request()->routeIs('finance.bt-bill-entries.*') ? 'active' : '' }}" href="{{ route('finance.bt-bill-entries.index') }}" title="B.T. Bill Entry">B.T. Bill Entry</a>
                         </div>
                     </details>
 
