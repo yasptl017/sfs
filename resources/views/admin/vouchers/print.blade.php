@@ -41,7 +41,7 @@
         <tr><td>Total deduction</td><td class="r">{{ Format::inr($voucher->total_deduction) }}</td></tr>
         <tr><th>Net amount payable</th><th class="r">{{ Format::inr($voucher->net_amount) }}</th></tr>
     </table>
-    @if($voucher->unique_code)<p style="font-family: monospace">Voucher code (for scanning at the Division): <strong>{{ $voucher->unique_code }}</strong></p>@endif
+    @if($voucher->unique_code)<div style="margin-top:8px">{!! \App\Support\Code128::svg($voucher->unique_code) !!}<div style="font-family: monospace">Voucher code (scan at the Division): <strong>{{ $voucher->unique_code }}</strong></div></div>@endif
     @if($voucher->advice_no)<p>Advice no. {{ $voucher->advice_no }} dated {{ $d($voucher->advice_date) }} - bill register {{ $voucher->bill_register_no }}@if($voucher->voucher_no_final) - voucher no. {{ $voucher->voucher_no_final }}@endif</p>@endif
     <div class="sign"><span>Prepared by</span><span>Range Forest Officer</span><span>Deputy Conservator of Forests</span></div>
 </div>
