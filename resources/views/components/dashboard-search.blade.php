@@ -423,66 +423,41 @@
 
 <div id="omniSearchWrapper" class="space-y-4" data-catalog='@json($catalog)'>
     
-    <!-- Search Bar Card -->
-    <div class="rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-r from-emerald-900 via-slate-900 to-emerald-950 p-4 sm:p-6 text-white shadow-xl">
-        <div class="max-w-4xl mx-auto space-y-3">
-            
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div class="space-y-0.5">
-                    <h2 class="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-2">
-                        <svg class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                        </svg>
-                        <span>Quick Search &amp; Fast Navigation</span>
-                    </h2>
-                    <p class="text-xs text-emerald-200/80">
-                        Type any form, menu, monthly report, voucher, register, party or setting to jump instantly.
-                    </p>
-                </div>
-                <div class="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
-                    <kbd class="px-1.5 py-0.5 bg-black/40 rounded text-[10px] font-mono text-emerald-200">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 bg-black/40 rounded text-[10px] font-mono text-emerald-200">K</kbd> or <kbd class="px-1.5 py-0.5 bg-black/40 rounded text-[10px] font-mono text-emerald-200">/</kbd>
-                </div>
+    <!-- Search card -->
+    <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div class="flex items-center justify-between gap-3">
+            <label for="omniSearchInput" class="text-sm font-semibold text-slate-800">Quick search</label>
+            <div class="hidden items-center gap-1 text-xs text-slate-500 sm:flex">
+                <span>Press</span><kbd class="kbd-key">Ctrl</kbd><span>+</span><kbd class="kbd-key">K</kbd><span>or</span><kbd class="kbd-key">/</kbd>
             </div>
+        </div>
 
-            <!-- Search Input Box -->
-            <div class="relative">
-                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                    <svg class="h-5 w-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                    </svg>
-                </div>
-                <input type="text" id="omniSearchInput"
-                    placeholder="Search anything: 'Monthly report', 'Cashbook', 'Form 35', 'Salary', 'Tender', 'Party', 'Logo', 'Address'..."
-                    autocomplete="off"
-                    class="w-full rounded-xl border-2 border-emerald-400/60 bg-white py-3 pl-11 pr-24 text-sm font-semibold text-slate-900 placeholder:text-slate-400 shadow-inner focus:border-white focus:outline-none focus:ring-4 focus:ring-emerald-500/40 transition-all">
-                
-                <div class="absolute inset-y-0 right-0 flex items-center pr-2 gap-1">
-                    <button type="button" id="omniClearBtn" class="hidden text-slate-400 hover:text-slate-600 p-1 text-xs font-bold rounded">
-                        ✕ Clear
-                    </button>
-                    <span id="searchResultCount" class="hidden text-[11px] font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-md">
-                        0 found
-                    </span>
-                </div>
+        <div class="relative mt-2">
+            <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" id="omniSearchInput" autocomplete="off"
+                placeholder="Search a form, report, register, party or setting"
+                class="h-12 w-full rounded-lg border border-slate-300 bg-slate-50 pl-11 pr-28 text-[0.95rem] text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-600/15">
+            <div class="absolute inset-y-0 right-0 flex items-center gap-2 pr-3">
+                <span id="searchResultCount" class="hidden rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">0 found</span>
+                <button type="button" id="omniClearBtn" class="hidden rounded px-1.5 py-0.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800">Clear</button>
             </div>
+        </div>
 
-            <!-- Quick Filter Chips -->
-            <div class="flex flex-wrap items-center gap-1.5 pt-1 text-xs font-semibold">
-                <span class="text-[11px] text-emerald-300 font-bold mr-1">Quick Filters:</span>
-                <button type="button" class="quick-chip active" data-filter="all">All</button>
-                @if($role === 'division')
-                    <button type="button" class="quick-chip" data-filter="Statutory Reports">📊 Reports</button>
-                    <button type="button" class="quick-chip" data-filter="Finance Operations">⚡ Operations</button>
-                    <button type="button" class="quick-chip" data-filter="Budget & Grants">💰 Grants</button>
-                    <button type="button" class="quick-chip" data-filter="Masters & Entries">📝 Masters</button>
-                @elseif($role === 'range')
-                    <button type="button" class="quick-chip" data-filter="Range Reports">🖨️ Prints &amp; Reports</button>
-                    <button type="button" class="quick-chip" data-filter="Voucher Entries">📝 Voucher Entries</button>
-                    <button type="button" class="quick-chip" data-filter="Registrations">👥 Registrations</button>
-                @endif
-                <button type="button" class="quick-chip" data-filter="Administrative Settings">⚙️ Settings &amp; Logo</button>
-            </div>
-
+        <div class="mt-3 flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter search">
+            <button type="button" class="quick-chip active" data-filter="all">All</button>
+            @if($role === 'division')
+                <button type="button" class="quick-chip" data-filter="Statutory Reports">Reports</button>
+                <button type="button" class="quick-chip" data-filter="Finance Operations">Operations</button>
+                <button type="button" class="quick-chip" data-filter="Budget & Grants">Grants</button>
+                <button type="button" class="quick-chip" data-filter="Masters & Entries">Masters</button>
+            @elseif($role === 'range')
+                <button type="button" class="quick-chip" data-filter="Range Reports">Prints &amp; reports</button>
+                <button type="button" class="quick-chip" data-filter="Voucher Entries">Voucher entries</button>
+                <button type="button" class="quick-chip" data-filter="Registrations">Registrations</button>
+            @endif
+            <button type="button" class="quick-chip" data-filter="Administrative Settings">Settings &amp; logo</button>
         </div>
     </div>
 
@@ -516,26 +491,19 @@
 
 <style>
     .quick-chip {
-        padding: 0.25rem 0.65rem !important;
-        border-radius: 9999px !important;
-        background-color: rgba(255, 255, 255, 0.12) !important;
-        color: #d1fae5 !important;
-        border: 1px solid rgba(255, 255, 255, 0.2) !important;
-        transition: all 0.15s ease-in-out !important;
-        cursor: pointer !important;
+        padding: 0.3rem 0.8rem;
+        border-radius: 9999px;
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #e2e8f0;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color .15s, color .15s, border-color .15s;
     }
-    .quick-chip:hover {
-        background-color: rgba(255, 255, 255, 0.25) !important;
-        color: #ffffff !important;
-        transform: translateY(-1px) !important;
-    }
-    .quick-chip.active {
-        background-color: #10b981 !important;
-        color: #064e3b !important;
-        font-weight: 800 !important;
-        border-color: #34d399 !important;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.2) !important;
-    }
+    .quick-chip:hover { background: #e2e8f0; }
+    .quick-chip.active { background: #047857; border-color: #047857; color: #fff; }
+    .kbd-key { border: 1px solid #cbd5e1; border-bottom-width: 2px; background: #f8fafc; border-radius: 0.3rem; padding: 0 0.35rem; font: 600 0.7rem ui-monospace, Consolas, monospace; color: #475569; }
     .search-result-item {
         border: 1.5px solid #e2e8f0;
         border-radius: 0.75rem;
@@ -549,8 +517,7 @@
     .search-result-item:hover, .search-result-item.selected {
         border-color: #059669;
         background-color: #f0fdf4;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
     }
 </style>
 

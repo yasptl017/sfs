@@ -34,6 +34,9 @@
         @csrf
         @if($isEdit) @method('PUT') @endif
 
+        @if($voucher?->needs_recalculation)
+            <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>Needs recalculation.</strong> The party's percentages were changed after this voucher was entered. Re-select the party (this refreshes the approved %), check the tax and deduction amounts, and save. It cannot go into an advice until then.</div>
+        @endif
         @if($errors->any())
             <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 <div class="font-semibold">Please correct the following:</div>
@@ -88,6 +91,7 @@
             <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">Bill</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                 {!! $field('bill_no', 'Bill No.') !!} {!! $field('bill_date', 'Bill date', 'date') !!} {!! $field('register_name', 'Register name') !!} {!! $field('register_page_no', 'Register page no.', 'number') !!}
+                @if($vehicles->isNotEmpty())<div><label class="form-label" for="v_vehicle_id">Vehicle (car history)</label><select id="v_vehicle_id" class="form-select" name="v[vehicle_id]"><option value="">None</option>@foreach($vehicles as $car)<option value="{{ $car->id }}" @selected((string) $value('vehicle_id') === (string) $car->id)>{{ $car->vehicle_no }} - {{ $car->vehicle_model_name }}</option>@endforeach</select></div>@endif
                 <div class="md:col-span-2 xl:col-span-4"><label class="form-label" for="v_remarks_by_rfo">Remarks by RFO</label><textarea id="v_remarks_by_rfo" name="v[remarks_by_rfo]" rows="2" class="form-textarea">{{ $value('remarks_by_rfo') }}</textarea></div>
             </div>
         </section>
@@ -249,6 +253,32 @@
             if (e.target.matches('[data-qty],[data-rate],[data-amount],[data-calc]')) calc();
         });
         calc();
+
+        // suggest the rate of a work item: SOR code + work-order date -> the rate in force on that date (tender / Bhav Patrak / estimate codes give their rate).
+        // It only fills empty description / unit / rate fields (or a rate it filled itself); anything typed by the clerk is left alone.
+        const rateUrl = @json(route('finance.item-rate'));
+        const lookupRate = async (tr) => {
+            const code = $('[name$="[sor_code]"]', tr).value.trim();
+            if (!code) return;
+            const date = $('[name$="[work_order_date]"]', tr).value;
+            let hint = $('[data-rate-hint]', tr);
+            if (!hint) { hint = document.createElement('div'); hint.dataset.rateHint = '1'; hint.className = 'mt-1 text-[11px] text-slate-500'; $('[name$="[sor_code]"]', tr).after(hint); }
+            try {
+                const res = await fetch(rateUrl + '?code=' + encodeURIComponent(code) + '&date=' + encodeURIComponent(date), { headers: { 'Accept': 'application/json' } });
+                const d = await res.json();
+                if (!d.found) { hint.textContent = ''; return; }
+                const desc = $('[name$="[description]"]', tr), unit = $('[name$="[unit]"]', tr), rate = $('[data-rate]', tr);
+                if (desc.value.trim() === '' && d.description) desc.value = d.description;
+                if (unit.value.trim() === '' && d.unit) unit.value = d.unit;
+                if (d.rate !== null && (rate.value === '' || rate.dataset.auto === '1')) { rate.value = d.rate; rate.dataset.auto = '1'; rate.dispatchEvent(new Event('input', { bubbles: true })); }
+                hint.textContent = d.rate !== null ? d.source + ' rate ' + d.rate + (d.effective_from ? ' (in force from ' + d.effective_from.slice(0, 10).split('-').reverse().join('-') + ')' : '') : (d.message || '');
+            } catch (e) { hint.textContent = ''; }
+        };
+        document.addEventListener('change', (e) => {
+            if (e.target.matches('[name$="[sor_code]"],[name$="[work_order_date]"]')) lookupRate(e.target.closest('[data-item]'));
+        });
+        // a rate the clerk types is no longer "auto"
+        document.addEventListener('keydown', (e) => { if (e.target.matches('[data-rate]')) e.target.dataset.auto = '0'; });
 
         // copy
         const copyBtn = $('#copyBtn');

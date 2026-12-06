@@ -44,6 +44,14 @@ class DivisionTenderPartyController extends Controller
         ]);
     }
 
+    /** Bank details are required for a normal bank (not Party Cheque / D.D.). */
+    private function checkBank(array $data, array $old = []): void
+    {
+        if ($errors = \App\Models\Bank::detailErrors($data, $old)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(collect($errors)->mapWithKeys(fn ($m, $k) => ["data.$k" => $m])->all());
+        }
+    }
+
     public function store(Request $request): JsonResponse
     {
         $this->auth($request);
@@ -54,6 +62,7 @@ class DivisionTenderPartyController extends Controller
             'attachments.*' => ['file', 'max:20480'],
             'party_status' => ['required'],
         ]);
+        $this->checkBank($validated['data']);
 
         $files = collect($request->file('attachments', []))
             ->map(fn ($file) => $file->store('division-party-attachments', 'public'))
@@ -97,6 +106,7 @@ class DivisionTenderPartyController extends Controller
             'data' => ['required', 'array'],
             'party_status' => ['required'],
         ]);
+        $this->checkBank($validated['data'], (array) ($party->data ?? []));
 
         $party->update([
             'data' => $validated['data'],

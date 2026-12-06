@@ -93,12 +93,14 @@ class ListTools
     {
         $name = $filename !== null ? preg_replace('/[^A-Za-z0-9._-]+/', '_', $filename) : Str::slug($title).'-'.now()->timezone('Asia/Kolkata')->format('Ymd-His');
         $headers = array_map(fn ($c) => [$c[0], $c[2] ?? 'text'], $columns);
-        $values = function () use ($rows, $columns) {
+        $classes = new \ArrayObject;   // row styles ('subtotal-row', 'grand-total-row') of report rows, by position
+        $values = function () use ($rows, $columns, $classes) {
             $n = 0;
             foreach ($rows as $row) {
                 if (++$n > self::EXPORT_LIMIT) {
                     break;
                 }
+                $classes[$n - 1] = is_array($row) ? ($row['_class'] ?? null) : null;
                 yield array_map(function ($c) use ($row) {
                     $v = $c[1] instanceof Closure ? ($c[1])($row) : data_get($row, $c[1]);
                     if ($v instanceof \DateTimeInterface) {
@@ -128,7 +130,7 @@ class ListTools
 
         if ($format === 'xlsx') {
             $path = tempnam(sys_get_temp_dir(), 'xls');
-            XlsxWriter::write($path, $title, $headers, $values(), array_merge([$title], $filters, [$generated]));
+            XlsxWriter::write($path, $title, $headers, $values(), array_merge([$title], $filters, [$generated]), $classes);
 
             return response()->download($path, $name.'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
         }
@@ -137,7 +139,7 @@ class ListTools
         $all = iterator_to_array($values(), false);
 
         return response()->view('exports.print', [
-            'title' => $title, 'headers' => $headers, 'rows' => $all, 'filters' => $filters, 'generated' => $generated,
+            'title' => $title, 'headers' => $headers, 'rows' => $all, 'filters' => $filters, 'generated' => $generated, 'classes' => $classes->getArrayCopy(),
             'cut' => $all && count($all) >= self::EXPORT_LIMIT,
         ]);
     }

@@ -41,3 +41,69 @@
 ## Two financial years (added 25 Nov 2026)
 The header switcher shows **2025-26** and **2026-27**; every screen follows it. 2025-26 holds 17,704 vouchers, its allotments, cash account, cheque register, SF beneficiaries and the D.Wager salary / arrears registers (Registers & Rates -> *D.Wager salary register*, *D.Wager arrears register*, *Deduction cheques*). Pay slips of 2025-26 show days worked, leaves and basic pay from the D.Wager salary register. 2025-26 records the treasury result by month only (no date) and uses payment modes IFMS and PFMS.
 
+## Voucher entry checks (added 6 Dec 2026)
+
+- A voucher cannot take a range past the allotment it holds for that budget code. The message shows the allotment, what is already billed and how much it is short. Saving a correction that does not increase the amount is still allowed.
+- Per item: work start cannot be before the work order date, work end cannot be before work start, and the same SOR / tender code cannot be used twice in one voucher.
+- Once the Division has marked a voucher Received, or it is in an advice, the range can no longer edit or delete it.
+
+## Party checks and recalculation (added 6 Dec 2026)
+
+- Party registration now checks: PAN (ABCDE1234F), GSTIN (15 characters, required when SGST or CGST is deducted), mobile (exactly 10 digits) and Aadhaar (exactly 12 digits). PAN and GSTIN are saved in capitals.
+- If a party's percentages are changed (approved %, SGST, CGST, IGST, labour cess, deposit, TDS), that party's vouchers that are not yet in an advice are marked "needs recalculation". The range can open them even if the Division already received them, must re-select the party so the approved % is refreshed, check the amounts and save. Until then they cannot go into an advice (greyed out on the Process Bill list). Vouchers already in an advice are never changed.
+
+## Allotment safeguards (added 6 Dec 2026)
+
+- A lower Circle allotment, or editing / deleting a Circle entry, is refused if the code's adjusted allotment would drop below what has already been given to ranges. Take the allotment back from the ranges first.
+- A transfer (adjustment) cannot be edited down or deleted if the receiving code has already given that money to ranges.
+- A reduction in a range's allotment cannot go below what the range has already billed on that code, and a target cannot go below zero.
+- The Allotment Adjustment page shows a check line: sum of Circle allotments = sum of adjusted allotments. A red warning appears if they ever differ.
+
+## Live reports, banks and vehicles (added 6 Dec 2026)
+
+- **Live reports** (menu): Partywise Payment, Plotwise Summary, Dead Stock Data, Itemwise, Workwise History, Car History, ModelWise (month, optional pending only), Scheme + Range, Circle Allotment History and Range Allotment History (date condition: any / before / after / between / on). Each page states its definition, and exports to Excel, CSV and print. A range sees only its own vouchers; the allotment ledgers are for the Division.
+- **Banks** (Division): the cheque-issued-to name (default THE MANAGER <BANK>) and the special modes Party Cheque / D.D. The list starts with every bank already used by parties and vouchers.
+- **Vehicles**: each range keeps its cars (number like GJ-09-AB-1234, model, holding officer). On a voucher the range can pick the vehicle, and Car History then lists the bills per vehicle.
+
+## Master00 and RNG reports (added 6 Dec 2026)
+
+All are under Live reports and export to Excel, CSV and print / PDF.
+- **RNG Budget** (range, or the Division per range): allotment against data entered, expenditure and the pending positions, per budget code, with totals and a progress bar.
+- **LC Sheet**, **Summary** (monthly Circle requirement), **Unit Register**, **Unit Register 2.0**, **Wing-wise Unit Register**, **Advice + Range** (cross-tab and register) - Division only.
+- **Summary entries**: on the Summary page, use "Summary entries" to type, per budget code and month, a change in pending vouchers, a change in requirement and a remark. Empty rows are not stored.
+- **Query builder**: choose the columns, up to three filters (=, !=, contains, >, <, >=, <=, between) and an order; export exactly what you see. A range sees only its own vouchers.
+- **Detail posting**: on an advice, the "Detail posting" button prints every voucher by range with deductions, range subtotals, a grand total and the signature block.
+- The definitions and the checks against real data are in docs/VERIFICATION_REPORT.md.
+
+## Registers & Rates - add, change and delete
+
+Every register has paging, search, filters, sorting and Excel / CSV / PDF export. Most can now also be changed from the list:
+
+| Register | How to change it |
+|---|---|
+| D.Wager register | **+ Add record** / **Edit** (range logins: own office only; PAN and IFSC are checked) |
+| SOR, Tender rates, Estimates, Bhav Patrak, WL tender / MOU | Division only. Office can be "All ranges". Estimates and WL tender work out amount = rate x quantity. SOR also has dated rates on the Edit page. |
+| District-wise allotments, Deduction cheques, Party additional limits, Cancelled cheques, Lists & office settings | Division only |
+| Parties, Tender parties, SF / WL beneficiaries, Cash account, Allotments to ranges | The page has a button to the full screen that already existed |
+| Budget position, D.Wager salary / arrears | Calculated - they change through their own screens, not here |
+
+Safeguards: a code that vouchers already use (SOR / tender / estimate / Bhav Patrak code, D.Wager code) cannot be renamed or deleted. Duplicate codes in the year are refused. Every add / change / delete is kept in `register_changes` (who, when, old and new values). An empty register says "No records yet" and offers **Add one**.
+
+## Scanner, Pending Vouchers, ModelWise 2.0, rate lookup, bank details, month-wide numbers
+
+- **Voucher scanner** (Division menu -> Scan voucher; `/division/scan-voucher`): type or scan a voucher's code (printed on the voucher print as "Voucher code (for scanning at the Division)"), see its status, treasury voucher no., final voucher no., treasury approval date and ePayment code, and press **Mark received at Division**. Rejected vouchers and vouchers that need recalculation cannot be received. The Division creates **Scanner logins** (Division menu): such a login sees only the scan page.
+- **Pending Vouchers** (Live reports): every non-rejected voucher the treasury has not approved, with where it waits (range / Division / treasury); filters: range, entry type, scheme, position. Totals agree with the pending figures of the LC Sheet and Summary.
+- **ModelWise 2.0** (Live reports): by scheme and model for a month; multi-select scheme, model and range (Division included), expenditure-% range, Pending-only switch. With no range chosen the allotment is the Circle allotment; with ranges chosen it is what was distributed to them.
+- **Rate lookup on the voucher form**: after typing an item code (and the work-order date) the form suggests the rate - for SOR the rate in force on the work-order date, for tender / Bhav Patrak / estimate codes their rate. It only fills empty description / unit / rate fields; anything typed is kept.
+- **Party bank details**: account no., IFSC and branch are required for a normal bank; **Party Cheque** and **D.D.** need none. IFSC must look like SBIN0001234 (an IFSC an old party already had is not re-checked); account no. is at most 30 characters.
+- **Final voucher numbers**: given to ALL approved vouchers of the month and payment mode together (IFMS = Simple Receipt + Contingency, in one run), from the advice page or the Final Voucher page - never to one advice alone. Only treasury-approved advices; approved advices cannot be deleted, so numbers already given do not move.
+
+## Party payment limits (Division)
+
+**Division > Party limits**
+1. Enter the **default yearly limit per party** and save (0 = no default limit). It applies to every party without a limit of its own, for the selected financial year.
+2. The table lists every party with vouchers this year: paid to date (payable total of its vouchers, rejected ones left out, all ranges and the Division together), limit, balance and status - Within limit, Near limit (90 % or more), Over limit, No limit.
+3. To change one party, type a new limit (and an optional remark) in its row and press Save. "Back to default" removes the individual limit.
+4. When a party is over its limit, the Division dashboard shows a red notice with a link to the Over-limit list.
+5. Voucher entry (range or Division) is refused when it would take a party past its limit - the message names the limit, amount already paid and the excess. A save that does not raise the party's total (e.g. correcting an older voucher) is still allowed. Raise the party's limit here and the voucher can then be saved.
+Every change is logged (who, old and new value) in the register change history.

@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Storage;
 
 class PartyRegistrationController extends Controller
 {
+    /** Percentage fields that feed a voucher's amounts: changing one flags the party's un-advised vouchers. */
+    private const MONEY_FIELDS = ['approved_percent', 'deduction_sgst', 'deduction_cgst', 'deduction_igst', 'deduction_labour_cess', 'deposit_deduction', 'tds'];
+
     public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         abort_unless($request->user()->isRange(), 403);
@@ -79,10 +82,15 @@ class PartyRegistrationController extends Controller
     {
         $this->authorizeRangeParty($request, $party);
 
-        $party->update($this->withAttachments($request, $this->validated($request), $party));
+        $data = $this->withAttachments($request, $this->validated($request, $party), $party);
+        $moneyChanged = collect(self::MONEY_FIELDS)->contains(fn ($f) => array_key_exists($f, $data) && round((float) $data[$f], 4) !== round((float) $party->{$f}, 4));
+        $party->update($data);
+        // a changed percentage makes the figures of this party's not-yet-advised vouchers stale: the range must re-save them
+        $flagged = $moneyChanged ? \App\Models\Voucher::where('financial_year_id', $party->financial_year_id)->where('range_id', $party->range_id)
+            ->where('party_code', $party->party_code)->whereNull('advice_no')->update(['needs_recalculation' => true]) : 0;
 
         return response()->json([
-            'message' => 'Party details updated successfully.',
+            'message' => 'Party details updated successfully.'.($flagged ? " $flagged un-advised voucher(s) of this party are marked 'needs recalculation' - open and re-save them before they go into an advice." : ''),
             'redirect_url' => route('finance.registration.parties.index'),
         ]);
     }
@@ -141,18 +149,21 @@ class PartyRegistrationController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function validated(Request $request): array
+    private function validated(Request $request, ?PartyRegistration $existing = null): array
     {
+        // identity numbers are compared in capitals, without stray spaces
+        $request->merge(array_filter(array_map(fn ($v) => is_string($v) ? strtoupper(preg_replace('/\s+/', '', $v)) : $v, $request->only(['pan_card_no', 'gst_no', 'ifsc'])), fn ($v) => $v !== null));
+        $taxed = (float) $request->input('deduction_sgst') > 0 || (float) $request->input('deduction_cgst') > 0;
         $validated = $request->validate([
             'party_code' => ['required', 'string', 'max:255'],
             'round' => ['required', Rule::in($this->rounds($request))],
             'approved_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'small_description' => ['nullable', 'string', 'max:255'],
             'party_name' => ['required', 'string', 'max:255'],
-            'pan_card_no' => ['nullable', 'string', 'max:255'],
-            'gst_no' => ['nullable', 'string', 'max:255'],
+            'pan_card_no' => ['nullable', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
+            'gst_no' => [$taxed ? 'required' : 'nullable', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/'],
             'bank_name' => ['required', 'string', Rule::in($this->banks())],
-            'account_no' => ['nullable', 'string', 'max:255'],
+            'account_no' => ['nullable', 'string', 'max:30'],
             'ifsc' => ['nullable', 'string', 'max:255'],
             'branch' => ['nullable', 'string', 'max:255'],
             'deduction_sgst' => ['nullable', 'numeric', 'min:0'],
@@ -163,14 +174,25 @@ class PartyRegistrationController extends Controller
             'tds' => ['nullable', 'numeric', 'min:0'],
             'party_approval_no' => ['nullable', 'string', 'max:255'],
             'approval_attachment' => ['nullable', 'file', 'max:20480'],
-            'party_aadhaar_no' => ['nullable', 'string', 'max:255'],
-            'party_mobile_no' => ['nullable', 'string', 'max:255'],
+            'party_aadhaar_no' => ['nullable', 'digits:12'],
+            'party_mobile_no' => ['nullable', 'digits:10'],
             'party_email' => ['nullable', 'email', 'max:255'],
             'contact_attachment' => ['nullable', 'file', 'max:20480'],
             'link_of_doc' => ['nullable', 'url', 'max:255'],
             'party_address' => ['nullable', 'string'],
             'party_status' => ['required', Rule::in(['Active', 'Deactive'])],
+        ], [
+            'account_no.max' => 'Account no. can be at most 30 characters.',
+            'pan_card_no.regex' => 'PAN must look like ABCDE1234F (5 letters, 4 digits, 1 letter).',
+            'gst_no.required' => 'GSTIN is required when SGST / CGST is deducted.',
+            'gst_no.regex' => 'GSTIN must be 15 characters, e.g. 24ABCDE1234F1Z5.',
+            'party_aadhaar_no.digits' => 'Aadhaar number must be exactly 12 digits.',
+            'party_mobile_no.digits' => 'Mobile number must be exactly 10 digits (no +91 or leading 0).',
         ]);
+
+        if ($errors = \App\Models\Bank::detailErrors($validated, $existing ? $existing->only(['ifsc']) : [])) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
 
         return collect($validated)->map(fn ($value) => $value === '' ? null : $value)->all();
     }
@@ -216,7 +238,9 @@ class PartyRegistrationController extends Controller
         $lookup = \Illuminate\Support\Facades\DB::table('lookups')->where('financial_year_id', \App\Support\CurrentFinancialYear::id())->where('list_name', 'Bank Name')->pluck('value')->all();
         $used = PartyRegistration::query()->whereNotNull('bank_name')->distinct()->pluck('bank_name')->all();
 
-        return array_values(array_unique(array_merge($this->baseBanks(), $lookup, $used)));
+        $managed = \App\Models\Bank::pluck('bank_name')->all();
+
+        return array_values(array_unique(array_merge($this->baseBanks(), $lookup, $used, $managed)));
     }
 
     private function baseBanks(): array

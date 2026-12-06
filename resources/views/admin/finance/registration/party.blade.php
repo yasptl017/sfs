@@ -215,4 +215,5 @@
             </div>
         </section>
     </form>
+@include('partials.bank-detail-toggle', ['bank' => 'BankName', 'account' => 'account_no', 'ifsc' => 'ifsc', 'branch' => 'branch'])
 </x-layouts.admin>

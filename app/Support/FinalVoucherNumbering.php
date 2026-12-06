@@ -37,6 +37,22 @@ class FinalVoucherNumbering
     }
 
     /**
+     * Numbers every treasury-approved voucher of the month and payment mode that has no final number, ALL TOGETHER: IFMS covers Simple Receipt and
+     * Contingency vouchers of every advice of the month in one go (never one bill type or one advice alone), in advice / range / type / serial order.
+     * An approved advice cannot be deleted, so numbers already given are never disturbed.
+     *
+     * @return array{assigned: int, skipped: int}
+     */
+    public static function assignMonth(\App\Models\User $user, int $financialYearId, string $month, string $mode): array
+    {
+        $unnumbered = Voucher::query()->visibleTo($user)->forYear($financialYearId)->whereRaw(ExpenditureReport::approvedSql('vouchers', $financialYearId, $month, 'in'))
+            ->where('payment_mode', $mode)->whereNull('voucher_no_final')
+            ->orderBy('advice_no')->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number')->lockForUpdate()->get();
+
+        return self::assign($unnumbered, $financialYearId);
+    }
+
+    /**
      * Numbers the given (unnumbered, already ordered) vouchers; the series continues after the highest number of the same type and month.
      *
      * @param  Collection<int, Voucher>  $vouchers

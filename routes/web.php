@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\BankController;
 use App\Http\Controllers\Admin\BudgetCodeController;
+use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\Finance\AdviceController;
 use App\Http\Controllers\Admin\FinancialYearController;
@@ -46,12 +48,29 @@ Route::middleware('auth')->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('division/scan-voucher', [\App\Http\Controllers\Admin\VoucherScanController::class, 'index'])->name('scan.index');
+    Route::post('division/scan-voucher/lookup', [\App\Http\Controllers\Admin\VoucherScanController::class, 'lookup'])->name('scan.lookup');
+    Route::post('division/scan-voucher/mark', [\App\Http\Controllers\Admin\VoucherScanController::class, 'mark'])->name('scan.mark');
+    Route::get('division/party-limits', [\App\Http\Controllers\Admin\PartyLimitController::class, 'index'])->name('party-limits.index');
+    Route::post('division/party-limits/default', [\App\Http\Controllers\Admin\PartyLimitController::class, 'saveDefault'])->name('party-limits.default');
+    Route::post('division/party-limits/party', [\App\Http\Controllers\Admin\PartyLimitController::class, 'saveParty'])->name('party-limits.party');
+    Route::post('division/party-limits/reset', [\App\Http\Controllers\Admin\PartyLimitController::class, 'resetParty'])->name('party-limits.reset');
+    Route::get('division/scanner-logins', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'index'])->name('scanner-logins.index');
+    Route::post('division/scanner-logins', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'store'])->name('scanner-logins.store');
+    Route::put('division/scanner-logins/{scanner}', [\App\Http\Controllers\Admin\ScannerLoginController::class, 'update'])->name('scanner-logins.update');
     Route::post('financial-year', [FinancialYearController::class, 'switch'])->name('financial-year.switch');
     Route::get('vouchers', [VoucherBrowseController::class, 'index'])->name('vouchers.index');
     Route::get('vouchers/{voucher}', [VoucherBrowseController::class, 'show'])->whereNumber('voucher')->name('vouchers.show');
     Route::get('vouchers/{voucher}/print', [VoucherBrowseController::class, 'print'])->whereNumber('voucher')->name('vouchers.print');
     Route::get('reports/position', [PositionReportController::class, 'index'])->name('reports.position');
     Route::get('registers/{key}', [RegisterBrowseController::class, 'index'])->name('registers.index');
+    Route::get('registers/{key}/create', [\App\Http\Controllers\Admin\RegisterEditController::class, 'create'])->name('registers.create');
+    Route::post('registers/{key}', [\App\Http\Controllers\Admin\RegisterEditController::class, 'store'])->name('registers.store');
+    Route::get('registers/{key}/{id}/edit', [\App\Http\Controllers\Admin\RegisterEditController::class, 'edit'])->whereNumber('id')->name('registers.edit');
+    Route::put('registers/{key}/{id}', [\App\Http\Controllers\Admin\RegisterEditController::class, 'update'])->whereNumber('id')->name('registers.update');
+    Route::delete('registers/{key}/{id}', [\App\Http\Controllers\Admin\RegisterEditController::class, 'destroy'])->whereNumber('id')->name('registers.destroy');
+    Route::post('registers/{key}/{id}/rates', [\App\Http\Controllers\Admin\RegisterEditController::class, 'addRate'])->whereNumber('id')->name('registers.rates.add');
+    Route::delete('registers/{key}/{id}/rates/{rateId}', [\App\Http\Controllers\Admin\RegisterEditController::class, 'deleteRate'])->whereNumber('id')->whereNumber('rateId')->name('registers.rates.delete');
     Route::get('registers/{key}/{id}', [RegisterBrowseController::class, 'show'])->whereNumber('id')->name('registers.show');
 
     // Voucher entry (all six types, typed tables). Legacy URLs and route names are kept so menus and links keep working.
@@ -163,6 +182,30 @@ Route::middleware('auth')->group(function () {
     Route::get('ranges', [RangeController::class, 'index'])->name('ranges.index');
     Route::post('ranges', [RangeController::class, 'store'])->name('ranges.store');
     Route::put('ranges/{range}', [RangeController::class, 'update'])->name('ranges.update');
+    Route::get('rfs/budget', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'rngBudget'])->name('rfs.budget');
+    Route::get('finance/item-rate', \App\Http\Controllers\Admin\ItemRateController::class)->name('finance.item-rate');
+    Route::get('reports/model-wise-2', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'modelWise2'])->name('reports.model-wise-2');
+    Route::get('reports/pending-vouchers', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'pendingVouchers'])->name('reports.pending-vouchers');
+    Route::get('reports/lc-sheet', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'lcSheet'])->name('reports.lc-sheet');
+    Route::get('reports/summary', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'summary'])->name('reports.summary');
+    Route::get('reports/summary-entries', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'summaryEntries'])->name('reports.summary.entries');
+    Route::post('reports/summary-entries', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'saveSummaryEntries'])->name('reports.summary.entries.save');
+    Route::get('reports/unit-register', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'unitRegister'])->name('reports.unit-register');
+    Route::get('reports/unit-register-2', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'unitRegister2'])->name('reports.unit-register-2');
+    Route::get('reports/unit-register-wing', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'unitRegisterWing'])->name('reports.unit-register-wing');
+    Route::get('reports/advice-range', \App\Http\Controllers\Admin\Finance\AdviceRangeController::class)->name('reports.advice-range');
+    Route::get('reports/query-builder', \App\Http\Controllers\Admin\Finance\QueryBuilderController::class)->name('reports.query-builder');
+    Route::get('division/advices/{adviceNo}/detail-posting', \App\Http\Controllers\Admin\Finance\DetailPostingController::class)->name('division.advices.detail-posting');
+    Route::get('reports/live', [\App\Http\Controllers\Admin\Finance\LiveReportController::class, 'index'])->name('reports.live.index');
+    Route::get('reports/live/{report}', [\App\Http\Controllers\Admin\Finance\LiveReportController::class, 'show'])->name('reports.live.show');
+    Route::get('banks', [BankController::class, 'index'])->name('banks.index');
+    Route::post('banks', [BankController::class, 'store'])->name('banks.store');
+    Route::put('banks/{bank}', [BankController::class, 'update'])->name('banks.update');
+    Route::delete('banks/{bank}', [BankController::class, 'destroy'])->name('banks.destroy');
+    Route::get('vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+    Route::post('vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+    Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])->name('vehicles.update');
+    Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])->name('vehicles.destroy');
     Route::get('range-locations', [RangeLocationController::class, 'index'])->name('range-locations.index');
     Route::post('range-locations', [RangeLocationController::class, 'store'])->name('range-locations.store');
     Route::put('range-locations/{location}', [RangeLocationController::class, 'update'])->name('range-locations.update');

@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** Create / edit / delete vouchers of all six entry types on the typed tables (range logins, own vouchers only). */
@@ -59,6 +60,8 @@ class VoucherEntryController extends Controller
         $user = $request->user();
 
         $voucher = DB::transaction(function () use ($data, $items, $label, $user) {
+            $this->guardAllotment($data, $items, $user->id, null);
+            $this->guardPartyLimit($data, $items, $user, null);
             $serial = ((int) Voucher::where('financial_year_id', CurrentFinancialYear::id())->where('range_id', $user->id)->where('entry_type', $label)->lockForUpdate()->max('serial_number')) + 1;
             $v = Voucher::create($data + $this->totalsFor($data, $items) + [
                 'financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $user->id, 'range_name' => $user->name, 'entry_type' => $label, 'serial_number' => $serial,
@@ -86,6 +89,12 @@ class VoucherEntryController extends Controller
         $this->authorizeOwn($request, $voucher);
         [$data, $items] = $this->validated($request);
         $voucher->load('items');
+        if ($voucher->needs_recalculation) {
+            $pct = PartyRegistration::where('range_id', $voucher->range_id)->where('party_code', $data['party_code'] ?? $voucher->party_code)->value('approved_percent');
+            if ($pct !== null && round((float) ($data['approved_percent'] ?? -1), 4) !== round((float) $pct, 4)) {
+                throw ValidationException::withMessages(['v.approved_percent' => 'The party\'s approved percentage is now '.rtrim(rtrim((string) $pct, '0'), '.').'%. Re-select the party (or enter that percentage) and check the tax and deduction amounts before saving.']);
+            }
+        }
 
         DB::transaction(function () use ($voucher, $data, $items, $request) {
             $before = $this->snapshot($voucher);
@@ -93,8 +102,12 @@ class VoucherEntryController extends Controller
             $sameInputs = VoucherCalculator::signature($oldInputs['v'], $oldInputs['items']) === VoucherCalculator::signature($data, $items);
             // nothing that feeds the totals changed -> keep the stored (migrated) amounts exactly as they are
             $totals = $sameInputs ? [] : $this->totalsFor($data, $items);
+            if (! $sameInputs) {
+                $this->guardAllotment($data, $items, $voucher->range_id, $voucher);
+                $this->guardPartyLimit($data, $items, $request->user(), $voucher);
+            }
 
-            $voucher->fill($data + $totals + $this->fromBudgetCode($data['budget_code'] ?? null) + ['item_details_json' => $this->itemsJson($items)]);
+            $voucher->fill(['needs_recalculation' => false] + $data + $totals + $this->fromBudgetCode($data['budget_code'] ?? null) + ['item_details_json' => $this->itemsJson($items)]);
             $voucher->times_edited = ((int) $voucher->times_edited) + 1;
             $voucher->save();
             $voucher->items()->delete();
@@ -131,6 +144,8 @@ class VoucherEntryController extends Controller
         $this->authorizeRange($request);
         abort_unless($voucher->range_id === $request->user()->id && $voucher->financial_year_id === CurrentFinancialYear::id(), 403);
         abort_if($voucher->advice_no !== null, 403, 'This voucher is already part of an advice sent to the Division/treasury and can no longer be edited.');
+        // a voucher flagged by a party change must stay editable so the range can re-save it, even after the Division received it
+        abort_if($voucher->received_at_division === 'Received' && ! $voucher->needs_recalculation, 403, 'The Division has already received this voucher, so it can no longer be edited or deleted.');
     }
 
     private function label(string $type): string
@@ -140,11 +155,67 @@ class VoucherEntryController extends Controller
         return self::TYPES[$type];
     }
 
+    /**
+     * A voucher may not take a range past the allotment it holds for the budget code: total payable of the range's
+     * vouchers on that code (this one included) must stay within the allotment given to the range. Saves that do not
+     * raise the total (e.g. correcting an older voucher that is already over) are never blocked by this.
+     */
+    private function guardAllotment(array $data, array $items, int $rangeId, ?Voucher $existing): void
+    {
+        $code = $data['budget_code'] ?? null;
+        if (! $code) {
+            return;
+        }
+        $fy = CurrentFinancialYear::id();
+        $new = (float) ($this->totalsFor($data, $items)['payable_total_amount'] ?? 0);
+        $others = (float) Voucher::where('financial_year_id', $fy)->where('range_id', $rangeId)->where('budget_code', $code)->whereNull('rejected_reason')
+            ->when($existing, fn ($q) => $q->whereKeyNot($existing->id))->sum('payable_total_amount');
+        $allotment = (float) DB::table('allotments_to_range as a')->join('budget_codes as b', 'b.id', '=', 'a.budget_code_id')
+            ->where('a.financial_year_id', $fy)->where('a.range_id', $rangeId)->where('b.budget_code', $code)->sum('a.amount');
+        $old = $existing && ! $existing->rejected_reason && $existing->budget_code === $code ? (float) $existing->payable_total_amount : 0.0;
+        $after = $others + $new;
+        if ($after > $allotment + 0.005 && $new > $old + 0.005) {
+            throw ValidationException::withMessages(['v.budget_code' => sprintf(
+                'Not enough allotment on %s: allotment %s, already billed %s, this voucher %s (short by %s).',
+                $code, number_format($allotment, 2), number_format($others, 2), number_format($new, 2), number_format($after - $allotment, 2)
+            )]);
+        }
+    }
+
+    /**
+     * A party may not be paid past its yearly limit (its own, else the Division default). Like the allotment check, a save that does
+     * not raise the party's total is never blocked, so an older voucher can still be corrected. The Division raises the limit on Party limits.
+     */
+    private function guardPartyLimit(array $data, array $items, \App\Models\User $user, ?Voucher $existing): void
+    {
+        $code = trim((string) ($data['party_code'] ?? ''));
+        $divisionId = \App\Support\PartyLimits::divisionId($user);
+        if ($code === '' || ! $divisionId) {
+            return;
+        }
+        $fy = CurrentFinancialYear::id();
+        $limit = \App\Support\PartyLimits::limitFor($divisionId, $fy, $code);
+        if ($limit === null) {
+            return;
+        }
+        $division = $user->isDivision() ? $user : $user->division;
+        $new = (float) ($this->totalsFor($data, $items)['payable_total_amount'] ?? 0);
+        $others = \App\Support\PartyLimits::used($division, $fy, $code, $existing?->id);
+        $old = $existing && ! $existing->rejected_reason && $existing->party_code === $code ? (float) $existing->payable_total_amount : 0.0;
+        if ($others + $new > $limit + 0.005 && $new > $old + 0.005) {
+            throw ValidationException::withMessages(['v.party_code' => sprintf(
+                'Yearly limit of this party reached: limit %s, already paid %s, this voucher %s (over by %s). Ask the Division to raise the limit under Party limits.',
+                number_format($limit, 2), number_format($others, 2), number_format($new, 2), number_format($others + $new - $limit, 2)
+            )]);
+        }
+    }
+
     /** @return array{0: array<string, mixed>, 1: array<int, array<string, mixed>>} */
     private function validated(Request $request): array
     {
         $kinds = collect(config('voucher_columns'))->mapWithKeys(fn ($d) => [$d[0] => $d[1]]);
         $rules = [
+            'v.vehicle_id' => ['nullable', Rule::exists('vehicles', 'id')->where('range_id', $request->user()->id)],
             'v.entry_month' => ['required', Rule::in(self::MONTHS)], 'v.budget_code' => ['required', Rule::exists('budget_codes', 'budget_code')->where('financial_year_id', CurrentFinancialYear::id())],
             'v.party_name' => ['required', 'string', 'max:255'], 'v.party_code' => ['required', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'], 'items.*.description' => ['required', 'string', 'max:5000'],
@@ -157,7 +228,30 @@ class VoucherEntryController extends Controller
                 'dec', 'int' => ['nullable', 'numeric'], 'date' => ['nullable', 'date'], 'datetime' => ['nullable', 'date'], default => ['nullable', 'string', 'max:5000'],
             };
         }
-        $valid = $request->validate($rules, ['items.required' => 'Add at least one line item.', 'items.*.description.required' => 'Every line item needs a description.']);
+        $validator = validator($request->all(), $rules, ['items.required' => 'Add at least one line item.', 'items.*.description.required' => 'Every line item needs a description.']);
+        $validator->after(function ($v) use ($request) {
+            $seen = [];
+            foreach ((array) $request->input('items', []) as $i => $it) {
+                $n = $i + 1;
+                $order = $it['work_order_date'] ?? null;
+                $start = $it['work_start_date'] ?? null;
+                $end = $it['work_end_date'] ?? null;
+                if ($order && $start && $start < $order) {
+                    $v->errors()->add("items.$i.work_start_date", "Item $n: work start date cannot be before the work order date.");
+                }
+                if ($start && $end && $end < $start) {
+                    $v->errors()->add("items.$i.work_end_date", "Item $n: work end date cannot be before the work start date.");
+                }
+                $code = trim((string) ($it['sor_code'] ?? ''));
+                if ($code !== '') {
+                    if (isset($seen[$code])) {
+                        $v->errors()->add("items.$i.sor_code", "Item $n: code $code is already used on item {$seen[$code]} of this voucher.");
+                    }
+                    $seen[$code] ??= $n;
+                }
+            }
+        });
+        $valid = $validator->validate();
 
         $data = [];
         foreach (self::INPUTS as $col) {
@@ -167,6 +261,7 @@ class VoucherEntryController extends Controller
             $value = $valid['v'][$col] ?? null;
             $data[$col] = $value === '' ? null : $value;
         }
+        $data['vehicle_id'] = ($valid['v']['vehicle_id'] ?? '') === '' ? null : (int) $valid['v']['vehicle_id'];
         $items = array_values(array_map(fn ($it) => [
             'sor_code' => $it['sor_code'] ?? null, 'description' => $it['description'], 'work_order_no' => $it['work_order_no'] ?? null,
             'work_order_date' => $it['work_order_date'] ?? null, 'work_start_date' => $it['work_start_date'] ?? null, 'work_end_date' => $it['work_end_date'] ?? null,
@@ -293,7 +388,7 @@ class VoucherEntryController extends Controller
         return [
             'type' => $type, 'label' => $label, 'voucher' => $voucher, 'source' => $source, 'isCopy' => $copy && $source !== null,
             'next' => $voucher ? $voucher->serial_number : ((int) Voucher::where('range_id', $user->id)->where('entry_type', $label)->max('serial_number')) + 1,
-            'months' => self::MONTHS, 'value' => $value,
+            'months' => self::MONTHS, 'value' => $value, 'vehicles' => \App\Models\Vehicle::where('range_id', $user->id)->orderBy('vehicle_no')->get(),
             'budgetCodes' => BudgetCode::orderBy('budget_code')->get(['budget_code', 'scheme', 'object_class', 'model', 'scheme_year', 'item'])->keyBy('budget_code'),
             'beatsByRound' => $locations->groupBy('round')->map(fn ($g) => $g->pluck('beat')->unique()->sort()->values()->all())->all(),
             'placesByBeat' => $locations->groupBy('beat')->map(fn ($g) => $g->pluck('place')->filter()->unique()->sort()->values()->all())->all(),

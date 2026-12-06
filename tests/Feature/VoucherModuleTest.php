@@ -28,6 +28,15 @@ class VoucherModuleTest extends TestCase
         $this->rangeA = User::factory()->create(['role' => 'range', 'name' => 'Idar', 'division_id' => $this->division->id]);
         $this->rangeB = User::factory()->create(['role' => 'range', 'name' => 'Modasa', 'division_id' => $this->division->id]);
         BudgetCode::create(['budget_code' => 'A3', 'scheme' => '02- Divisional', 'object_class' => 'Class-2', 'model' => '1300- OE', 'scheme_year' => '2026-27', 'payment_mode' => 'IFMS']);
+        $this->allot($this->rangeA);
+        $this->allot($this->rangeB);
+    }
+
+    /** Gives a range an allotment on a budget code (vouchers cannot exceed it). */
+    private function allot(User $range, string $code = 'A3', float $amount = 1000000): void
+    {
+        \DB::table('allotments_to_range')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $range->division_id, 'range_id' => $range->id,
+            'budget_code_id' => BudgetCode::where('budget_code', $code)->value('id'), 'amount' => $amount]);
     }
 
     private function voucher(User $range, array $over = []): Voucher
@@ -170,7 +179,8 @@ class VoucherModuleTest extends TestCase
 
     public function test_entry_is_restricted_by_role_ownership_and_advice(): void
     {
-        $mine = $this->voucher($this->rangeA);
+        $mine = $this->voucher($this->rangeA, ['received_at_division' => 'Not Received']);
+        $received = $this->voucher($this->rangeA);
         $theirs = $this->voucher($this->rangeB);
         $inAdvice = $this->voucher($this->rangeA, ['advice_no' => 5]);
 
@@ -179,6 +189,9 @@ class VoucherModuleTest extends TestCase
         $this->actingAs($this->rangeA)->get(route('finance.tender-entries.edit', $theirs))->assertForbidden();
         $this->actingAs($this->rangeA)->get(route('finance.tender-entries.edit', $inAdvice))->assertForbidden();
         $this->actingAs($this->rangeA)->delete(route('finance.tender-entries.destroy', $inAdvice))->assertForbidden();
+        // received by the Division (even without an advice) -> locked for edit and delete
+        $this->actingAs($this->rangeA)->get(route('finance.tender-entries.edit', $received))->assertForbidden();
+        $this->actingAs($this->rangeA)->delete(route('finance.tender-entries.destroy', $received))->assertForbidden();
     }
 
     public function test_a_voucher_needs_items_and_a_known_budget_code(): void
@@ -197,5 +210,47 @@ class VoucherModuleTest extends TestCase
         $this->assertSame(25.0, $t['total_deduction']);
         $this->assertSame(1330.0, $t['net_amount']);
         $this->assertSame(1500.0, VoucherCalculator::totals([], [['quantity' => 3, 'rate' => 500]])['sub_total'], 'blank approved % means 100');
+    }
+
+    // ---------------------------------------------------------------- guards: allotment, dates, duplicates
+    public function test_a_voucher_cannot_take_the_range_past_its_allotment(): void
+    {
+        \DB::table('allotments_to_range')->where('range_id', $this->rangeA->id)->update(['amount' => 900]);
+        $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload())->assertRedirect(); // 500 of 900
+        $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload())->assertSessionHasErrors('v.budget_code'); // 1000 > 900
+        $this->assertSame(1, Voucher::count());
+    }
+
+    public function test_a_voucher_cannot_take_a_party_past_its_yearly_limit_until_the_division_raises_it(): void
+    {
+        \DB::table('party_limit_settings')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'default_limit' => 800]);
+        $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload())->assertRedirect();   // 500 of 800
+        $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload())->assertSessionHasErrors('v.party_code');   // 1000 > 800
+        $this->assertSame(1, Voucher::count());
+        $this->actingAs($this->division)->post(route('party-limits.party'), ['party_code' => 'P1', 'limit_amount' => 2000])->assertRedirect();
+        $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload())->assertRedirect();
+        $this->assertSame(2, Voucher::count());
+    }
+
+    public function test_a_save_that_does_not_raise_the_total_is_allowed_even_if_the_range_is_already_over(): void
+    {
+        $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload())->assertRedirect();
+        $v = Voucher::firstOrFail();
+        \DB::table('allotments_to_range')->where('range_id', $this->rangeA->id)->update(['amount' => 100]); // now over
+        $this->actingAs($this->rangeA)->put(route('finance.tender-entries.update', $v), $this->payload(['party_name' => 'Renamed']))->assertRedirect();
+        $this->actingAs($this->rangeA)->put(route('finance.tender-entries.update', $v), $this->payload([], [['description' => 'Work', 'quantity' => 100, 'rate' => 50]]))->assertSessionHasErrors('v.budget_code');
+    }
+
+    public function test_work_dates_must_be_in_order_and_codes_not_repeated(): void
+    {
+        $line = fn (array $o) => array_merge(['description' => 'Work', 'quantity' => 1, 'rate' => 10, 'sor_code' => 'X/1'], $o);
+        $post = fn (array $items) => $this->actingAs($this->rangeA)->post(route('finance.tender-entries.store'), $this->payload([], $items));
+
+        $post([$line(['work_order_date' => '2026-06-10', 'work_start_date' => '2026-06-05'])])->assertSessionHasErrors('items.0.work_start_date');
+        $post([$line(['work_start_date' => '2026-06-10', 'work_end_date' => '2026-06-05'])])->assertSessionHasErrors('items.0.work_end_date');
+        $post([$line([]), $line(['description' => 'Second'])])->assertSessionHasErrors('items.1.sor_code');
+        $this->assertSame(0, Voucher::count());
+        $post([$line(['work_order_date' => '2026-06-01', 'work_start_date' => '2026-06-05', 'work_end_date' => '2026-06-09']), $line(['sor_code' => 'X/2'])])->assertRedirect();
+        $this->assertSame(1, Voucher::count());
     }
 }

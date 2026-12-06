@@ -46,7 +46,7 @@ class ExpenditureReport
         $pCond = self::approvedSql('v', $financialYearId, $month, 'before');
         $cCond = self::approvedSql('v', $financialYearId, $month, 'in');
         // expenditure: one grouped pass over the year's vouchers (was two correlated sub-queries per budget code)
-        $sql = "SELECT b.budget_code, b.wing, b.operating_head, b.scheme, b.item, b.object_class, b.object_code, b.description, b.model,
+        $sql = "SELECT b.budget_code, b.wing, b.payment_mode, b.operating_head, b.scheme, b.item, b.object_class, b.object_code, b.description, b.model,
                   COALESCE((SELECT f.amount FROM allotments_from_circle f WHERE f.budget_code_id = b.id AND (f.allotment_date IS NULL OR DATE(f.allotment_date) <= :end0)
                             ORDER BY f.source_time_stamp DESC, f.id DESC LIMIT 1), 0) AS allotment,
                   COALESCE(e.p_exp, 0) AS p_exp, COALESCE(e.c_exp, 0) AS c_exp

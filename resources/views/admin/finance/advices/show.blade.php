@@ -8,6 +8,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <a class="secondary-button" href="{{ route('division.advices.index') }}">&larr; Advices</a>
             <a class="primary-button" target="_blank" href="{{ route('division.advices.office-order', $adviceNo) }}">Office order (હુકમ)</a>
+            <a class="secondary-button" target="_blank" href="{{ route('division.advices.detail-posting', $adviceNo) }}">Detail posting</a>
             <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', $adviceNo) }}">Treasury payment report</a>
             <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', [$adviceNo, 'by' => 'range']) }}">Range-wise treasury payment</a>
             @if($vouchers->every(fn ($v) => $v->payment_mode === 'SNA'))<a class="secondary-button" href="{{ route('division.advices.bank-schedule', $adviceNo) }}">Bank schedules (cheque / NEFT)</a>@endif
@@ -60,7 +61,7 @@
                     <button class="primary-button" type="submit">Save</button>
                 </form>
                 <div class="flex flex-wrap gap-3 rounded-lg border border-emerald-100 bg-white p-5">
-                    <form method="POST" action="{{ route('division.advices.final', $adviceNo) }}">@csrf<button class="secondary-button" type="submit">Assign final voucher nos. ({{ $vouchers->whereNull('voucher_no_final')->count() }} missing)</button></form>
+                    <form method="POST" action="{{ route('division.advices.final', $adviceNo) }}">@csrf<button class="secondary-button" type="submit">Assign final voucher nos. for the month ({{ $vouchers->whereNull('voucher_no_final')->count() }} missing here)</button></form>
                     @unless($locked)
                         <form method="POST" action="{{ route('division.advices.destroy', $adviceNo) }}" onsubmit="return confirm('Delete advice {{ $adviceNo }}? Its vouchers become pending again.')">@csrf @method('DELETE')<button class="secondary-button border-red-200 bg-red-50 text-red-700" type="submit">Delete advice</button></form>
                     @else

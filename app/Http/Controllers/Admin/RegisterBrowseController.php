@@ -74,8 +74,12 @@ class RegisterBrowseController extends Controller
             ? User::whereIn('id', $this->scopedBase($request, $def, $hasRange)->distinct()->pluck('t.range_id'))->orderBy('name')->get(['id', 'name'])
             : collect();
 
+        $form = config("register_forms.$key");
+        $u = $request->user();
+        $canEdit = isset($form['fields']) && in_array($u->role, $form['roles'], true);
+
         return view('admin.registers.index', [
-            'key' => $key, 'def' => $def, 'rows' => $rows, 'totals' => $totals, 'filterOptions' => $filterOptions,
+            'canEdit' => $canEdit, 'officeRows' => $canEdit && ($form['office'] ?? false), 'manage' => $form['manage'] ?? null, 'key' => $key, 'def' => $def, 'rows' => $rows, 'totals' => $totals, 'filterOptions' => $filterOptions,
             'rangeOptions' => $rangeOptions, 'filters' => $request->query(), 'menu' => $this->menu($request),
         ]);
     }
@@ -119,7 +123,7 @@ class RegisterBrowseController extends Controller
     }
 
     // ------------------------------------------------------------------------------------------------ internals
-    private function definition(Request $request, string $key): array
+    protected function definition(Request $request, string $key): array
     {
         $def = config("registers.$key");
         abort_unless($def, 404);
@@ -136,7 +140,7 @@ class RegisterBrowseController extends Controller
         return DB::getDriverName() === 'mysql' || DB::getDriverName() === 'mariadb' ? '`'.$alias.'`' : '"'.$alias.'"';
     }
 
-    private function hasRange(array $def): bool
+    protected function hasRange(array $def): bool
     {
         return Schema::hasColumn($def['table'], 'range_id');
     }
@@ -146,7 +150,7 @@ class RegisterBrowseController extends Controller
         return isset($def['computed']) ? 'x.' : 't.';
     }
 
-    private function scopedBase(Request $request, array $def, bool $hasRange): Builder
+    protected function scopedBase(Request $request, array $def, bool $hasRange): Builder
     {
         $user = $request->user();
         $q = DB::table($def['table'].' as t')->where('t.financial_year_id', CurrentFinancialYear::id());

@@ -62,7 +62,7 @@ class RangeLocationController extends Controller
     public function update(Request $request, RangeLocation $location): RedirectResponse
     {
         $this->authorizeLocation($request, $location);
-        $location->update($this->validated($request));
+        $location->update($this->validated($request, $location));
 
         return back()->with('status', 'Range location updated successfully.');
     }
@@ -75,9 +75,10 @@ class RangeLocationController extends Controller
         return back()->with('status', 'Range location removed successfully.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?RangeLocation $current = null): array
     {
-        return $request->validate([
+        $place = trim((string) $request->input('place'));
+        $data = $request->validate([
             'range_id' => ['required', Rule::exists('users', 'id')->where(fn ($query) => $query->where('division_id', $request->user()->id)->where('role', 'range'))],
             'round' => ['required', 'string', 'max:255'],
             'beat' => ['required', 'string', 'max:255'],
@@ -85,6 +86,17 @@ class RangeLocationController extends Controller
             'hectares' => ['nullable', 'numeric', 'min:0'],
             'place_year' => ['nullable', Rule::in($this->placeYears())],
         ]);
+        // a place name is unique across the whole division, so plot-wise expenditure can never mix two plots ('-' = no place)
+        if ($place !== '-' && $place !== '') {
+            $rangeIds = $request->user()->ranges()->pluck('id');
+            $clash = RangeLocation::whereIn('range_id', $rangeIds)->whereRaw('LOWER(TRIM(place)) = ?', [mb_strtolower($place)])
+                ->when($current, fn ($q) => $q->whereKeyNot($current->id))->first();
+            if ($clash) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['place' => "The place \"$place\" already exists in this division (".($clash->range?->name ?? 'another range').", round {$clash->round}, beat {$clash->beat}). Place names must be unique."]);
+            }
+        }
+
+        return $data;
     }
 
     private function authorizeDivision(Request $request): void

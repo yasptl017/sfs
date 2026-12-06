@@ -32,6 +32,7 @@ class User extends Authenticatable
     public const ROLE_ADMIN = 'admin';
     public const ROLE_DIVISION = 'division';
     public const ROLE_RANGE = 'range';
+    public const ROLE_SCANNER = 'scanner';   // clerk who only scans vouchers received at the Division
 
     public function division(): BelongsTo
     {
@@ -41,6 +42,25 @@ class User extends Authenticatable
     public function ranges(): HasMany
     {
         return $this->hasMany(User::class, 'division_id')->where('role', self::ROLE_RANGE);
+    }
+
+    /**
+     * The units that hold allotments and enter vouchers: the Division office itself (shown as "Division", first) and its ranges.
+     * Division's own vouchers are stored under the division login, so every report that lists or scopes by range must use this.
+     *
+     * @return \Illuminate\Support\Collection<int, object{id: int, name: string}>
+     */
+    public function units(): \Illuminate\Support\Collection
+    {
+        $units = $this->ranges()->orderBy('name')->get(['id', 'name'])->map(fn ($r) => (object) ['id' => $r->id, 'name' => $r->name]);
+
+        return $this->isDivision() ? $units->prepend((object) ['id' => $this->id, 'name' => 'Division']) : $units;
+    }
+
+    /** @return \Illuminate\Support\Collection<int, int> */
+    public function unitIds(): \Illuminate\Support\Collection
+    {
+        return $this->units()->pluck('id');
     }
 
     public function officeProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
@@ -69,6 +89,11 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isScanner(): bool
+    {
+        return $this->role === self::ROLE_SCANNER;
     }
 
     public function isRange(): bool

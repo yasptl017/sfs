@@ -15,7 +15,7 @@ class XlsxWriter
      * @param  iterable<array<int, mixed>>  $rows
      * @param  array<int, string>  $titleLines  printed above the table (title, filters)
      */
-    public static function write(string $path, string $sheetName, array $headers, iterable $rows, array $titleLines = []): void
+    public static function write(string $path, string $sheetName, array $headers, iterable $rows, array $titleLines = [], ?\ArrayObject $classes = null): void
     {
         $sheet = tempnam(sys_get_temp_dir(), 'xl');
         $fh = fopen($sheet, 'w');
@@ -37,8 +37,11 @@ class XlsxWriter
         }
         $body .= '</row>';
         fwrite($fh, $body);
+        $i = -1;
         foreach ($rows as $row) {
             $r++;
+            $i++;
+            $bold = ! empty($classes[$i]) ? 3 : 0;   // subtotal / grand total rows: bold + shaded styles (6 text, 7 money, 8 number)
             $line = '<row r="'.$r.'">';
             foreach (array_values($row) as $c => $v) {
                 if ($c >= $cols) {
@@ -46,9 +49,9 @@ class XlsxWriter
                 }
                 $type = $headers[$c][1] ?? 'text';
                 if ($v !== null && $v !== '' && ($type === 'money' || $type === 'number') && is_numeric($v)) {
-                    $line .= '<c r="'.self::ref($c, $r).'" s="'.($type === 'money' ? 2 : 5).'"><v>'.(0 + $v).'</v></c>';
+                    $line .= '<c r="'.self::ref($c, $r).'" s="'.($type === 'money' ? 2 + 5 * ($bold ? 1 : 0) : 5 + 3 * ($bold ? 1 : 0)).'"><v>'.(0 + $v).'</v></c>';
                 } else {
-                    $line .= ($v === null || $v === '') ? '<c r="'.self::ref($c, $r).'" s="3"/>' : self::cell($c, $r, $v, 3);
+                    $line .= ($v === null || $v === '') ? '<c r="'.self::ref($c, $r).'" s="'.($bold ? 6 : 3).'"/>' : self::cell($c, $r, $v, $bold ? 6 : 3);
                     $widths[$c] = max($widths[$c], min(60, mb_strlen((string) $v) + 2));
                 }
             }
@@ -80,15 +83,18 @@ class XlsxWriter
         $zip->addFromString('xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             .'<numFmts count="1"><numFmt numFmtId="164" formatCode="[&gt;=10000000]##\,##\,##\,##0.00;[&gt;=100000]##\,##\,##0.00;##,##0.00"/></numFmts>'
             .'<fonts count="2"><font><sz val="10"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="10"/><name val="Calibri"/><family val="2"/></font></fonts>'
-            .'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill></fills>'
+            .'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills>'
             .'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF333333"/></left><right style="thin"><color rgb="FF333333"/></right><top style="thin"><color rgb="FF333333"/></top><bottom style="thin"><color rgb="FF333333"/></bottom><diagonal/></border></borders>'
             .'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            .'<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            .'<cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             .'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
             .'<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'
             .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
             .'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-            .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/></cellXfs>'
+            .'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
+            .'<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>'
+            .'<xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'
+            .'<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs>'
             .'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
         $zip->addFromString('xl/worksheets/sheet1.xml', $head.file_get_contents($sheet).$tail);
         $zip->close();

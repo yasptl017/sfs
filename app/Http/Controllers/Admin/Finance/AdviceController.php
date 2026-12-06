@@ -24,6 +24,8 @@ use Illuminate\View\View;
  */
 class AdviceController extends Controller
 {
+    private array $deductionNote = [];
+
     public const BILL_TYPES = ['Simple Receipt', 'Contingency', 'SNA'];
 
     public const TREASURY_STATUSES = ['Approved', 'Query', 'Pending'];
@@ -142,7 +144,8 @@ class AdviceController extends Controller
             $fy = CurrentFinancialYear::id();
             DB::table('financial_years')->where('id', $fy)->lockForUpdate()->first();   // one advice-number allocation at a time
             $vouchers = $this->pendingQuery($request)->whereIn('id', $d['voucher_ids'])->lockForUpdate()->get();
-            abort_if($vouchers->count() !== count(array_unique($d['voucher_ids'])), 422, 'Some selected vouchers are no longer pending.');
+            abort_if($vouchers->count() !== count(array_unique($d['voucher_ids'])), 422, 'Some selected vouchers are no longer pending.');
+            abort_if($vouchers->contains('needs_recalculation', true), 422, 'Some selected vouchers need recalculation because the party\'s percentages changed. The range must re-save them first.');
             $sna = $d['bill_type'] === 'SNA';
             abort_if($vouchers->contains(fn ($v) => ($v->payment_mode === 'SNA') !== $sna), 422, 'SNA vouchers must go in an SNA advice and IFMS vouchers in a Simple Receipt / Contingency advice.');
 
@@ -171,10 +174,18 @@ class AdviceController extends Controller
                 $made[] = $no;
             }
 
+            // which deduction reports will have something in them (the office downloads these right after making an advice)
+            $this->deductionNote = collect(['GST' => ['deduction_sgst', 'deduction_cgst', 'deduction_igst'], 'TDS' => ['tds'], 'Labour cess' => ['deduction_labour_cess'], 'P.Tax' => ['p_tax']])
+                ->filter(fn ($cols) => $vouchers->sum(fn ($v) => collect($cols)->sum(fn ($c) => (float) $v->{$c})) > 0)->keys()->all();
+
             return $made;
         });
 
         $msg = count($numbers) === 1 ? "Advice {$numbers[0]} created." : 'Advices '.implode(', ', $numbers).' created (one per scheme and object class).';
+
+        if ($this->deductionNote) {
+            $msg .= ' Deductions to report: '.implode(', ', $this->deductionNote).' - download them from Monthly reports.';
+        }
 
         return count($numbers) === 1 ? redirect()->route('division.advices.show', $numbers[0])->with('status', $msg) : redirect()->route('division.advices.index')->with('status', $msg);
     }
@@ -240,17 +251,30 @@ class AdviceController extends Controller
         return back()->with('status', 'Advice date / bill register no. / order no. updated.');
     }
 
-    /** Gives the vouchers of an advice their final voucher numbers (SR-/CONT-/SNA- series of the treasury-approval month), in range / type / serial order. */
+    /**
+     * Final voucher numbers (SR- / CONT- / SNA- series of the treasury-approval month) are given to ALL approved vouchers of the month and payment mode together,
+     * never to one advice or one bill type alone - so the series stays in order. The advice only decides which month and mode.
+     */
     public function finalNumbers(Request $request, int $adviceNo): RedirectResponse
     {
         $this->authorizeDivision($request);
-        DB::transaction(function () use ($request, $adviceNo) {
-            $vouchers = $this->base($request)->where('advice_no', $adviceNo)->whereNull('voucher_no_final')->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number')->lockForUpdate()->get();
-            abort_if($vouchers->isEmpty(), 422, 'All vouchers of this advice already have final numbers.');
-            FinalVoucherNumbering::assign($vouchers, CurrentFinancialYear::id());
-        });
+        $vouchers = $this->base($request)->where('advice_no', $adviceNo)->get();
+        abort_if($vouchers->isEmpty(), 404);
+        abort_if($vouchers->contains(fn ($v) => $v->treasury_status !== 'Approved'), 422, 'Final voucher numbers are given after the treasury has approved the advice.');
+        $first = $vouchers->first();
+        $month = $first->treasury_approval_month ?: Carbon::parse($first->treasury_approval_date)->format('M');
+        $mode = $first->payment_mode ?: ($first->ifms_bill_type === 'SNA' ? 'SNA' : 'IFMS');
 
-        return back()->with('status', 'Final voucher numbers assigned.');
+        $result = DB::transaction(function () use ($request, $month, $mode) {
+            DB::table('financial_years')->where('id', CurrentFinancialYear::id())->lockForUpdate()->first();   // one numbering run at a time
+
+            return FinalVoucherNumbering::assignMonth($request->user(), CurrentFinancialYear::id(), $month, $mode);
+        });
+        $msg = $result['assigned'] > 0
+            ? "Final voucher numbers given to {$result['assigned']} voucher(s) of $month ($mode) together - the whole month's batch, not only this advice."
+            : "Nothing to number: every approved $mode voucher of $month already has a final number.";
+
+        return back()->with('status', $msg);
     }
 
     /** Removes the advice from its vouchers (they become pending again). Not allowed once treasury has approved it. */

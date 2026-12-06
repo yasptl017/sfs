@@ -77,10 +77,7 @@ class FinalVoucherCashbookController extends Controller
         $mode = $validated['payment_mode'];
 
         $result = DB::transaction(function () use ($request, $month, $mode) {
-            $unnumbered = $this->approved($request, $month, $mode)->whereNull('voucher_no_final')
-                ->orderBy('advice_no')->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number')->lockForUpdate()->get();
-
-            return FinalVoucherNumbering::assign($unnumbered, CurrentFinancialYear::id());
+            return FinalVoucherNumbering::assignMonth($request->user(), CurrentFinancialYear::id(), $month, $mode);
         });
 
         $all = $this->approved($request, $month, $mode)->get(['id', 'payable_total_amount']);

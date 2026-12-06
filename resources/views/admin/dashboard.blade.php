@@ -1,5 +1,13 @@
-<x-layouts.admin title="Dashboard | Forest Inventory" heading="Forest Department Dashboard" subheading="Comprehensive Management &amp; Financial Reporting Control">
+<x-layouts.admin title="Dashboard | Forest Inventory" heading="Forest Department Dashboard" subheading="Management and financial reporting control">
     <div class="space-y-6">
+
+        @if($overLimit->isNotEmpty())
+            <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                <strong>{{ $overLimit->count() }} {{ $overLimit->count() === 1 ? 'party is' : 'parties are' }} over the yearly payment limit:</strong>
+                {{ $overLimit->take(3)->pluck('party_name')->implode(', ') }}{{ $overLimit->count() > 3 ? ' and more' : '' }}.
+                <a class="font-semibold underline" href="{{ route('party-limits.index', ['status' => 'Over limit']) }}">Review and update limits</a>
+            </div>
+        @endif
 
         <!-- 1. Global Omni-Search Component -->
         <x-dashboard-search :user="$user" />

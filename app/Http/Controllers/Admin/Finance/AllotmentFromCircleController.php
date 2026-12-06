@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Finance;
 use App\Http\Controllers\Controller;
 use App\Models\AllotmentFromCircle;
 use App\Models\BudgetCode;
+use App\Support\BudgetPosition;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -51,6 +52,8 @@ class AllotmentFromCircleController extends Controller
     {
         $this->authorizeDivision($request);
         $data = $this->validatedData($request);
+        $codeId = (int) BudgetCode::where('budget_code', $data['budget_code'])->value('id');
+        $this->guardReduction($request, $codeId, null, ['amount' => (float) $data['allotment'], 'ts' => now()->format('Y-m-d H:i:s'), 'id' => PHP_INT_MAX]);
 
         AllotmentFromCircle::create([
             'division_id' => $request->user()->id,
@@ -75,6 +78,11 @@ class AllotmentFromCircleController extends Controller
     {
         $this->authorizeOwner($request, $allotmentFromCircle);
         $data = $this->validatedData($request);
+        $newCode = (int) BudgetCode::where('budget_code', $data['budget_code'])->value('id');
+        $this->guardReduction($request, $newCode, $allotmentFromCircle->id, ['amount' => (float) $data['allotment'], 'ts' => (string) $allotmentFromCircle->source_time_stamp, 'id' => $allotmentFromCircle->id]);
+        if ($newCode !== (int) $allotmentFromCircle->budget_code_id) {
+            $this->guardReduction($request, (int) $allotmentFromCircle->budget_code_id, $allotmentFromCircle->id, null);   // the old code loses this entry
+        }
 
         $allotmentFromCircle->update([
             'budget_code_id' => BudgetCode::where('budget_code', $data['budget_code'])->value('id'),
@@ -88,9 +96,27 @@ class AllotmentFromCircleController extends Controller
     public function destroy(Request $request, AllotmentFromCircle $allotmentFromCircle): RedirectResponse
     {
         $this->authorizeOwner($request, $allotmentFromCircle);
+        $this->guardReduction($request, (int) $allotmentFromCircle->budget_code_id, $allotmentFromCircle->id, null);
         $allotmentFromCircle->delete();
 
         return back()->with('status', 'Allotment from Circle entry deleted successfully.');
+    }
+
+    /**
+     * A Circle reduction (a lower restatement, an edit or a delete) may never push the code's adjusted allotment below what the
+     * Division has already given to ranges: adjusted = new Circle figure + transfers in - transfers out, and it must stay >= distributed.
+     */
+    private function guardReduction(Request $request, int $codeId, ?int $excludeEntryId, ?array $adding): void
+    {
+        $div = $request->user()->id;
+        $circle = BudgetPosition::circleAfter($div, $codeId, $excludeEntryId, $adding);
+        $p = BudgetPosition::for($div, $codeId, null, $circle);
+        if ($p['pending'] < -0.005) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['allotment' => sprintf(
+                'Not allowed: the Circle allotment of %s would become %s, so the adjusted allotment (%s) would fall below the %s already given to ranges (short by %s). Take the allotment back from the ranges first.',
+                BudgetCode::whereKey($codeId)->value('budget_code'), number_format($circle, 2), number_format($p['adjusted'], 2), number_format($p['distributed'], 2), number_format(-$p['pending'], 2)
+            )]);
+        }
     }
 
     /** @return array<string, mixed> */

@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ asset('css/list-tools.css') }}?v={{ @filemtime(public_path('css/list-tools.css')) }}">
     <script src="{{ asset('js/list-tools.js') }}?v={{ @filemtime(public_path('js/list-tools.js')) }}" defer></script>
 </head>
-<body class="bg-stone-50 text-slate-900 antialiased">
+<body class="text-slate-900 antialiased">
     <div id="adminShell" class="admin-shell min-h-screen">
         <aside id="sidebar" class="sidebar border-r border-emerald-100 bg-white/95 shadow-sm">
             <div class="flex h-16 items-center gap-3 border-b border-emerald-100 px-4">
@@ -26,6 +26,12 @@
             </div>
 
             <nav class="sidebar-nav space-y-1 px-3 py-4">
+                @if(auth()->user()->isScanner())
+                    <a class="nav-link active" href="{{ route('scan.index') }}" title="Scan voucher">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+                        <span>Scan voucher</span>
+                    </a>
+                @else
                 <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}" title="Dashboard">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
                     <span>Dashboard</span>
@@ -75,10 +81,36 @@
                     </a>
                 @endif
 
+                @if(auth()->user()->isDivision() || auth()->user()->isRange())
+                    <a class="nav-link {{ request()->routeIs('reports.live.*') ? 'active' : '' }}" href="{{ route('reports.live.index') }}" title="Live reports">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                        <span>Live reports</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('vehicles.*') ? 'active' : '' }}" href="{{ route('vehicles.index') }}" title="Vehicles">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16V11l2-5h14l2 5v5"/><path d="M3 16h18M7 16v2M17 16v2"/><circle cx="7.5" cy="12.5" r=".5"/><circle cx="16.5" cy="12.5" r=".5"/></svg>
+                        <span>Vehicles</span>
+                    </a>
+                @endif
                 @if(auth()->user()->isDivision())
                     <a class="nav-link {{ request()->routeIs('ranges.*') ? 'active' : '' }}" href="{{ route('ranges.index') }}" title="Ranges">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg>
                         <span>Ranges</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('banks.*') ? 'active' : '' }}" href="{{ route('banks.index') }}" title="Banks">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>
+                        <span>Banks</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('scan.*') ? 'active' : '' }}" href="{{ route('scan.index') }}" title="Scan voucher">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+                        <span>Scan voucher</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('party-limits.*') ? 'active' : '' }}" href="{{ route('party-limits.index') }}" title="Party limits">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                        <span>Party limits</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('scanner-logins.*') ? 'active' : '' }}" href="{{ route('scanner-logins.index') }}" title="Scanner logins">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                        <span>Scanner logins</span>
                     </a>
                     <a class="nav-link {{ request()->routeIs('range-locations.*') ? 'active' : '' }}" href="{{ route('range-locations.index') }}" title="Range Locations">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-5.4 7-12a7 7 0 1 0-14 0c0 6.6 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
@@ -196,6 +228,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
                     <span>Password</span>
                 </a>
+                @endif
             </nav>
 
             <div class="mt-auto border-t border-emerald-100 p-3">
@@ -240,7 +273,7 @@
         <div id="mobileShade" class="mobile-shade"></div>
 
         <main class="min-w-0">
-            <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-emerald-100 bg-stone-50/90 px-4 backdrop-blur md:px-6">
+            <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/85 px-4 backdrop-blur md:px-6">
                 <div class="flex min-w-0 items-center gap-3">
                     <button id="sidebarToggle" class="icon-button" type="button" aria-label="Toggle navigation" title="Toggle navigation">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>

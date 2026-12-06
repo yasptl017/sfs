@@ -34,6 +34,8 @@ class RoleSwitchTest extends TestCase
         $otherDivision = User::factory()->create(['role' => 'division', 'name' => 'Other division']);
         $this->otherRange = User::factory()->create(['role' => 'range', 'name' => 'Elsewhere', 'division_id' => $otherDivision->id]);
         BudgetCode::create(['budget_code' => 'A3', 'scheme' => '02- Divisional', 'object_class' => 'Class-2', 'model' => '1300- OE', 'scheme_year' => '2026-27', 'payment_mode' => 'IFMS']);
+        DB::table('allotments_to_range')->insert(['financial_year_id' => \App\Support\CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'range_id' => $this->rangeA->id,
+            'budget_code_id' => BudgetCode::where('budget_code', 'A3')->value('id'), 'amount' => 1000000]);
     }
 
     protected function tearDown(): void

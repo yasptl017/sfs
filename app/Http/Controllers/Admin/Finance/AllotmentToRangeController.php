@@ -22,7 +22,7 @@ class AllotmentToRangeController extends Controller
 
         return view('admin.finance.allotments-to-range.form', [
             'budgetCodes' => BudgetCode::query()->orderBy('budget_code')->get(),
-            'ranges' => $request->user()->ranges()->orderBy('name')->get(['id', 'name']),
+            'ranges' => $request->user()->units(),
         ]);
     }
 
@@ -47,7 +47,7 @@ class AllotmentToRangeController extends Controller
             'allocations.*.allotment' => ['nullable', 'numeric'],
         ]);
 
-        $rangeIds = $request->user()->ranges()->pluck('id');
+        $rangeIds = $request->user()->unitIds();
         $budgetCode = BudgetCode::findOrFail($validated['budget_code_id']);
         $position = BudgetPosition::for($request->user()->id, $budgetCode->id);
         abort_unless($position['circle_entry'], 422, 'No allotment from Circle is available for this budget code.');
@@ -59,6 +59,24 @@ class AllotmentToRangeController extends Controller
 
         $newAllotment = $allocations->sum(fn (array $a) => (float) ($a['allotment'] ?? 0));
         abort_if($newAllotment > $position['pending'] + 0.005, 422, 'The distribution exceeds the pending allotment ('.number_format($position['pending'], 2).') of this budget code.');
+
+        // a reduction (negative figure) may not take the range below what it has already billed on this code, nor below zero
+        foreach ($allocations as $a) {
+            $dAmt = (float) ($a['allotment'] ?? 0);
+            $dTgt = (float) ($a['target'] ?? 0);
+            if ($dAmt >= 0 && $dTgt >= 0) {
+                continue;
+            }
+            $have = AllotmentToRange::where('division_id', $request->user()->id)->where('budget_code_id', $budgetCode->id)->where('range_id', $a['range_id']);
+            $billed = (float) \App\Models\Voucher::where('range_id', $a['range_id'])->where('budget_code', $budgetCode->budget_code)->whereNull('rejected_reason')->sum('payable_total_amount');
+            $name = $request->user()->units()->firstWhere('id', (int) $a['range_id'])?->name;
+            if ($dAmt < 0 && (float) (clone $have)->sum('amount') + $dAmt < $billed - 0.005) {
+                abort(422, sprintf('%s has already billed %s on %s: its allotment cannot be reduced below that (it would become %s).', $name, number_format($billed, 2), $budgetCode->budget_code, number_format((float) (clone $have)->sum('amount') + $dAmt, 2)));
+            }
+            if ($dTgt < 0 && (float) (clone $have)->sum('target') + $dTgt < -0.0005) {
+                abort(422, "$name: the target cannot be reduced below zero.");
+            }
+        }
 
         $next = (int) AllotmentToRange::where('division_id', $request->user()->id)->max('ledger_sr');
         DB::transaction(function () use ($allocations, $request, $budgetCode, $validated, $next): void {
@@ -79,7 +97,7 @@ class AllotmentToRangeController extends Controller
     {
         $existing = AllotmentToRange::query()->where('division_id', $request->user()->id)->where('budget_code_id', $budgetCode->id)->get()->groupBy('range_id');
 
-        $ranges = $request->user()->ranges()->orderBy('name')->get(['id', 'name'])->map(function ($range) use ($existing) {
+        $ranges = $request->user()->units()->map(function ($range) use ($existing) {
             $entries = $existing->get($range->id, collect());
             $allotment = (float) $entries->sum('amount');
 

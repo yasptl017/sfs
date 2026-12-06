@@ -22,7 +22,7 @@ class DashboardSearchTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('dashboard'));
         $response->assertStatus(200);
-        $response->assertSee('Quick Search');
+        $response->assertSee('Quick search');
         $response->assertSee('omniSearchInput');
         $response->assertSee('Monthly Reports');
         $response->assertSee('Final Voucher Nos');
@@ -35,7 +35,7 @@ class DashboardSearchTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('dashboard'));
         $response->assertStatus(200);
-        $response->assertSee('Quick Search');
+        $response->assertSee('Quick search');
         $response->assertSee('omniSearchInput');
         $response->assertSee('Voucher Print');
         $response->assertSee('Abstract Print');
@@ -49,7 +49,7 @@ class DashboardSearchTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('dashboard'));
         $response->assertStatus(200);
-        $response->assertSee('Quick Search');
+        $response->assertSee('Quick search');
         $response->assertSee('omniSearchInput');
         $response->assertSee('Division Accounts Administration');
         $response->assertSee('Budget Codes Master');

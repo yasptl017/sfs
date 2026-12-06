@@ -35,8 +35,8 @@
                     <thead><tr><th><input type="checkbox" id="all"></th><x-sort-th key="range" label="Range" /><x-sort-th key="type" label="Type" /><x-sort-th key="sr" label="Sr." /><x-sort-th key="month" label="Month" /><x-sort-th key="budget" label="Budget" /><x-sort-th key="party" label="Party" /><x-sort-th key="mode" label="Mode" /><x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><th></th></tr></thead>
                     <tbody>
                         @forelse($vouchers as $v)
-                            <tr><td><input type="checkbox" name="voucher_ids[]" value="{{ $v->id }}" data-pick data-amt="{{ $v->payable_total_amount }}" data-scheme="{{ $v->scheme }}" data-class="{{ $v->class }}" data-edp="{{ $v->edp_code }}"></td><td>{{ $v->range?->name }}</td><td>{{ $v->entry_type }}</td><td>{{ $v->serial_number }}</td><td>{{ $v->entry_month }}</td><td>{{ $v->budget_code }}</td>
-                                <td class="max-w-[16rem] truncate">{{ $v->party_name }}</td><td>{{ $v->payment_mode }}</td><td class="text-right">{{ Format::inr($v->payable_total_amount) }}</td><td class="text-right">{{ Format::inr($v->net_amount) }}</td>
+                            <tr><td><input type="checkbox" name="voucher_ids[]" value="{{ $v->id }}" data-pick @disabled($v->needs_recalculation) data-amt="{{ $v->payable_total_amount }}" data-scheme="{{ $v->scheme }}" data-class="{{ $v->class }}" data-edp="{{ $v->edp_code }}"></td><td>{{ $v->range?->name }}</td><td>{{ $v->entry_type }}</td><td>{{ $v->serial_number }}</td><td>{{ $v->entry_month }}</td><td>{{ $v->budget_code }}</td>
+                                <td class="max-w-[16rem] truncate">{{ $v->party_name }}@if($v->needs_recalculation) <span class="rounded bg-amber-100 px-1 text-xs font-semibold text-amber-800" title="The party's percentages changed - the range must re-save this voucher">needs recalculation</span>@endif</td><td>{{ $v->payment_mode }}</td><td class="text-right">{{ Format::inr($v->payable_total_amount) }}</td><td class="text-right">{{ Format::inr($v->net_amount) }}</td>
                                 <td><a class="secondary-button min-h-7 px-2 py-0.5 text-[11px]" href="{{ route('vouchers.show', $v) }}" target="_blank">View</a></td></tr>
                         @empty
                             <tr><td colspan="11" class="text-center">{{ $receiveMode ? 'No vouchers are waiting to be received.' : 'Nothing is ready to be processed.' }}</td></tr>
@@ -50,7 +50,7 @@
     <script>
         const LC = @json($lcInHand);
         const money = (n) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const picks = () => [...document.querySelectorAll('[data-pick]')];
+        const picks = () => [...document.querySelectorAll('[data-pick]:not(:disabled)')];
         const info = () => {
             const c = picks().filter((x) => x.checked);
             const el = document.getElementById('selInfo');
