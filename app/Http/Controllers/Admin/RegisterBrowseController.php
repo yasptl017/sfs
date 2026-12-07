@@ -16,6 +16,25 @@ class RegisterBrowseController extends Controller
 {
     private const HIDDEN = ['id', 'created_at', 'updated_at', 'financial_year_id', 'staging_sheet_id', 'source_row', 'attachments'];
 
+    /** Overview of every register the user may open, grouped, with the number of records and whether they can add to it. */
+    public function home(Request $request): View
+    {
+        $groups = [];
+        foreach (config('registers') as $k => $def) {
+            if (! in_array($request->user()->role, $def['roles'], true)) {
+                continue;
+            }
+            $def['filters'] ??= [];
+            $form = config("register_forms.$k");
+            $groups[$def['group']][$k] = [
+                'title' => $def['title'], 'count' => $this->scopedBase($request, $def, $this->hasRange($def))->count(),
+                'canEdit' => isset($form['fields']) && in_array($request->user()->role, $form['roles'], true), 'manage' => $this->manage($request, $form),
+            ];
+        }
+
+        return view('admin.registers.home', ['groups' => $groups]);
+    }
+
     public function index(Request $request, string $key): View|\Symfony\Component\HttpFoundation\Response
     {
         $def = $this->definition($request, $key);
@@ -79,7 +98,7 @@ class RegisterBrowseController extends Controller
         $canEdit = isset($form['fields']) && in_array($u->role, $form['roles'], true);
 
         return view('admin.registers.index', [
-            'canEdit' => $canEdit, 'officeRows' => $canEdit && ($form['office'] ?? false), 'manage' => $form['manage'] ?? null, 'key' => $key, 'def' => $def, 'rows' => $rows, 'totals' => $totals, 'filterOptions' => $filterOptions,
+            'canEdit' => $canEdit, 'officeRows' => $canEdit && ($form['office'] ?? false), 'manage' => $this->manage($request, $form), 'key' => $key, 'def' => $def, 'rows' => $rows, 'totals' => $totals, 'filterOptions' => $filterOptions,
             'rangeOptions' => $rangeOptions, 'filters' => $request->query(), 'menu' => $this->menu($request),
         ]);
     }
@@ -107,6 +126,14 @@ class RegisterBrowseController extends Controller
         }
 
         return view('admin.registers.show', ['key' => $key, 'def' => $def, 'fields' => $fields, 'children' => $children, 'menu' => $this->menu($request)]);
+    }
+
+    /** The "manage" screen link of a register, only for the roles that screen lets in (the others would get a 403). */
+    private function manage(Request $request, ?array $form): ?array
+    {
+        $m = $form['manage'] ?? null;
+
+        return $m && in_array($request->user()->role, $m['roles'] ?? [], true) ? $m : null;
     }
 
     /** Register menu for the sidebar / page tabs, filtered by role. */

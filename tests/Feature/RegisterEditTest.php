@@ -83,7 +83,8 @@ class RegisterEditTest extends TestCase
         $this->actingAs($this->r1)->post(route('registers.store', 'deduction-cheques'), ['advice_month' => 'Nov', 'advice_no' => 1, 'amount' => 1])->assertForbidden();
         $this->actingAs($this->division)->get(route('registers.create', 'budget-position'))->assertNotFound();   // calculated register: no direct editing
         $this->actingAs($this->division)->get(route('registers.create', 'parties'))->assertNotFound();           // has its own screen
-        $this->actingAs($this->division)->get(route('registers.index', 'parties'))->assertOk()->assertSee('Manage parties');
+        $this->actingAs($this->division)->get(route('registers.index', 'parties'))->assertOk()->assertDontSee('Manage parties');   // that screen is for range logins only
+        $this->actingAs($this->r1)->get(route('registers.index', 'parties'))->assertOk()->assertSee('Manage parties');
     }
 
     public function test_sor_item_rates_and_code_lock(): void
@@ -127,5 +128,54 @@ class RegisterEditTest extends TestCase
     public function test_empty_register_says_so_and_offers_add(): void
     {
         $this->actingAs($this->division)->get(route('registers.index', 'cancelled-cheques'))->assertOk()->assertSee('No records yet for')->assertSee('Add one');
+    }
+
+    public function test_overview_page_lists_the_registers_by_group_with_counts_and_add_links(): void
+    {
+        DB::table('deduction_cheques')->insert(['financial_year_id' => $this->fy(), 'advice_month' => 'Nov', 'advice_no' => 1, 'amount' => 10]);
+        $this->actingAs($this->division)->get(route('registers.home'))->assertOk()->assertSee('Other registers')->assertSee('Deduction cheques (per advice)')->assertSee('1 record')
+            ->assertSee(route('registers.create', 'deduction-cheques'), false)->assertSee(route('registers.index', 'sor'), false);
+        // a range login sees only what its role may open
+        $this->actingAs($this->r1)->get(route('registers.home'))->assertOk()->assertDontSee('Deduction cheques (per advice)')->assertSee('D.Wager register');
+        // the sidebar groups the registers
+        $this->actingAs($this->division)->get(route('registers.index', 'sor'))->assertOk()->assertSee('All registers (overview)');
+    }
+
+    public function test_d_wager_salary_rows_can_be_added_edited_and_the_totals_are_recalculated(): void
+    {
+        $this->actingAs($this->r1)->post(route('registers.store', 'd-wager-salaries'), ['d_wager_code' => 'DW1', 'd_wager_name' => 'Ramesh', 'salary_year' => 2026, 'salary_month' => 'Nov',
+            'basic_pay' => 10000, 'd_a' => 500, 'hra' => 1000, 'gpf' => 200, 'p_tax' => 100, 'total' => 1, 'net_amount' => 1])->assertRedirect(route('registers.index', 'd-wager-salaries'));
+        $row = DB::table('d_wager_salaries')->first();
+        $this->assertEquals([$this->r1->id, 11500, 300, 11200], [$row->range_id, $row->total, $row->total_deduction, $row->net_amount]);   // typed totals are ignored
+
+        $this->actingAs($this->r1)->put(route('registers.update', ['d-wager-salaries', $row->id]), ['d_wager_code' => 'DW1', 'd_wager_name' => 'Ramesh', 'salary_year' => 2026, 'salary_month' => 'Nov', 'basic_pay' => 12000, 'tds' => 50])->assertRedirect();
+        $row = DB::table('d_wager_salaries')->first();
+        $this->assertEquals([12000, 50, 11950], [$row->total, $row->total_deduction, $row->net_amount]);
+
+        $this->actingAs($this->r1)->get(route('registers.index', 'd-wager-salaries'))->assertOk()->assertSee(route('registers.edit', ['d-wager-salaries', $row->id]), false);
+        $this->actingAs($this->r2)->get(route('registers.edit', ['d-wager-salaries', $row->id]))->assertNotFound();   // another range cannot reach it
+    }
+
+    public function test_d_wager_arrears_accept_negative_differences_and_are_not_recalculated(): void
+    {
+        $this->actingAs($this->r1)->post(route('registers.store', 'd-wager-arrears'), ['d_wager_code' => 'DW1', 'd_wager_name' => 'Ramesh', 'total' => '-8000', 'total_deduction' => '200', 'net_amount' => '-8200'])->assertRedirect();
+        $row = DB::table('d_wager_arrears')->first();
+        $this->assertEquals([-8000, 200, -8200], [$row->total, $row->total_deduction, $row->net_amount]);
+    }
+
+    public function test_registers_that_had_no_filter_now_offer_one(): void
+    {
+        DB::table('cancelled_cheques')->insert([['financial_year_id' => $this->fy(), 'cheque_no' => '1', 'month' => 'Oct', 'party_name' => 'A'], ['financial_year_id' => $this->fy(), 'cheque_no' => '2', 'month' => 'Nov', 'party_name' => 'B']]);
+        $this->actingAs($this->division)->get(route('registers.index', ['cancelled-cheques', 'f_month' => 'Nov']))->assertOk()->assertSee('>B<', false)->assertDontSee('>A<', false)->assertSee('name="f_month"', false);
+    }
+
+    public function test_manage_links_are_shown_only_to_the_roles_that_can_open_them(): void
+    {
+        $parties = route('finance.registration.parties.index');
+        $this->actingAs($this->division)->get(route('registers.index', 'parties'))->assertOk()->assertDontSee($parties, false);   // range-only screen: a division login would get a 403
+        $this->actingAs($this->division)->get(route('registers.home'))->assertOk()->assertDontSee($parties, false)->assertSee(route('division.cash-accounts.index'), false);
+        $this->actingAs($this->r1)->get(route('registers.index', 'parties'))->assertOk()->assertSee($parties, false);
+        $this->actingAs($this->r1)->get($parties)->assertOk();
+        $this->actingAs($this->division)->get($parties)->assertForbidden();
     }
 }

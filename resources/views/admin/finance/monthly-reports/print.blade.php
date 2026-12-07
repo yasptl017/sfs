@@ -56,8 +56,16 @@
             }
             @page {
                 size: A4 landscape;
-                margin: 8mm 8mm 10mm 8mm;
+                margin: 8mm 8mm 12mm 8mm;
+                @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #334155; }
             }
+            /* D-36 abstract: readable rows (the page default is 8pt), plain tabular numerals instead of a monospace face */
+            .d36-section table th, .d36-section table td { font-size: 9.5pt !important; }
+            .d36-section .d36-class, .d36-section .d36-class * { font-size: 9.5pt !important; }
+            .d36-section .font-mono { font-family: inherit !important; font-variant-numeric: tabular-nums; }
+            .d36-section .d36-code { font-size: 8.5pt !important; }
+            .d36-grand td { break-inside: avoid !important; }
+            .d36-section .signatures-block, .d36-section .signatures-block * { font-size: 10pt !important; }
         }
     </style>
 </head>
@@ -98,6 +106,16 @@
             <!-- ========================================== -->
             <!-- FORMAT 1: OFFICIAL D-36 FORM-53 ABSTRACT   -->
             <!-- ========================================== -->
+            @php
+                // whole rupees in Indian grouping (1,43,06,198) like the sheet's own abstract; two decimals only if some amount really has paise
+                $d36Dec = 0;
+                array_walk_recursive($data['d36_sections']['demands'], function ($v, $k) use (&$d36Dec) {
+                    if (in_array($k, ['last_month', 'during_month', 'progressive', 'total_last_month', 'total_during_month', 'total_progressive'], true) && is_numeric($v) && abs($v - round($v)) > 0.0049) {
+                        $d36Dec = 2;
+                    }
+                });
+                $amt = fn ($v) => \App\Support\Format::inr($v, $d36Dec);
+            @endphp
             @foreach($data['d36_sections']['demands'] as $dIndex => $demand)
                 <div class="d36-section bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none mb-6 {{ !$loop->last ? 'd36-page-break' : '' }}">
                     
@@ -125,13 +143,14 @@
                         </div>
 
                         <!-- D-36 Classification Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-left text-[11px] text-slate-800 pt-2 border-t border-slate-300 mt-2 font-medium">
+                        <div class="d36-class grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-left text-[11px] text-slate-800 pt-2 border-t border-slate-300 mt-2 font-medium">
                             <div><strong>Demand No.:</strong> {{ $demand['demand_no'] }}</div>
                             <div><strong>Major Head:</strong> {{ $demand['major_head'] }}</div>
                             <div><strong>Sector:</strong> {{ $demand['sector'] }}</div>
                             <div><strong>Sub Major Head:</strong> {{ $demand['sub_major_head'] }}</div>
                             <div><strong>Sub Sector:</strong> {{ $demand['sub_sector'] }}</div>
-                            <div><strong>Payment Mode:</strong> {{ $paymentMode }}@if($paymentMode === 'IFMS' && !empty($selectedItems)) [{{ implode(', ', $selectedItems) }}]@endif</div>
+                            <div><strong>Payment Mode:</strong> {{ $paymentMode }}</div>
+                            @if($paymentMode === 'IFMS')<div class="sm:col-span-2"><strong>Bill types:</strong> {{ !empty($selectedItems) ? implode(' + ', $selectedItems) : 'All (Simple Receipt + Contingency)' }}</div>@endif
                         </div>
                     </div>
 
@@ -172,13 +191,13 @@
                                                 {{ $obj['name'] }}
                                             </td>
                                             <td class="p-1 border border-slate-300 text-right font-mono font-medium whitespace-nowrap">
-                                                {{ number_format($obj['last_month'], 2) }}
+                                                {{ $amt($obj['last_month']) }}
                                             </td>
                                             <td class="p-1 border border-slate-300 text-right font-mono font-medium whitespace-nowrap">
-                                                {{ number_format($obj['during_month'], 2) }}
+                                                {{ $amt($obj['during_month']) }}
                                             </td>
                                             <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/30 whitespace-nowrap">
-                                                {{ number_format($obj['progressive'], 2) }}
+                                                {{ $amt($obj['progressive']) }}
                                             </td>
                                         </tr>
                                     @endforeach
@@ -187,16 +206,16 @@
                                     <tr class="bg-slate-50/60 font-semibold text-slate-900 border-b border-slate-300 text-[11px]">
                                         <td colspan="3" class="p-1 border border-slate-300 text-right pr-2">
                                             <span class="font-bold">Total of Sub-Head: {{ $sub['name'] }}</span>
-                                            <span class="block text-[10px] font-mono text-slate-600">{{ $sub['code'] }}</span>
+                                            <span class="d36-code block text-[10px] font-mono text-slate-600">{{ $sub['code'] }}</span>
                                         </td>
                                         <td class="p-1 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                            {{ number_format($sub['total_last_month'], 2) }}
+                                            {{ $amt($sub['total_last_month']) }}
                                         </td>
                                         <td class="p-1 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                            {{ number_format($sub['total_during_month'], 2) }}
+                                            {{ $amt($sub['total_during_month']) }}
                                         </td>
                                         <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">
-                                            {{ number_format($sub['total_progressive'], 2) }}
+                                            {{ $amt($sub['total_progressive']) }}
                                         </td>
                                     </tr>
                                 @endforeach
@@ -205,42 +224,41 @@
                                 <tr class="bg-slate-100 font-bold text-slate-950 border-b-2 border-slate-400 text-[11px]">
                                     <td colspan="3" class="p-1.5 border border-slate-300 text-right pr-2">
                                         <span>Total of {{ $minor['name'] }}</span>
-                                        <span class="block text-[10px] font-mono text-slate-600">{{ $minor['code'] }}</span>
+                                        <span class="d36-code block text-[10px] font-mono text-slate-600">{{ $minor['code'] }}</span>
                                     </td>
                                     <td class="p-1.5 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                        {{ number_format($minor['total_last_month'], 2) }}
+                                        {{ $amt($minor['total_last_month']) }}
                                     </td>
                                     <td class="p-1.5 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                        {{ number_format($minor['total_during_month'], 2) }}
+                                        {{ $amt($minor['total_during_month']) }}
                                     </td>
                                     <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 bg-emerald-50/60 whitespace-nowrap">
-                                        {{ number_format($minor['total_progressive'], 2) }}
+                                        {{ $amt($minor['total_progressive']) }}
                                     </td>
                                 </tr>
                             @endforeach
-                        </tbody>
-                        <tfoot>
-                            <tr class="bg-slate-200 font-bold text-slate-950 border-t-2 border-slate-900 text-xs">
+                            {{-- the demand total closes the table once (it was a repeating footer, which printed the full total at the bottom of every page) --}}
+                            <tr class="d36-grand bg-slate-200 font-bold text-slate-950 border-t-2 border-slate-900 text-xs">
                                 <td colspan="3" class="p-1.5 border border-slate-300 text-right uppercase">
                                     Total of {{ $demand['demand_title'] }}:
                                 </td>
                                 <td class="p-1.5 border border-slate-300 text-right font-mono font-black whitespace-nowrap">
-                                    {{ number_format($demand['total_last_month'], 2) }}
+                                    {{ $amt($demand['total_last_month']) }}
                                 </td>
                                 <td class="p-1.5 border border-slate-300 text-right font-mono font-black whitespace-nowrap">
-                                    {{ number_format($demand['total_during_month'], 2) }}
+                                    {{ $amt($demand['total_during_month']) }}
                                 </td>
                                 <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 bg-emerald-100/60 whitespace-nowrap">
-                                    {{ number_format($demand['total_progressive'], 2) }}
+                                    {{ $amt($demand['total_progressive']) }}
                                 </td>
                             </tr>
-                        </tfoot>
+                        </tbody>
                     </table>
 
                     <!-- D-36 Footer & Official Signature -->
                     <div class="signatures-block flex justify-between items-end pt-4 text-xs font-bold text-slate-900">
                         <div class="text-[11px] text-slate-700">
-                            <strong>Date:</strong> {{ date('d/m/Y') }}
+                            <strong>Date:</strong> <span class="inline-block w-32 border-b border-slate-700">&nbsp;</span>   {{-- left blank: it is the signing date, not the day the page was printed --}}
                         </div>
                         <div class="text-center px-4">
                             <div class="border-t-2 border-slate-800 pt-1 w-64">
@@ -279,6 +297,7 @@
                             <th class="p-1 border border-slate-300 text-left w-28">ePayment Code</th>
                             <th class="p-1 border border-slate-300 text-right w-24">Payable Total</th>
                             <th class="p-1 border border-slate-300 text-right w-24 font-bold text-emerald-950 bg-emerald-50">Net Amount</th>
+                            <th class="p-1 border border-slate-300 text-right w-24 font-bold text-emerald-950 bg-emerald-50">Bill ePayment Amount (Net + GST)</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -292,6 +311,7 @@
                                 <td class="p-1 border border-slate-300 font-mono font-bold text-slate-800">{{ $ep['epayment_code'] }}</td>
                                 <td class="p-1 border border-slate-300 text-right font-mono whitespace-nowrap">₹ {{ number_format($ep['payable_total'], 2) }}</td>
                                 <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">₹ {{ number_format($ep['net_amount'], 2) }}</td>
+                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">₹ {{ number_format($ep['bill_epayment'] ?? $ep['net_amount'], 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -300,6 +320,7 @@
                             <td colspan="6" class="p-1.5 border border-slate-300 text-right uppercase">Total E-Payment Amount:</td>
                             <td class="p-1.5 border border-slate-300 text-right font-mono whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['epayment_items'], 'payable_total')), 2) }}</td>
                             <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['epayment_items'], 'net_amount')), 2) }}</td>
+                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['epayment_items'], 'bill_epayment')), 2) }}</td>
                         </tr>
                     </tfoot>
                 </table>

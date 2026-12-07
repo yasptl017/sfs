@@ -20,6 +20,25 @@ return [
             ['pan_card_no', 'PAN', 'pan'], ['account_no', 'Bank account no.', 'text'], ['bank_name', 'Bank', 'text'], ['ifsc', 'IFSC', 'ifsc'], ['branch', 'Branch', 'text'],
             ['cpf_no', 'CPF no.', 'text'], ['gpf_no', 'GPF no.', 'text'], ['gpf_percent', 'GPF %', 'text'], ['cpf_percent', 'CPF %', 'decimal'], ['is_active', 'Active', 'bool']],
     ],
+    // monthly pay: the totals follow the sheet's own arithmetic (checked on every saved row): total = pay + allowances, deduction = GPF + CPF + P.Tax + insurance + TDS, net = total - deduction
+    'd-wager-salaries' => [
+        'roles' => ['range', 'division', 'admin'], 'office' => true,
+        'formula' => ['total' => ['+', 'basic_pay', 'grade_pay', 'd_a', 'medical_allowance', 'cla', 'hra'], 'total_deduction' => ['+', 'gpf', 'cpf', 'p_tax', 'group_insurance', 'tds'], 'net_amount' => ['-', 'total', 'total_deduction']],
+        'fields' => [['serial_number', 'Sr. no.', 'int'], ['d_wager_code', 'D.Wager code', 'text', true], ['d_wager_name', 'Name', 'text', true], ['pay_scale', 'Pay scale', 'text'],
+            ['salary_year', 'Year', 'int', true], ['salary_month', 'Month', 'text', true], ['working_days', 'Working days', 'decimal'], ['no_of_leaves', 'Leaves', 'decimal'],
+            ['basic_pay', 'Basic pay', 'decimal'], ['grade_pay', 'Grade pay', 'decimal'], ['d_a_percent', 'D.A. %', 'decimal'], ['d_a', 'D.A.', 'decimal'], ['medical_allowance', 'Medical allowance', 'decimal'],
+            ['cla', 'C.L.A.', 'decimal'], ['h_r_a_percent', 'H.R.A. %', 'decimal'], ['hra', 'H.R.A.', 'decimal'],
+            ['gpf', 'GPF', 'decimal'], ['cpf', 'CPF', 'decimal'], ['manual_cpf', 'Manual CPF', 'decimal'], ['p_tax', 'P.Tax', 'decimal'], ['group_insurance', 'Group insurance', 'decimal'], ['tds', 'TDS', 'decimal']],
+    ],
+    // arrears: the sheet rows are only partly filled and their totals do not follow one rule, so nothing is recalculated here - the amounts are entered as they are worked out
+    'd-wager-arrears' => [
+        'roles' => ['range', 'division', 'admin'], 'office' => true,
+        'fields' => [['serial_number', 'Sr. no.', 'int'], ['d_wager_code', 'D.Wager code', 'text', true], ['d_wager_name', 'Name', 'text', true], ['pay_scale', 'Pay scale', 'text'],
+            ['pay_year', 'Pay year', 'int'], ['pay_month', 'Pay month', 'text'], ['from_date', 'From', 'date'], ['to_date', 'To', 'text'], ['arrears_description', 'Description', 'textarea'],
+            ['total_1', 'Payable (revised)', 'sdecimal'], ['total_2', 'Paid earlier', 'sdecimal'], ['total', 'Difference', 'sdecimal'],
+            ['gpf', 'GPF', 'sdecimal'], ['cpf', 'CPF', 'sdecimal'], ['p_tax', 'P.Tax', 'sdecimal'], ['group_insurance', 'Group insurance', 'sdecimal'], ['tds', 'TDS', 'sdecimal'],
+            ['total_deduction', 'Total deduction', 'sdecimal'], ['net_amount', 'Net amount', 'sdecimal']],
+    ],
     'sor' => [
         'roles' => ['division', 'admin'], 'office' => 'optional', 'unique' => ['divi_code'], 'code' => 'divi_code', 'used_by' => [['voucher_items', 'sor_code', 'vouchers']], 'frozen' => ['particular', 'unit'],   // once used: description and unit are frozen too, past rates cannot be deleted
         'fields' => [['tender_code', 'Tender code', 'text'], ['divi_code', 'SOR code', 'text', true], ['serial_number', 'Sr. no.', 'int'], ['particular', 'Particular', 'textarea', true], ['unit', 'Unit', 'text']],
@@ -70,10 +89,10 @@ return [
     ],
 
     // registers that already have their own full add / edit screen
-    'parties' => ['manage' => ['route' => 'finance.registration.parties.index', 'label' => 'Manage parties (add / edit / status)']],
-    'tender-parties' => ['manage' => ['route' => 'division.parties.index', 'label' => 'Manage tender parties (add / edit / status)']],
-    'sf-beneficiaries' => ['manage' => ['route' => 'finance.registration.sf-beneficiaries.index', 'label' => 'Manage SF beneficiaries (add / edit / status)']],
-    'wl-beneficiaries' => ['manage' => ['route' => 'finance.registration.wl-beneficiaries.index', 'label' => 'Manage WL beneficiaries (add / edit / status)']],
-    'cash-accounts' => ['manage' => ['route' => 'division.cash-accounts.index', 'label' => 'Manage the cash account']],
-    'allotments-to-range' => ['manage' => ['route' => 'division.allotments-to-range.create', 'label' => 'Allot to ranges']],
+    'parties' => ['manage' => ['roles' => ['range'], 'route' => 'finance.registration.parties.index', 'label' => 'Manage parties (add / edit / status)']],
+    'tender-parties' => ['manage' => ['roles' => ['division'], 'route' => 'division.parties.index', 'label' => 'Manage tender parties (add / edit / status)']],
+    'sf-beneficiaries' => ['manage' => ['roles' => ['range'], 'route' => 'finance.registration.sf-beneficiaries.index', 'label' => 'Manage SF beneficiaries (add / edit / status)']],
+    'wl-beneficiaries' => ['manage' => ['roles' => ['range'], 'route' => 'finance.registration.wl-beneficiaries.index', 'label' => 'Manage WL beneficiaries (add / edit / status)']],
+    'cash-accounts' => ['manage' => ['roles' => ['division'], 'route' => 'division.cash-accounts.index', 'label' => 'Manage the cash account']],
+    'allotments-to-range' => ['manage' => ['roles' => ['division'], 'route' => 'division.allotments-to-range.create', 'label' => 'Allot to ranges']],
 ];

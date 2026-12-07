@@ -185,7 +185,7 @@
                                     <label id="dynamicFieldLabel" for="dynamic_select" class="monthly-label-blue">
                                         Bill Type:
                                     </label>
-                                    <select multiple id="dynamic_select" name="items[]" class="monthly-multiselect">
+                                    <select multiple id="dynamic_select" name="bill_types[]" class="monthly-multiselect">
                                         <!-- Populated dynamically based on Payment Mode -->
                                     </select>
                                 </div>
@@ -367,6 +367,8 @@
             function updateDynamicOptions() {
                 const mode = paymentModeSelect.value;
                 dynamicSelect.innerHTML = '';
+                // the server reads bill_types[] (IFMS) or schemes[] (SNA); a box named items[] was never read, so Print / PDF / Excel always covered every bill type
+                dynamicSelect.name = mode === 'SNA' ? 'schemes[]' : 'bill_types[]';
 
                 if (mode === 'IFMS') {
                     dynamicFieldLabel.textContent = 'Bill Type:';

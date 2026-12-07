@@ -43,8 +43,8 @@ class AdviceDocumentsTest extends TestCase
     public function test_the_office_order_lists_each_statutory_line_and_ties_to_the_payable_total(): void
     {
         $r = $this->actingAs($this->division)->get(route('division.advices.office-order', 5))->assertOk();
-        $r->assertSee('Party Name - As Per Attach list')->assertSee('Reserve Bank of India - GST')->assertSee('9528')->assertSee('9510')->assertSee('9531')->assertSee('9534')
-            ->assertSee('16,800.00')->assertSee('Sixteen Thousand Eight Hundred Rupees Only')->assertSee('OW/55')->assertSee('Other deductions')->assertSee('5301')->assertSee('0201');
+        $r->assertSee('Party Name - As Per Attach list')->assertSee('Reserve Bank of India (GST)')->assertSee('9528')->assertSee('9510')->assertSee('9533')->assertSee('9534')
+            ->assertSee('16,800.00')->assertSee('Sixteen Thousand Eight Hundred Rupees Only')->assertSee('OW/55')->assertSee('5301')->assertSee('0201')->assertSee('Passed for Payment');
         $this->assertTrue($r->viewData('tied'));
         $this->assertSame(16800.0, $r->viewData('grand'));
         $this->assertSame(16440.0, $r->viewData('lines')[0]['amount'], 'party line = net total');
@@ -55,7 +55,7 @@ class AdviceDocumentsTest extends TestCase
         $r = $this->actingAs($this->division)->get(route('division.advices.office-order', ['adviceNo' => 5, 'gst_challan_display' => 'merged_with_party']))->assertOk();
         $this->assertSame(16620.0, $r->viewData('lines')[0]['amount']);
         $this->assertTrue($r->viewData('tied'));
-        $r->assertDontSee('Reserve Bank of India - GST');
+        $r->assertDontSee('Reserve Bank of India (GST)');
     }
 
     public function test_the_stamp_and_sign_counts_follow_the_settings(): void

@@ -157,6 +157,7 @@ class RegisterEditController extends RegisterBrowseController
         return array_merge($r, match ($type) {
             'int' => ['integer', 'min:0', 'max:2000000000'],
             'decimal' => ['numeric', 'min:0', 'max:999999999999'],
+            'sdecimal' => ['numeric', 'min:-999999999999', 'max:999999999999'],   // may be negative (arrears differences)
             'date' => ['date'],
             'bool' => ['boolean'],
             'pan' => ['string', 'regex:/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/'],
@@ -199,6 +200,17 @@ class RegisterEditController extends RegisterBrowseController
         }
         foreach ($form['auto'] ?? [] as $col => [$a, $b]) {
             $values[$col] = isset($values[$a], $values[$b]) ? round((float) $values[$a] * (float) $values[$b], 2) : null;
+        }
+        // sums / differences of other columns, in order (a blank operand counts as 0; nothing is calculated when all are blank)
+        foreach ($form['formula'] ?? [] as $col => $operands) {
+            $op = array_shift($operands);
+            $vals = array_map(fn ($c) => $values[$c] ?? null, $operands);
+            if (count(array_filter($vals, fn ($v) => $v !== null)) === 0) {
+                $values[$col] = null;
+                continue;
+            }
+            $vals = array_map(fn ($v) => (float) $v, $vals);
+            $values[$col] = round($op === '+' ? array_sum($vals) : array_shift($vals) - array_sum($vals), 2);
         }
         // unique within the year (and the office)
         foreach ($form['unique'] ?? [] as $col) {

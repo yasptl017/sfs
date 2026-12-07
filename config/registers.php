@@ -36,7 +36,7 @@ return [
     'd-wagers' => [
         'title' => 'D.Wager register', 'table' => 'd_wagers', 'scope' => 'range', 'roles' => ['range', 'division', 'admin'], 'group' => 'Parties & beneficiaries',
         'columns' => [['Sr.', 'serial_number', 'num'], ['Office', '_range'], ['Code', 'd_wager_code'], ['Name', 'd_wager_name'], ['Years of service', 'years_of_service'], ['PAN', 'pan_card_no'], ['Account', 'account_no'], ['Bank', 'bank_name'], ['IFSC', 'ifsc'], ['CPF no.', 'cpf_no'], ['GPF %', 'gpf_percent', 'num'], ['CPF %', 'cpf_percent', 'num']],
-        'search' => ['d_wager_name', 'd_wager_code', 'pan_card_no', 'account_no', 'cpf_no', 'gpf_no'], 'filters' => [], 'order' => ['range_id', 'serial_number'],
+        'search' => ['d_wager_name', 'd_wager_code', 'pan_card_no', 'account_no', 'cpf_no', 'gpf_no'], 'filters' => ['bank_name' => 'Bank', 'cpf_percent' => 'CPF %'], 'order' => ['range_id', 'serial_number'],
     ],
     'sor' => [
         'title' => 'SOR (schedule of rates)', 'table' => 'sor_items', 'scope' => 'range_or_all', 'roles' => ['range', 'division', 'admin'], 'group' => 'Rate lists',
@@ -63,7 +63,7 @@ return [
     'wl-tender' => [
         'title' => 'WL tender / MOU', 'table' => 'wl_tender_items', 'scope' => 'range_or_all', 'roles' => ['range', 'division', 'admin'], 'group' => 'Rate lists',
         'columns' => [['Sr.', 'serial_number', 'num'], ['Yojana', 'yojana_name'], ['Agreement', 'agreement_type'], ['Particular', 'particular'], ['Unit', 'unit'], ['Rate', 'rate', 'money'], ['Quantity', 'quantity', 'num'], ['Amount', 'amount', 'money']],
-        'search' => ['particular', 'yojana_name'], 'filters' => [], 'order' => ['id'], 'sum' => ['amount'],
+        'search' => ['particular', 'yojana_name'], 'filters' => ['yojana_name' => 'Yojana', 'agreement_type' => 'Agreement', 'unit' => 'Unit'], 'order' => ['id'], 'sum' => ['amount'],
     ],
     'budget-position' => [
         'title' => 'Budget position (allotments)', 'table' => 'budget_codes', 'scope' => 'all', 'roles' => ['division', 'admin'], 'group' => 'Budget & allotments', 'detail' => false,
@@ -81,7 +81,7 @@ return [
         'title' => 'Allotments to ranges (ledger)', 'table' => 'allotments_to_range', 'scope' => 'range', 'roles' => ['range', 'division', 'admin'], 'group' => 'Budget & allotments',
         'columns' => [['Ledger Sr.', 'ledger_sr', 'num'], ['Range', '_range'], ['Budget code', 'budget_code'], ['Target', 'target', 'num'], ['Amount', 'amount', 'money'], ['Remark', 'remark'], ['Entered', 'source_time_stamp', 'date'], ['By', 'entered_by']],
         'select' => ['(SELECT b.budget_code FROM budget_codes b WHERE b.id=t.budget_code_id) AS budget_code'],
-        'search' => ['remark', 'entered_by'], 'search_sub' => ['(SELECT b.budget_code FROM budget_codes b WHERE b.id=t.budget_code_id)'], 'filters' => [], 'order' => ['source_time_stamp', 'id'], 'sum' => ['amount'],
+        'search' => ['remark', 'entered_by'], 'search_sub' => ['(SELECT b.budget_code FROM budget_codes b WHERE b.id=t.budget_code_id)'], 'filters' => ['entered_by' => 'Entered by'], 'order' => ['source_time_stamp', 'id'], 'sum' => ['amount'],
     ],
     'district-allotments' => [
         'title' => 'District-wise allotments', 'table' => 'district_allotments', 'scope' => 'all', 'roles' => ['division', 'admin'], 'group' => 'Budget & allotments',
@@ -116,7 +116,7 @@ return [
     'cancelled-cheques' => [
         'title' => 'Cancelled cheques', 'table' => 'cancelled_cheques', 'scope' => 'all', 'roles' => ['division', 'admin'], 'group' => 'Other registers',
         'columns' => [['Month', 'month'], ['Type', 'type'], ['Cheque no.', 'cheque_no'], ['Cheque date', 'cheque_date', 'date'], ['Advice no.', 'advice_no'], ['Amount', 'amount', 'money'], ['Party', 'party_name'], ['New cheque', 'new_cheque_no']],
-        'search' => ['party_name', 'cheque_no', 'details'], 'filters' => [], 'order' => ['id'], 'sum' => ['amount'],
+        'search' => ['party_name', 'cheque_no', 'details'], 'filters' => ['month' => 'Month', 'year' => 'Year', 'type' => 'Type'], 'order' => ['id'], 'sum' => ['amount'],
     ],
     'lookups' => [
         'title' => 'Lists & office settings', 'table' => 'lookups', 'scope' => 'all', 'roles' => ['division', 'admin'], 'group' => 'Other registers',

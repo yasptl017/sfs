@@ -153,3 +153,28 @@ If a range must correct a voucher the Division has already received, the Divisio
 ## Rejected Vouchers Report
 
 Division login: **Reports > Live reports > Rejected Vouchers Report**. Choose the From and To date (both included, default: 1st of this month to today) and optionally ranges, press **Show**, then download with **Excel**, **CSV** or **Print / PDF**. Each row shows the rejection date, range, voucher, party, amounts and the reason for rejection. A voucher appears by its rejection date.
+
+## Reports Centre - every statement in one place
+
+Division login: **Monthly Reports > Reports Centre (all statements)**. Choose the month, month/year, payment mode and bill type once at the top; every tile opens in a new tab and has **PDF, Excel, CSV and Print** buttons.
+
+| Group | Statement | Where else |
+|---|---|---|
+| 1. One advice (bill) | Office order (હુકમ) with the head, class, EDP code and an optional **party-wise payment** list; Treasury payment; Range-wise treasury payment; Detail posting (with the head-wise posting table); **Billwise party payment; GST report; GST billwise; TDS report; Income-tax schedule (TDS bill); GPF, NPS, P.Tax reports** | Bill / Advice > Process Bill (Advice) > open the advice > buttons at the top |
+| 2. Recoveries, month or year | GST billwise (ePayment code, treasury voucher), GST report, TDS (9510), Labour cess (0230), P.Tax (9570); **Bill tracking** (every bill posted in the month) | Monthly Reports > Deduction Reports (older layout) |
+| 3. Monthly accounts | Form-53 Abstract (D-36), **Form No. 53 cash account** (certificate, cover, receipt side, debit side), **Reconciliation - expenditure** (scheme and object head by month), **Reconciliation - receipt**, **Certificate** and **Forwarding letter** (Gujarati), ePayment schedule (Form 63) | Monthly Reports |
+| 4. Cash book | Form 35, vouchers sorted, final voucher numbers, cash book title / sticker / certificate / credit / debit | Monthly Reports > Final Voucher / Cashbook |
+| 5. Allotment, L.C., position | RNG budget, LC sheet, summary, unit registers, ModelWise, pending and rejected vouchers, query builder | Live reports |
+
+Things to fill in once (Division settings and Office profile): the **reconciliation address (Gujarati)** and **circle name** (certificate, forwarding letter, Form 53 cover); **DDO name, DDO code, TAN** (Office profile) and cardex no., phone, e-mail (Division settings) for the income-tax schedule; the **accountant name and mobile** printed as "Contact:" under the GST report.
+
+Notes: the head code printed on the office order and ePayment schedule (026-4406-01-101-10-00-C6) is read from the Form 53 scheme table; a scheme that is not in the table is flagged instead of guessed. Receipts in the reconciliation are the Cash Account (challan) entries other than forest deposits. GPF is printed under head 9533 as on the sample office order.
+
+## Registers & Rates - overview, search, filters and editing
+
+- **Where:** sidebar > **Registers & Rates** > **All registers (overview)**. The overview groups every register you may open (Parties & beneficiaries, Rate lists, Budget & allotments, Other registers), shows how many records each has, and has a "Find a register" box plus **Open / search** and **+ Add** buttons. The sidebar list is grouped the same way.
+- **Inside a register:** search box, dropdown filters (office and the register's own columns), click a column heading to sort, "Rows" to choose the page size, page numbers at the bottom, and PDF / Excel / CSV export of the whole filtered list.
+- **Edit:** **Edit** on a row (or **+ Add record**). Rate lists, D.Wagers, deduction cheques, party limits, cancelled cheques, lists, district allotments and now the **D.Wager salary** and **D.Wager arrears** registers can be changed. Every change is recorded.
+- **D.Wager salary:** you enter pay, allowances and deductions; **Total, Total deduction and Net amount are worked out when you save**.
+- **D.Wager arrears:** amounts (which may be negative) are entered as worked out - they are not recalculated.
+- A range login can add and edit only its own office's rows.

@@ -31,6 +31,19 @@
     <h1>{{ $officeName }}</h1>
     <h1>Detail posting - Advice {{ $adviceNo }} ({{ $fy }})</h1>
     <div class="meta">@foreach($header as $k => $v)<div><strong>{{ $k }}:</strong> {{ $v }}</div>@endforeach</div>
+    <p style="margin:4px 0 2px;font-weight:700">Head-wise posting</p>
+    <table style="margin-bottom:8px">
+        <thead><tr><th>Sr. No.</th><th>Scheme</th><th>Object Class</th><th>Demand No.</th><th>Major Head</th><th>Sub Major Head</th><th>Minor Head</th><th>Sub Minor Head</th><th>Detail Head</th><th>Object Head</th><th>Payable Total Amount</th></tr></thead>
+        <tbody>
+            @foreach($headRows as $i => $h)
+                <tr><td style="text-align:center">{{ $i + 1 }}</td><td>{{ $h['scheme'] }}</td><td>{{ $h['class'] }}</td>
+                    @if($h['p'])<td class="num">{{ (int) $h['p']['demand'] }}</td><td class="num">{{ $h['p']['major'] }}</td><td class="num">{{ (int) $h['p']['sub_major'] }}</td><td class="num">{{ (int) $h['p']['minor'] }}</td><td class="num">{{ (int) $h['p']['sub_minor'] }}</td><td class="num">{{ (int) $h['p']['detail'] }}</td><td class="num">{{ $h['p']['object'] }}</td>
+                    @else<td colspan="7" style="text-align:center;color:#92400e">head not in the Form 53 scheme table</td>@endif
+                    <td class="num">{{ Format::inr($h['payable']) }}</td></tr>
+            @endforeach
+            <tr class="grand"><td colspan="10" style="text-align:right">Total:</td><td class="num">{{ Format::inr(array_sum(array_column($headRows, 'payable'))) }}</td></tr>
+        </tbody>
+    </table>
     <table>
         <colgroup><col style="width:3%"><col style="width:6%"><col style="width:6%"><col style="width:8%"><col style="width:8%"><col style="width:8%"><col style="width:13%"><col style="width:8%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:5%"><col style="width:8%"></colgroup>
         <thead><tr>@foreach($columns as $c)<th>{{ $c[0] }}</th>@endforeach</tr></thead>

@@ -34,6 +34,8 @@
                                 <input type="hidden" name="{{ $col }}" value="0"><label class="inline-flex items-center gap-2 text-sm"><input id="{{ $col }}" name="{{ $col }}" type="checkbox" value="1" @checked(old($col, $edit ? ($row->{$col} ?? 1) : 1))> Yes</label>
                             @elseif($type === 'int')
                                 <input id="{{ $col }}" name="{{ $col }}" type="number" min="0" step="1" class="form-input" value="{{ $f($col) }}" @required($req)>
+                            @elseif($type === 'sdecimal')
+                                <input id="{{ $col }}" name="{{ $col }}" type="number" step="any" class="form-input" value="{{ $f($col) !== '' ? rtrim(rtrim(number_format((float) $f($col), 4, '.', ''), '0'), '.') : '' }}" @required($req)>
                             @elseif($type === 'decimal')
                                 <input id="{{ $col }}" name="{{ $col }}" type="number" min="0" step="any" class="form-input" value="{{ $f($col) !== '' ? rtrim(rtrim(number_format((float) $f($col), 4, '.', ''), '0'), '.') : '' }}" @required($req)>
                             @else
@@ -42,6 +44,7 @@
                             @error($col)<p class="form-error">{{ $message }}</p>@enderror
                         </div>
                     @endforeach
+                    @if(! empty($form['formula']))<p class="text-xs text-slate-500 md:col-span-2 xl:col-span-3">Total, total deduction and net amount are worked out when you save (pay + allowances; GPF + CPF + P.Tax + insurance + TDS; total - deduction).</p>@endif
                     @if(! empty($form['auto']))<p class="text-xs text-slate-500 md:col-span-2 xl:col-span-3">Amount is worked out as rate x quantity.</p>@endif
                 </div>
             </section>

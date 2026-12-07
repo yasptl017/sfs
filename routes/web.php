@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::get('vouchers/{voucher}', [VoucherBrowseController::class, 'show'])->whereNumber('voucher')->name('vouchers.show');
     Route::get('vouchers/{voucher}/print', [VoucherBrowseController::class, 'print'])->whereNumber('voucher')->name('vouchers.print');
     Route::get('reports/position', [PositionReportController::class, 'index'])->name('reports.position');
+    Route::get('registers', [RegisterBrowseController::class, 'home'])->name('registers.home');
     Route::get('registers/{key}', [RegisterBrowseController::class, 'index'])->name('registers.index');
     Route::get('registers/{key}/create', [\App\Http\Controllers\Admin\RegisterEditController::class, 'create'])->name('registers.create');
     Route::post('registers/{key}', [\App\Http\Controllers\Admin\RegisterEditController::class, 'store'])->name('registers.store');
@@ -144,6 +145,7 @@ Route::middleware('auth')->group(function () {
     Route::get('division/advices/pending', [AdviceController::class, 'pending'])->name('division.advices.pending');
     Route::post('division/advices', [AdviceController::class, 'store'])->name('division.advices.store');
     Route::get('division/advices/{adviceNo}/office-order', [\App\Http\Controllers\Admin\Finance\AdviceDocumentController::class, 'officeOrder'])->name('division.advices.office-order');
+    Route::get('division/advices/{adviceNo}/report/{kind}', [\App\Http\Controllers\Admin\Finance\StatutoryReportController::class, 'advice'])->whereNumber('adviceNo')->name('division.advices.report');
     Route::get('division/advices/{adviceNo}/treasury-payment', [\App\Http\Controllers\Admin\Finance\AdviceDocumentController::class, 'treasuryPayment'])->name('division.advices.treasury-payment');
     Route::get('division/advices/{adviceNo}/bank-schedule', [\App\Http\Controllers\Admin\Finance\BankScheduleController::class, 'show'])->whereNumber('adviceNo')->name('division.advices.bank-schedule');
     Route::get('division/advices/{adviceNo}/bank-schedule/{group}', [\App\Http\Controllers\Admin\Finance\BankScheduleController::class, 'schedule'])->whereNumber('adviceNo')->name('division.advices.bank-schedule.print');
@@ -206,6 +208,11 @@ Route::middleware('auth')->group(function () {
     Route::get('finance/item-rate', \App\Http\Controllers\Admin\ItemRateController::class)->name('finance.item-rate');
     Route::get('reports/model-wise-2', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'modelWise2'])->name('reports.model-wise-2');
     Route::get('reports/pending-vouchers', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'pendingVouchers'])->name('reports.pending-vouchers');
+    Route::get('reports/centre', [\App\Http\Controllers\Admin\Finance\StatutoryReportController::class, 'centre'])->name('reports.centre');
+    Route::get('reports/statutory/{kind}', [\App\Http\Controllers\Admin\Finance\StatutoryReportController::class, 'period'])->name('reports.statutory');
+    Route::get('reports/reconciliation/{kind}', [\App\Http\Controllers\Admin\Finance\StatutoryReportController::class, 'reconciliation'])->name('reports.reconciliation');
+    Route::get('reports/cash-account', [\App\Http\Controllers\Admin\Finance\StatutoryReportController::class, 'cashAccount'])->name('reports.cash-account');
+    Route::get('reports/bill-tracking', [\App\Http\Controllers\Admin\Finance\StatutoryReportController::class, 'billTracking'])->name('reports.bill-tracking');
     Route::get('reports/rejected-vouchers', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'rejectedVouchers'])->name('reports.rejected-vouchers');
     Route::get('reports/lc-sheet', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'lcSheet'])->name('reports.lc-sheet');
     Route::get('reports/summary', [\App\Http\Controllers\Admin\Finance\Master00Controller::class, 'summary'])->name('reports.summary');

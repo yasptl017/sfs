@@ -14,6 +14,7 @@
 <x-layouts.admin title="{{ $def['title'] }} | Forest Inventory" heading="{{ $def['title'] }}" subheading="Financial year {{ \App\Support\CurrentFinancialYear::model()->code }} - {{ number_format($totals['_count']) }} records">
     <div class="space-y-5">
         <div class="flex flex-wrap gap-2">
+            <a class="secondary-button min-h-8 px-3 py-1 text-xs" href="{{ route('registers.home') }}">&larr; All registers</a>
             @foreach($menu as $group => $items)
                 @foreach($items as $k => $title)
                     <a class="{{ $k === $key ? 'primary-button' : 'secondary-button' }} min-h-8 px-3 py-1 text-xs" href="{{ route('registers.index', $k) }}">{{ $title }}</a>

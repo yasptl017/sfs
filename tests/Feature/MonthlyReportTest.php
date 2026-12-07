@@ -125,8 +125,35 @@ class MonthlyReportTest extends TestCase
         $this->assertEquals(1400, $grand(['Simple Receipt', 'Contingency']));
 
         $this->actingAs($div)->get(route('division.monthly-reports.print', ['month' => 'Jul', 'payment_mode' => 'IFMS', 'bill_types' => ['Simple Receipt'], 'report_type' => 'form_53_abstract']))
-            ->assertOk()->assertSee('Jul-2026')->assertSee('[Simple Receipt]');
+            ->assertOk()->assertSee('Jul-2026')->assertSee('Bill types:')->assertSee('Simple Receipt')->assertDontSee('All (Simple Receipt + Contingency)');
+        $this->actingAs($div)->get(route('division.monthly-reports.print', ['month' => 'Jul', 'payment_mode' => 'IFMS', 'report_type' => 'form_53_abstract']))->assertOk()->assertSee('All (Simple Receipt + Contingency)');   // no bill type chosen = all, and the page says so
         $this->actingAs($div)->get(route('division.monthly-reports.print', ['month' => 'Jan', 'payment_mode' => 'IFMS', 'report_type' => 'form_53_new']))->assertOk()->assertDontSee('Jan-2026');
+    }
+
+    public function test_d36_abstract_numbers_run_on_across_minor_heads_prints_whole_rupees_and_one_grand_total(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        $range = User::factory()->create(['role' => 'range', 'division_id' => $div->id]);
+        $schemes = config('form53.schemes');
+        $first = array_key_first($schemes);
+        $other = collect($schemes)->search(fn ($m) => $m[0] !== $schemes[$first][0]);   // a scheme under a different minor head
+        foreach ([['B1', $first, 100000], ['B2', $other, 25000]] as $n => [$code, $scheme, $amt]) {
+            \App\Models\BudgetCode::create(['budget_code' => $code, 'scheme' => $scheme, 'operating_head' => '2406/26 Revenue', 'object_code' => '2700', 'description' => '2700 Minor works', 'payment_mode' => 'IFMS', 'rate' => 1]);
+            Voucher::create(['financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $range->id, 'entry_type' => 'Tender Entry', 'serial_number' => $n + 1, 'budget_code' => $code, 'scheme' => $scheme,
+                'party_name' => 'P', 'payable_total_amount' => $amt, 'net_amount' => $amt, 'payment_mode' => 'IFMS', 'ifms_bill_type' => 'Simple Receipt', 'advice_no' => $n + 1, 'advice_date' => '2026-07-10', 'bill_register_no' => ($n + 1).'/2026-27',
+                'treasury_status' => 'Approved', 'treasury_approval_date' => '2026-07-12', 'treasury_approval_month' => 'Jul', 'treasury_voucher_no' => (string) ($n + 1)]);
+        }
+        $q = ['month' => 'Jul', 'payment_mode' => 'IFMS', 'report_type' => 'form_53_abstract'];
+        $minors = $this->actingAs($div)->postJson(route('division.monthly-reports.preview'), $q)->json('data.d36_sections.demands.0.minor_heads');
+        $this->assertCount(2, $minors);
+        $this->assertSame([[1], [2]], array_map(fn ($m) => array_column($m['sub_heads'], 'sr_no'), $minors));   // 1, 2 - not 1, 1
+
+        $html = $this->actingAs($div)->get(route('division.monthly-reports.print', $q))->assertOk()->getContent();
+        $this->assertStringContainsString('1,25,000', $html);           // Indian grouping, whole rupees
+        $this->assertStringNotContainsString('1,25,000.00', $html);
+        $this->assertSame(1, substr_count($html, 'd36-grand bg-slate-200'));   // the demand total is a closing row, not a footer repeated on every page
+        $this->assertStringNotContainsString('<tfoot', $html);
+        $this->assertStringContainsString('counter(pages)', $html);      // "Page x of y" on the printed / PDF pages
     }
 
     public function test_print_endpoint_renders_printable_page(): void
@@ -154,5 +181,13 @@ class MonthlyReportTest extends TestCase
         $this->assertStringContainsString('Deductions_SimpleReceiptContingency_Apr_', $r->headers->get('content-disposition'));
         $this->assertStringContainsString('.xlsx', $r->headers->get('content-disposition'));
         $this->actingAs($divisionUser)->get(route('division.monthly-reports.export', ['month' => 'Apr', 'payment_mode' => 'IFMS', 'report_type' => 'deduction_reports', 'part' => 'tds', 'export' => 'csv']))->assertOk();
+    }
+
+    public function test_the_bill_type_box_is_submitted_under_the_name_the_server_reads(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        $html = $this->actingAs($div)->get(route('division.monthly-reports.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('id="dynamic_select" name="bill_types[]"', $html);   // it was name="items[]", which Print / PDF / Excel never read - every bill type was always included
+        $this->assertStringContainsString("'schemes[]'", $html);                                 // SNA switches the box to the scheme list the server reads
     }
 }

@@ -66,9 +66,17 @@ class DetailPostingController extends Controller
             return ListTools::export($format, 'Detail Posting - Advice '.$adviceNo, $columns, $rows, array_map(fn ($k, $v) => "$k: $v", array_keys($header), $header), 'DetailPosting_Advice'.$adviceNo.'_'.CurrentFinancialYear::model()->code);
         }
 
+        // head-wise summary as the treasury posts it: one line per scheme and object class with the head code split into its parts
+        $headRows = $vouchers->groupBy(fn ($v) => $v->scheme.'|'.$v->class)->map(function ($g) use ($heads) {
+            $f = $g->first();
+            $p = \App\Support\HeadCode::parts($f->scheme, $heads[$f->budget_code] ?? null, $f->class);
+
+            return ['scheme' => $f->scheme, 'class' => $f->class, 'p' => $p, 'payable' => (float) $g->sum('payable_total_amount')];
+        })->values()->all();
+
         $profile = OfficeProfile::where('user_id', $u->id)->first();
 
-        return response()->view('admin.finance.advices.detail-posting', ['adviceNo' => $adviceNo, 'header' => $header, 'columns' => $columns, 'groups' => $groups, 'grand' => $grand, 'count' => $sorted->count(),
+        return response()->view('admin.finance.advices.detail-posting', ['headRows' => $headRows, 'adviceNo' => $adviceNo, 'header' => $header, 'columns' => $columns, 'groups' => $groups, 'grand' => $grand, 'count' => $sorted->count(),
             'officeName' => $profile?->office_name_gujarati ?: ($profile?->office_name ?: 'સામાજિક વનીકરણ વિભાગ'), 'stamp' => OfficeOrderSetting::forUser($u->id)->dcf_stamp_text, 'fy' => CurrentFinancialYear::model()->code]);
     }
 }

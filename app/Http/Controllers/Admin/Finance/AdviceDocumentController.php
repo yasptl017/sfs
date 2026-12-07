@@ -26,7 +26,7 @@ class AdviceDocumentController extends Controller
         ['Income Tax', '9510', ['tds']],
         ['P.Tax', '9570', ['p_tax']],
         ['SD', '9600', ['deposit_deduction_amount']],
-        ['GPF', '9531', ['gpf']],
+        ['GPF', '9533', ['gpf']],
         ['NPS', '9534', ['cpf']],
     ];
 
@@ -52,8 +52,14 @@ class AdviceDocumentController extends Controller
             $lines[] = ['label' => 'Other deductions', 'code' => null, 'amount' => $other];
         }
         $grand = round((float) $vouchers->sum('payable_total_amount'), 2);
+        $opHeads = \App\Models\BudgetCode::query()->whereIn('budget_code', $vouchers->pluck('budget_code')->unique())->pluck('operating_head', 'budget_code');
+        $headCodes = $vouchers->map(fn ($v) => \App\Support\HeadCode::parts($v->scheme, $opHeads[$v->budget_code] ?? null, $v->class)['code'] ?? null)->filter()->unique()->values();
+        $parties = $vouchers->groupBy(fn ($v) => mb_strtolower(trim((string) ($v->party_name ?: $v->bene_full_name))).'|'.$v->pan_card_no)->map(fn ($g) => ['name' => $g->first()->party_name ?: $g->first()->bene_full_name,
+            'taxable' => round((float) $g->sum(fn ($v) => $v->amount_as_per_approved_rate ?? $v->sub_total), 2), 'gross' => round((float) $g->sum('payable_total_amount'), 2), 'ded' => round((float) $g->sum('total_deduction'), 2), 'net' => round((float) $g->sum('net_amount'), 2)])
+            ->sortBy(fn ($r) => mb_strtolower((string) $r['name']))->values();
 
-        return view('admin.finance.advices.office-order', [
+        return view('admin.finance.advices.office-order', ['headCodes' => $headCodes, 'parties' => $parties, 'schemes' => $vouchers->pluck('scheme')->filter()->unique()->values(), 'classes' => $vouchers->pluck('class')->filter()->unique()->values(),
+            'partywise' => $request->boolean('partywise'), 'totalDeduction' => round((float) $vouchers->sum('total_deduction'), 2), 'totalNet' => round((float) $vouchers->sum('net_amount'), 2),
             'adviceNo' => $adviceNo, 'first' => $first, 'vouchers' => $vouchers, 'settings' => $settings, 'profile' => OfficeProfile::where('user_id', $request->user()->id)->first(),
             'lines' => $lines, 'grand' => $grand, 'tied' => abs(array_sum(array_column($lines, 'amount')) - $grand) < 0.01, 'words' => AmountInWords::rupees($grand),
             'edp' => $vouchers->groupBy(fn ($v) => $v->edp_code ?: '-')->map(fn ($g) => ['count' => $g->count(), 'amount' => round((float) $g->sum('payable_total_amount'), 2)])->sortKeys(),

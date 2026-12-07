@@ -27,6 +27,8 @@
         .grand td { font-weight: 700; background: #dce6f1; border-top: 1.5pt solid #000; }
         .stamps { display: flex; justify-content: space-between; margin-top: 18mm; gap: 8mm; }
         .stamp { flex: 1; text-align: center; border-top: 0.5pt solid #000; padding-top: 3pt; font-size: 9pt; }
+        .stamps.right { justify-content: flex-end; margin-top: 12mm; }
+        .stamps.right .stamp { flex: 0 0 72mm; font-weight: 700; }
         .bar { background: #fffbe6; border-bottom: 1px solid #e0c96b; padding: 8px 12px; font-family: Arial, sans-serif; font-size: 13px; }
         .bar form { display: inline-flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
         .bar label { display: inline-flex; gap: 4px; align-items: center; }
@@ -41,6 +43,7 @@
         <button onclick="window.print()">Print / Save as PDF</button>
         <a href="{{ route('division.advices.show', $adviceNo) }}">&larr; Advice {{ $adviceNo }}</a> &nbsp;
         <form method="GET">
+            <label>Party list <select name="partywise"><option value="0" @selected(! $partywise)>Office order</option><option value="1" @selected($partywise)>With party-wise payment</option></select></label>
             <label>Addressed to <select name="recipient_type"><option value="account_branch" @selected(! $treasury)>Account branch</option><option value="treasury_officer" @selected($treasury)>Treasury officer</option></select></label>
             <label>DCF stamps <select name="dcf_stamp_count">@foreach([1, 2] as $n)<option @selected($settings->dcf_stamp_count == $n)>{{ $n }}</option>@endforeach</select></label>
             <label>Account branch signs <select name="account_branch_sign_count">@foreach([0, 1, 2] as $n)<option @selected($settings->account_branch_sign_count == $n)>{{ $n }}</option>@endforeach</select></label>
@@ -64,39 +67,62 @@
 </div>
 
 <div class="sheet">
-    <div class="hdr">{{ $settings->office_order_header ?: $officeName }}</div>
-    <h1>હુકમ</h1>
-    <div class="row2"><span>જાવક નં.: {{ $first->bill_order_outward_no ?: '________' }}</span><span>તારીખ: {{ $d($first->advice_date) }}</span></div>
+    @php
+        $subjectDefault = 'બિલ ચુકવણી બાબત.';
+        $scheme = $schemes->implode(', ');
+        $subject = ($settings->subject_text && $settings->subject_text !== $subjectDefault) ? $settings->subject_text : 'વર્ષ: "'.$fy.'" અને "'.$scheme.'", યોજના અંતર્ગત વિવિધ કામગીરીઓના ચુકવણા કરવા બાબત.';
+        $names = ['Reserve Bank of India - GST' => 'Reserve Bank of India (GST)', 'Labour Cess' => 'Labour Cess (9528)', 'Income Tax' => 'Income Tax (9510)', 'P.Tax' => 'Professional Tax (9570)', 'SD' => 'Security Deposit (9600)', 'GPF' => 'GPF Class-IV (9533)', 'NPS' => 'NPS (9534)'];
+        $edpText = $edp->map(fn ($e, $code) => '"'.$code.'": Rs.'.number_format($e['amount'], 0, '.', ''))->implode(', ');
+        $stamp = fn () => '<div class="stamps right"><div class="stamp">'.e($designation).'<br>'.e($officeName).($settings->dcf_stamp_text ? '<br>'.e($settings->dcf_stamp_text) : '').'</div></div>';
+    @endphp
+    <div class="hdr">{{ $settings->office_order_header ?: (($profile?->office_name_gujarati && $profile?->office_address) ? $profile->office_name_gujarati."\n".$profile->office_address : "નાયબ વન સંરક્ષકશ્રીની કચેરી,\nસામાજિક વનીકરણ વિભાગ, સાબરકાંઠા\n૨૦૩, બહુમાળી ભવન, સાબરકાંઠા હિંમતનગર") }}</div>
+    <div class="row2"><span>ઓફિસ ઓર્ડર નંબર- {{ $first->bill_order_outward_no ?: '________' }}</span><span>તા. {{ $d($first->advice_date) }}</span></div>
 
-    <p>
-        @if($treasury) પ્રતિ,<br>તિજોરી અધિકારીશ્રી, @else પ્રતિ,<br>ખાતા શાખા, {{ $officeName }}. @endif
+    <p><strong>વિષય:-</strong> {{ $subject }}</p>
+    <p><strong>સંદર્ભ:-</strong> નાણા વિભાગના ઠરાવ ક્રમાંક- FD/Exp/e-file/4/2023/0053/Z (Treasuries) Date- 25/03/2026</p>
+    <p style="text-align:center;font-weight:700">-: હુકમ :-</p>
+    <p style="text-align:justify;text-indent:10mm">ઉપરોક્ત વિષય અન્વયેની યોજના અંતર્ગત અત્રેના વિભાગને વિવિધ વનીકરણ તથા વનીકરણ સલગ્ન કામગીરીઓ માટે નાણાંકીય લક્ષ્યાંકોની ફાળવણી કરવામાં આવેલ છે. સદર યોજના હેઠળ અત્રેના વિભાગીય કચેરી હેઠળની વિવિધ રેંજો હેઠળ હાથ ધરવામાં આવેલ વિવિધ વનીકરણ / વનીકરણ સલગ્ન કામગીરીઓ માટે નિયત થયેલ કાર્યપદ્ધતિ મુજબ નીચે વિગતે ખર્ચ મંજૂર કરી ચુકવણાં કરવાનો હુકમ કરવામાં આવે છે. આ અંગેનો ખર્ચ નીચે મુજબના સદરે પાડવાનો રહેશે.</p>
+
+    <p style="line-height:1.55">
+        Bill Type:- {{ $first->ifms_bill_type }}<br>
+        Head:- {{ $headCodes->isNotEmpty() ? $headCodes->implode(', ') : '(head not in the Form 53 scheme table: '.$scheme.')' }}<br>
+        Class:- {{ $classes->implode(', ') }}<br>
+        EDP Code:- {{ $edpText }}<br>
+        Total Amount:- {{ number_format($grand, 0, '.', '') }}
     </p>
-    <p><strong>વિષય:</strong> {{ $settings->subject_text ?: 'બિલ ચુકવણી બાબત.' }}</p>
-    <p>Advice no. <strong>{{ $adviceNo }}</strong> &nbsp;|&nbsp; Bill register no. <strong>{{ $first->bill_register_no }}</strong> &nbsp;|&nbsp; Bill type: <strong>{{ $first->ifms_bill_type }}</strong> &nbsp;|&nbsp; Financial year {{ $fy }} &nbsp;|&nbsp; Vouchers: {{ $vouchers->count() }}</p>
 
     <table>
-        <thead><tr><th>EDP code</th><th>Vouchers</th><th>Amount (Rs.)</th></tr></thead>
-        <tbody>@foreach($edp as $code => $e)<tr><td class="num" style="text-align:center">{{ $code }}</td><td class="num">{{ $e['count'] }}</td><td class="num">{{ Format::inr($e['amount']) }}</td></tr>@endforeach</tbody>
-    </table>
-
-    <table>
-        <thead><tr><th style="width:9%">Sr.</th><th>Particulars</th><th style="width:14%">Head</th><th style="width:24%">Amount (Rs.)</th></tr></thead>
+        <thead><tr><th style="width:7%">Sr. No.</th><th>Name of Work</th><th>Party Name</th><th style="width:20%">Amount (In Rs)</th><th style="width:12%">Remarks</th></tr></thead>
         <tbody>
             @foreach($lines as $i => $l)
-                <tr><td class="num" style="text-align:center">{{ $i + 1 }}</td><td>{{ $l['label'] }}@if($i === 0 && $first->gst_challan_no && $settings->gst_challan_display === 'merged_with_party') (GST challan {{ $first->gst_challan_no }})@elseif($l['label'] === 'Reserve Bank of India - GST' && $first->gst_challan_no) (challan {{ $first->gst_challan_no }})@endif</td><td style="text-align:center">{{ $l['code'] }}</td><td class="num">{{ Format::inr($l['amount']) }}</td></tr>
+                <tr><td class="num" style="text-align:center">{{ $i + 1 }}</td>
+                    <td>@if($i === 0)Forestry / Forestry Related Work @else{{ $names[$l['label']] ?? $l['label'] }}@endif</td>
+                    <td>@if($i === 0)Party Name - As Per Attach list @else As Per List @endif{{ $i === 0 && $first->gst_challan_no && $settings->gst_challan_display === 'merged_with_party' ? ' (GST challan '.$first->gst_challan_no.')' : '' }}</td>
+                    <td class="num">{{ Format::inr($l['amount']) }}</td><td></td></tr>
             @endforeach
-            <tr class="grand"><td colspan="3" style="text-align:right">Grand Total</td><td class="num">{{ Format::inr($grand) }}</td></tr>
+            <tr class="grand"><td colspan="3" style="text-align:right">Grand Total:</td><td class="num">{{ Format::inr($grand) }}</td><td></td></tr>
         </tbody>
     </table>
-    <p><strong>Passed for Payment Rs. {{ Format::inr($grand) }}</strong><br>({{ $words }})</p>
 
-    <div class="stamps">
-        @if($settings->account_branch_sign_count > 0)
-            @foreach(range(1, $settings->account_branch_sign_count) as $n)<div class="stamp">ખાતા શાખા</div>@endforeach
-        @endif
-        @foreach(range(1, $settings->dcf_stamp_count) as $n)<div class="stamp">{{ $designation }}<br>{{ $officeName }}</div>@endforeach
-    </div>
-    @if($treasury)<p style="margin-top:8mm">સવિનય રવાના.</p>@endif
+    @if($partywise)
+        <p style="margin:6px 0 2px"><strong>Partywise Payment Details:-</strong></p>
+        <table>
+            <thead><tr><th style="width:7%">Sr. No.</th><th>Party Name</th><th style="width:16%">Taxable Amount</th><th style="width:16%">Gross Amount</th><th style="width:15%">Total Deduction</th><th style="width:16%">Net Amount</th></tr></thead>
+            <tbody>
+                @foreach($parties as $i => $pr)<tr><td class="num" style="text-align:center">{{ $i + 1 }}</td><td>{{ $pr['name'] }}</td><td class="num">{{ Format::inr($pr['taxable']) }}</td><td class="num">{{ Format::inr($pr['gross']) }}</td><td class="num">{{ Format::inr($pr['ded']) }}</td><td class="num">{{ Format::inr($pr['net']) }}</td></tr>@endforeach
+                <tr class="grand"><td colspan="2" style="text-align:right">Total</td><td class="num">{{ Format::inr($parties->sum('taxable')) }}</td><td class="num">{{ Format::inr($parties->sum('gross')) }}</td><td class="num">{{ Format::inr($parties->sum('ded')) }}</td><td class="num">{{ Format::inr($parties->sum('net')) }}</td></tr>
+            </tbody>
+        </table>
+        <p style="text-align:justify">આમ ઉપરોક્ત વિગતેનો કુલ રૂ. {{ Format::inr($grand, 0) }}/- નો ખર્ચ મંજૂર કરી રૂ. {{ Format::inr($totalDeduction, 0) }}/- કપાત કરી રૂ. {{ Format::inr($totalNet, 0) }}/- એજન્સી/પાર્ટી/લાભાર્થીઓને ચુકવવા મંજૂર કરવામાં આવે છે. જે અત્રેને ફાળવેલ ગ્રાન્ટની મર્યાદામાં ઉધારવામાં આવેલ છે.</p>
+    @endif
+
+    {!! $stamp() !!}
+    @if($settings->account_branch_sign_count > 0)
+        <div class="stamps" style="margin-top:6mm">@foreach(range(1, $settings->account_branch_sign_count) as $n)<div class="stamp">ખાતા શાખા</div>@endforeach</div>
+    @endif
+    <p style="margin-top:8mm"><strong>Passed for Payment Rs. {{ Format::inr($grand, 0) }}/-</strong><br>In Words:- {{ $words }}</p>
+    @if($settings->dcf_stamp_count == 2){!! $stamp() !!}@endif
+    <p style="margin-top:6mm">@if($treasury)પ્રતિ,<br>જિલ્લા તિજોરી અધિકારીશ્રી, હિંમતનગર - તરફ ચુકવણા અર્થે &nbsp; (સવિનય રવાના)@else પ્રતિ,<br>ખાતા શાખા, {{ $officeName }}.@endif</p>
 </div>
 </body>
 </html>

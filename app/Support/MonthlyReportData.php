@@ -96,7 +96,8 @@ class MonthlyReportData
         foreach ($v->groupBy(fn ($r) => $r->advice_no.'|'.$r->treasury_voucher_no.'|'.$r->epayment_code)->sortKeys(SORT_NATURAL) as $rows) {
             $f = $rows->first();
             $parties = $rows->pluck('party_name')->unique();
-            $out[] = ['sr_no' => count($out) + 1, 'head' => $f->operating_head, 'bill_no' => $f->bill_register_no, 'treasury_vr_no' => $f->treasury_voucher_no, 'approval_date' => $d($f->treasury_approval_date),
+            $heads = $rows->map(fn ($r) => HeadCode::parts($r->scheme, $r->operating_head, $r->class)['code'] ?? $r->operating_head)->filter()->unique()->implode(', ');
+            $out[] = ['sr_no' => count($out) + 1, 'head' => $heads ?: $f->operating_head, 'bill_epayment' => (float) $rows->sum('net_amount') + (float) $rows->sum(fn ($r) => (float) $r->deduction_sgst + (float) $r->deduction_cgst + (float) $r->deduction_igst), 'bill_no' => $f->bill_register_no, 'treasury_vr_no' => $f->treasury_voucher_no, 'approval_date' => $d($f->treasury_approval_date),
                 'epayment_code' => $f->epayment_code, 'payable_total' => (float) $rows->sum('payable_total_amount'), 'net_amount' => (float) $rows->sum('net_amount'),
                 'party_name' => $parties->count() === 1 ? $parties->first() : $parties->count().' parties'];
         }
@@ -105,7 +106,7 @@ class MonthlyReportData
     }
 
     /** One line per party with a deduction (TDS / labour cess): taxable value = bill value before GST. */
-    private static function partyDeductions(Collection $v, string $deductionCol, string $baseKey, string $amountKey, string $particular): array
+    public static function partyDeductions(Collection $v, string $deductionCol, string $baseKey, string $amountKey, string $particular): array
     {
         $city = self::cityByParty();
         $out = [];
@@ -126,7 +127,7 @@ class MonthlyReportData
      * The row of the "D.Wager Salary" register that belongs to a salary voucher: same range, same D.Wager code (party code) and the
      * month / year named in the voucher description ("... April-2025 ..."). Null when the register has no such row (years without the register).
      */
-    private static function salarySheetRow(int $fy, object $voucher): ?object
+    public static function salarySheetRow(int $fy, object $voucher): ?object
     {
         if (! isset(self::$salarySheets[$fy])) {
             self::$salarySheets[$fy] = [];
@@ -167,7 +168,7 @@ class MonthlyReportData
     }
 
     /** "range|party code" => city (last part of the registered address). */
-    private static function cityByParty(): array
+    public static function cityByParty(): array
     {
         $map = [];
         foreach (DB::table('party_registrations')->whereNotNull('party_address')->get(['range_id', 'party_code', 'party_address']) as $p) {
@@ -216,6 +217,7 @@ class MonthlyReportData
             uasort($minors, fn ($a, $b) => $a['rank'] <=> $b['rank']);
             $dl = $dd = 0.0;
             $outMinors = [];
+            $sr = 0;   // Sr. No. runs on through the minor heads of one demand (1, 2, 3 ...), as in the sheet's own abstract
             foreach ($minors as $minorName => $m) {
                 $subs = $m['subs'];
                 uasort($subs, fn ($a, $b) => $a['rank'] <=> $b['rank']);
@@ -230,7 +232,7 @@ class MonthlyReportData
                         $sl += $leaf['last_month'];
                         $sd += $leaf['during_month'];
                     }
-                    $outSubs[] = ['sr_no' => count($outSubs) + 1, 'name' => $subName, 'code' => $s['code'], 'objects' => $objects, 'total_last_month' => $sl, 'total_during_month' => $sd, 'total_progressive' => $sl + $sd];
+                    $outSubs[] = ['sr_no' => ++$sr, 'name' => $subName, 'code' => $s['code'], 'objects' => $objects, 'total_last_month' => $sl, 'total_during_month' => $sd, 'total_progressive' => $sl + $sd];
                     $ml += $sl;
                     $md += $sd;
                 }

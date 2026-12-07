@@ -8,7 +8,9 @@
         <div class="flex flex-wrap items-center gap-2">
             <a class="secondary-button" href="{{ route('division.advices.index') }}">&larr; Advices</a>
             <a class="primary-button" target="_blank" href="{{ route('division.advices.office-order', $adviceNo) }}">Office order (હુકમ)</a>
+            <a class="secondary-button" target="_blank" href="{{ route('division.advices.office-order', [$adviceNo, 'partywise' => 1]) }}">Office order with party-wise payment</a>
             <a class="secondary-button" target="_blank" href="{{ route('division.advices.detail-posting', $adviceNo) }}">Detail posting</a>
+            @foreach(\App\Http\Controllers\Admin\Finance\StatutoryReportController::ADVICE_KINDS as $k => [$t, $dsc])<a class="secondary-button" target="_blank" title="{{ $dsc }}" href="{{ route('division.advices.report', [$adviceNo, $k]) }}">{{ $t }}</a>@endforeach
             <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', $adviceNo) }}">Treasury payment report</a>
             <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', [$adviceNo, 'by' => 'range']) }}">Range-wise treasury payment</a>
             @if($vouchers->every(fn ($v) => $v->payment_mode === 'SNA'))<a class="secondary-button" href="{{ route('division.advices.bank-schedule', $adviceNo) }}">Bank schedules (cheque / NEFT)</a>@endif
