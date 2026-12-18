@@ -19,10 +19,10 @@ class MonthlyReportTest extends TestCase
         $response = $this->actingAs($divisionUser)->get(route('division.monthly-reports.index'));
 
         $response->assertStatus(200);
-        $response->assertSee('Generate and Download Monthly Reports:');
-        $response->assertSee('Month:');
-        $response->assertSee('Payment Mode:');
-        $response->assertSee('Bill Type:');
+        $response->assertSee('Build a monthly statement');
+        $response->assertSee('Month');
+        $response->assertSee('Payment Mode');
+        $response->assertSee('Bill Type');
         $response->assertSee('IFMS');
         $response->assertSee('SNA');
         $response->assertSee('એકથી વધુ સિલેક્ટ કરી શકો છો, તો તેનો ભેગો રિપોર્ટ ડાઉનલોડ થશે.');
@@ -36,7 +36,7 @@ class MonthlyReportTest extends TestCase
         $response->assertSee('Range Reports');
         $response->assertSee('Challan Report');
         $response->assertSee('Pay Slips');
-        $response->assertSee('Reports &amp; Statements Catalogue', false);
+        $response->assertSee('Reports &amp; Statements', false);
     }
 
     public function test_range_user_cannot_access_division_monthly_reports_page(): void

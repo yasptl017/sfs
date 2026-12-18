@@ -162,6 +162,56 @@
         box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
     }
 
+    .dashboard-entry-link {
+        display: flex;
+        min-height: 2.75rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: white;
+        padding: 0.55rem 0.75rem;
+        color: #334155;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+    }
+
+    .dashboard-entry-link::after {
+        content: '→';
+        color: var(--brand);
+    }
+
+    .dashboard-entry-link:hover {
+        border-color: #a7f3d0;
+        background: var(--brand-soft);
+        color: var(--brand-dark);
+    }
+
+    .dashboard-entry-link:focus-visible,
+    .dashboard-launch-card:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    .dashboard-launch-card {
+        display: flex;
+        min-height: 9.5rem;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 1rem;
+        box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .dashboard-launch-card:hover {
+        border-color: #a7f3d0;
+        box-shadow: 0 4px 12px rgb(15 23 42 / 0.08);
+    }
+
     .form-label {
         margin-bottom: 0.4rem;
         display: block;

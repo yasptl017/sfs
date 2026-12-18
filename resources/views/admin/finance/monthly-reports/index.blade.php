@@ -1,123 +1,43 @@
 <x-layouts.admin title="Monthly Reports | Forest Inventory" heading="Monthly Reports" subheading="Division Finance System - Generate &amp; Download Statutory Monthly Accounts">
     <style>
-        .monthly-blue-card {
-            background-color: #5db6eb !important;
-            border-radius: 1.25rem !important;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
-        }
-        .monthly-green-card {
-            background-color: #6bcc6f !important;
-            border-radius: 1rem !important;
-        }
-        .monthly-label-blue {
-            color: #003884 !important;
-            font-weight: 800 !important;
-            font-size: 0.95rem !important;
-            text-align: center !important;
-            display: block !important;
-            margin-bottom: 0.35rem !important;
-            text-decoration: underline !important;
-            text-decoration-color: #003884 !important;
-        }
-        .monthly-input-field {
-            border: 2px solid #ffffff !important;
-            border-radius: 0.5rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.5rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            width: 100% !important;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
-        }
-        .monthly-input-field:focus {
-            outline: none !important;
-            border-color: #003884 !important;
-            box-shadow: 0 0 0 3px rgba(0, 56, 132, 0.25) !important;
-        }
         .monthly-multiselect {
-            min-height: 5.5rem !important;
-            max-height: 8rem !important;
-            border: 2px solid #ffffff !important;
-            border-radius: 0.5rem !important;
-            padding: 0.35rem !important;
-            background: #ffffff !important;
-            font-size: 0.875rem !important;
-            font-weight: 600 !important;
-            color: #1e293b !important;
-            width: 100% !important;
+            min-height: 9rem;
+            background-image: none;
         }
-        .monthly-multiselect option {
-            padding: 0.35rem 0.5rem !important;
-            border-radius: 0.25rem !important;
-            margin-bottom: 0.15rem !important;
+        .monthly-report-action {
+            display: flex;
+            width: 100%;
+            min-height: 4.25rem;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            text-align: left;
+            transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
         }
-        .monthly-multiselect option:checked {
-            background: #1877f2 linear-gradient(0deg, #1877f2 0%, #1877f2 100%) !important;
-            color: #ffffff !important;
+        .monthly-report-action:focus-visible {
+            outline: 3px solid rgb(16 185 129 / 0.35);
+            outline-offset: 2px;
         }
-        .monthly-tip-box {
-            background-color: #f0fdf4 !important;
-            border: 1.5px solid #86efac !important;
-            border-radius: 0.625rem !important;
-            color: #14532d !important;
-            padding: 0.65rem 0.75rem !important;
-            font-size: 0.8rem !important;
-            font-weight: 700 !important;
-            text-align: center !important;
-            line-height: 1.4 !important;
-        }
-        .btn-report-blue {
-            background-color: #1877f2 !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 0.875rem !important;
-            padding: 0.6rem 1rem !important;
-            border-radius: 0.5rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-            width: 100% !important;
-            text-align: center !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-        }
-        .btn-report-blue:hover {
-            background-color: #0d65d9 !important;
-            transform: translateY(-1px) !important;
-        }
-        .btn-report-blue:active {
-            transform: scale(0.98) !important;
-        }
-        .btn-report-dark {
-            background-color: #212529 !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 0.875rem !important;
-            padding: 0.6rem 1rem !important;
-            border-radius: 0.5rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
-            width: 100% !important;
-            text-align: center !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-        }
-        .btn-report-dark:hover {
-            background-color: #000000 !important;
-            transform: translateY(-1px) !important;
-        }
-        .btn-report-dark:active {
-            transform: scale(0.98) !important;
+        @media (prefers-reduced-motion: reduce) {
+            .monthly-report-action {
+                transition: none;
+            }
         }
     </style>
-    <p class="mb-4 text-sm text-slate-600"><a class="font-semibold text-emerald-700 underline" href="{{ route('reports.index') }}">&larr; Reports &amp; Statements Catalogue</a></p>
 
     <div class="space-y-6" id="monthlyReportModule"
         data-schemes-url="{{ route('division.monthly-reports.schemes') }}"
         data-preview-url="{{ route('division.monthly-reports.preview') }}"
         data-print-url="{{ route('division.monthly-reports.print') }}">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                Financial year {{ \App\Support\CurrentFinancialYear::model()->code }}
+            </span>
+        </div>
 
         @if(session('status'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between shadow-sm">
@@ -133,122 +53,119 @@
 
         <div id="monthlyAlertBox" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold shadow-sm"></div>
 
-        <!-- Section 1: Main "Generate and Download Monthly Reports:" Form Card (Balanced Horizontal & Vertical Layout) -->
-        <section class="max-w-3xl lg:max-w-4xl mx-auto">
-            <!-- Outer Sky-Blue Card -->
-            <div class="monthly-blue-card p-5 sm:p-6 text-slate-900 overflow-hidden transition-all">
-                <!-- Header -->
-                <div class="flex items-center justify-between pb-3 border-b border-sky-300/60 mb-5">
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-snug">
-                        Generate and Download Monthly Reports:
-                    </h2>
-                    <button type="button" id="closeMonthlyFormBtn" title="Close" class="text-slate-700 hover:text-slate-950 text-xl font-bold transition-colors focus:outline-none leading-none">
-                        ✕
-                    </button>
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 13h6M10 17h6"/></svg>
+                    </span>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-950">Build a monthly statement</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-5 text-slate-600">Choose a period and payment mode, then open the statement you need. Reports open in a new tab for printing or download.</p>
+                    </div>
                 </div>
+            </div>
 
-                <!-- Form Body -->
-                <form id="monthlyReportForm" method="GET" action="{{ route('division.monthly-reports.print') }}" target="_blank" class="space-y-4">
-                    <input type="hidden" name="report_type" id="reportTypeInput" value="form_53_abstract">
+            <form id="monthlyReportForm" method="GET" action="{{ route('division.monthly-reports.print') }}" target="_blank" class="space-y-6 p-5 sm:p-6">
+                <input type="hidden" name="report_type" id="reportTypeInput" value="form_53_abstract">
 
-                    <!-- 1. Month Field (Centered in Sky Blue Area) -->
-                    <div class="max-w-xs mx-auto mb-2">
-                        <label for="month" class="monthly-label-blue">
-                            Month:
-                        </label>
-                        <select id="month" name="month" class="monthly-input-field cursor-pointer text-center">
+                <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 md:grid-cols-3">
+                    <div>
+                        <label for="month" class="form-label">Month</label>
+                        <select id="month" name="month" class="form-select">
                             @foreach($months as $m)
                                 <option value="{{ $m }}" @selected($selectedMonth === $m)>{{ $m }}</option>
                             @endforeach
                         </select>
                     </div>
+                    <div>
+                        <label for="payment_mode" class="form-label">Payment Mode</label>
+                        <select id="payment_mode" name="payment_mode" class="form-select">
+                            <option value="" @selected(empty($selectedPaymentMode))>Select...</option>
+                            <option value="IFMS" @selected($selectedPaymentMode === 'IFMS')>IFMS</option>
+                            <option value="SNA" @selected($selectedPaymentMode === 'SNA')>SNA</option>
+                        </select>
+                    </div>
+                    <div class="md:row-span-2">
+                        <label id="dynamicFieldLabel" for="dynamic_select" class="form-label">Bill Type</label>
+                        <select multiple id="dynamic_select" name="bill_types[]" class="form-select monthly-multiselect" aria-describedby="monthlySelectionHelp"></select>
+                        <p id="monthlySelectionHelp" class="mt-2 text-xs leading-5 text-slate-500">એકથી વધુ સિલેક્ટ કરી શકો છો, તો તેનો ભેગો રિપોર્ટ ડાઉનલોડ થશે.</p>
+                    </div>
+                    <div class="flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs leading-5 text-emerald-900 md:col-span-2">
+                        <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11a.75.75 0 0 0-1.5 0v.5a.75.75 0 0 0 1.5 0V7Zm-1.5 3a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-1.5 0v-3Z" clip-rule="evenodd"/></svg>
+                        Select multiple bill types or schemes to combine them in one report.
+                    </div>
+                </div>
 
-                    <!-- Inner Green Card Container: Balanced 2-Column Grid -->
-                    <div class="monthly-green-card p-4 sm:p-5 shadow-sm border border-green-500/30">
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-                            
-                            <!-- Left Column: Controls (Payment Mode, Multi-Select, Tip Box) -->
-                            <div class="md:col-span-5 flex flex-col justify-between space-y-3.5">
-                                <!-- 2. Payment Mode -->
-                                <div>
-                                    <label for="payment_mode" class="monthly-label-blue">
-                                        Payment Mode:
-                                    </label>
-                                    <select id="payment_mode" name="payment_mode" class="monthly-input-field cursor-pointer text-center">
-                                        <option value="" @selected(empty($selectedPaymentMode))>Select...</option>
-                                        <option value="IFMS" @selected($selectedPaymentMode === 'IFMS')>IFMS</option>
-                                        <option value="SNA" @selected($selectedPaymentMode === 'SNA')>SNA</option>
-                                    </select>
-                                </div>
-
-                                <!-- 3. Dynamic Multi-Select Box (Bill Type for IFMS / Scheme for SNA) -->
-                                <div>
-                                    <label id="dynamicFieldLabel" for="dynamic_select" class="monthly-label-blue">
-                                        Bill Type:
-                                    </label>
-                                    <select multiple id="dynamic_select" name="bill_types[]" class="monthly-multiselect">
-                                        <!-- Populated dynamically based on Payment Mode -->
-                                    </select>
-                                </div>
-
-                                <!-- 4. Multi-Select Gujarati Tip Box -->
-                                <div class="monthly-tip-box shadow-sm">
-                                    ✨ એકથી વધુ સિલેક્ટ કરી શકો છો, તો તેનો ભેગો રિપોર્ટ ડાઉનલોડ થશે.
-                                </div>
-                            </div>
-
-                            <!-- Right Column: 8 Action Buttons in a 2-Column Grid -->
-                            <div class="md:col-span-7 flex flex-col justify-center">
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('form_53_abstract')">
-                                        Form-53 Abstract
-                                    </button>
-
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('deduction_reports')">
-                                        Deduction Reports
-                                    </button>
-
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('form_53_new')">
-                                        Form-53 New
-                                    </button>
-
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('deduction_reports_yearly')">
-                                        Deduction Reports Yearly (વાર્ષિક)
-                                    </button>
-
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('reconciliation')">
-                                        Reconciliation
-                                    </button>
-
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('gpf_nps_reports')">
-                                        GPF &amp; NPS Reports
-                                    </button>
-
-                                    <button type="button" class="btn-report-dark min-h-[44px]" onclick="triggerReportDownload('epayment_report')">
-                                        ePayment Report
-                                    </button>
-
-                                    <button type="button" class="btn-report-blue min-h-[44px]" onclick="triggerReportDownload('range_reports')">
-                                        Range Reports
-                                    </button>
-                                </div>
-                            </div>
-
+                <div class="space-y-5">
+                    <section class="space-y-3" aria-labelledby="monthlyStatementsHeading">
+                        <div>
+                            <h3 id="monthlyStatementsHeading" class="text-sm font-bold uppercase tracking-wide text-slate-700">Monthly Statements</h3>
+                            <p class="mt-1 text-xs text-slate-500">Statutory forms and month-end reconciliation.</p>
                         </div>
-                    </div>
+                        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <button type="button" class="monthly-report-action rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 text-emerald-950 hover:border-emerald-400 hover:bg-emerald-50" onclick="triggerReportDownload('form_53_abstract')">
+                                <span><span class="block font-bold">Form-53 Abstract</span><span class="mt-1 block text-xs font-normal text-emerald-800">Monthly abstract and D-36 details</span></span>
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('form_53_new')">
+                                <span><span class="block font-bold">Form-53 New</span><span class="mt-1 block text-xs font-normal text-slate-500">Generate the new Form-53 statement</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('reconciliation')">
+                                <span><span class="block font-bold">Reconciliation</span><span class="mt-1 block text-xs font-normal text-slate-500">Compare treasury and voucher figures</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                        </div>
+                    </section>
 
-                    <!-- 6. Action Buttons (Outside in Sky-Blue Area - Side by Side) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto pt-2">
-                        <button type="button" class="btn-report-dark min-h-[44px]" onclick="triggerReportDownload('challan_report')">
-                            Challan Report
-                        </button>
+                    <section class="space-y-3" aria-labelledby="deductionReportsHeading">
+                        <div>
+                            <h3 id="deductionReportsHeading" class="text-sm font-bold uppercase tracking-wide text-slate-700">Deductions &amp; Statutory Payments</h3>
+                            <p class="mt-1 text-xs text-slate-500">Tax, contribution and electronic payment reports.</p>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('deduction_reports')">
+                                <span><span class="block font-bold">Deduction Reports</span><span class="mt-1 block text-xs font-normal text-slate-500">Monthly deductions by selected bill type</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('deduction_reports_yearly')">
+                                <span><span class="block font-bold">Deduction Reports Yearly (વાર્ષિક)</span><span class="mt-1 block text-xs font-normal text-slate-500">Year-to-date deduction summary</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('gpf_nps_reports')">
+                                <span><span class="block font-bold">GPF &amp; NPS Reports</span><span class="mt-1 block text-xs font-normal text-slate-500">Contribution statements for GPF and NPS</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('epayment_report')">
+                                <span><span class="block font-bold">ePayment Report</span><span class="mt-1 block text-xs font-normal text-slate-500">Electronic payment details for the period</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('challan_report')">
+                                <span><span class="block font-bold">Challan Report</span><span class="mt-1 block text-xs font-normal text-slate-500">View challan-related monthly details</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('pay_slips')">
+                                <span><span class="block font-bold">Pay Slips</span><span class="mt-1 block text-xs font-normal text-slate-500">Generate employee payment slips</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                        </div>
+                    </section>
 
-                        <button type="button" class="btn-report-dark min-h-[44px]" onclick="triggerReportDownload('pay_slips')">
-                            Pay Slips
-                        </button>
-                    </div>
-                </form>
-            </div>
+                    <section class="space-y-3" aria-labelledby="rangeReportsHeading">
+                        <div>
+                            <h3 id="rangeReportsHeading" class="text-sm font-bold uppercase tracking-wide text-slate-700">Range Reports</h3>
+                            <p class="mt-1 text-xs text-slate-500">Statements grouped by range within the Division.</p>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                            <button type="button" class="monthly-report-action rounded-lg border border-slate-200 bg-white p-4 text-left text-slate-800 shadow-sm hover:border-emerald-300 hover:bg-emerald-50/40" onclick="triggerReportDownload('range_reports')">
+                                <span><span class="block font-bold">Range Reports</span><span class="mt-1 block text-xs font-normal text-slate-500">Generate reports for subordinate ranges</span></span>
+                                <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.69L10.22 5.03a.75.75 0 1 1 1.06-1.06l5.5 5.5a.75.75 0 0 1 0 1.06l-5.5 5.5a.75.75 0 1 1-1.06-1.06l4.22-4.22H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd"/></svg>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </form>
         </section>
 
         <!-- Section 2: Online Live Monthly Report Preview Section -->
@@ -303,7 +220,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        @foreach($recentReports as $index => $item)
+                        @forelse($recentReports as $index => $item)
                             <tr class="transition-colors hover:bg-emerald-50/40">
                                 <td class="text-center font-bold text-slate-900">{{ $index + 1 }}</td>
                                 <td>
@@ -329,7 +246,16 @@
                                     </div>
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="8" class="px-5 py-10 text-center">
+                                    <div class="mx-auto max-w-sm">
+                                        <p class="font-semibold text-slate-700">No recent statements to show</p>
+                                        <p class="mt-1 text-sm text-slate-500">Generated statement summaries will appear here.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -345,7 +271,6 @@
             const dynamicFieldLabel = document.getElementById('dynamicFieldLabel');
             const dynamicSelect = document.getElementById('dynamic_select');
             const reportTypeInput = document.getElementById('reportTypeInput');
-            const closeMonthlyFormBtn = document.getElementById('closeMonthlyFormBtn');
 
             const previewSection = document.getElementById('monthlyPreviewSection');
             const previewSheetContainer = document.getElementById('monthlySheetContainer');
@@ -356,6 +281,9 @@
 
             const ifmsOptions = @json($ifmsBillTypes);
             const snaOptions = @json($snaSchemes);
+            const initialBillTypes = @json($selectedBillTypes);
+            const initialSchemes = @json($selectedSchemes);
+            let useInitialSelections = true;
 
             const formatMoney = (amount) => {
                 return '₹ ' + Number(amount || 0).toLocaleString('en-IN', {
@@ -367,8 +295,8 @@
             // Dynamic Option Renderer based on Payment Mode
             function updateDynamicOptions() {
                 const mode = paymentModeSelect.value;
+                const selectedItems = useInitialSelections ? (mode === 'SNA' ? initialSchemes : initialBillTypes) : [];
                 dynamicSelect.innerHTML = '';
-                // the server reads bill_types[] (IFMS) or schemes[] (SNA); a box named items[] was never read, so Print / PDF / Excel always covered every bill type
                 dynamicSelect.name = mode === 'SNA' ? 'schemes[]' : 'bill_types[]';
 
                 if (mode === 'IFMS') {
@@ -377,7 +305,7 @@
                         const option = document.createElement('option');
                         option.value = opt;
                         option.textContent = opt;
-                        option.selected = true;
+                        option.selected = selectedItems.length === 0 || selectedItems.includes(opt);
                         dynamicSelect.appendChild(option);
                     });
                 } else if (mode === 'SNA') {
@@ -386,12 +314,13 @@
                         const option = document.createElement('option');
                         option.value = opt;
                         option.textContent = opt;
-                        option.selected = true;
+                        option.selected = selectedItems.length === 0 || selectedItems.includes(opt);
                         dynamicSelect.appendChild(option);
                     });
                 } else {
                     dynamicFieldLabel.textContent = 'Bill Type:';
                 }
+                useInitialSelections = false;
             }
 
             paymentModeSelect.addEventListener('change', function () {
@@ -401,13 +330,6 @@
 
             monthSelect.addEventListener('change', function () {
                 loadPreviewData(reportTypeInput.value);
-            });
-
-            // Close button resets form and hides preview
-            closeMonthlyFormBtn.addEventListener('click', function () {
-                form.reset();
-                updateDynamicOptions();
-                previewSection.classList.add('hidden');
             });
 
             btnClosePreview.addEventListener('click', function () {

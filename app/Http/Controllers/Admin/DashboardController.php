@@ -20,7 +20,7 @@ class DashboardController extends Controller
         }
         return view('admin.dashboard', [
             'rangeCount' => $user->isDivision() ? $user->ranges()->count() : null,
-            'divisionCount' => User::query()->where('role', 'division')->count(),
+            'divisionCount' => $user->isAdmin() ? User::query()->where('role', 'division')->count() : null,
             'recentRanges' => $user->isDivision()
                 ? $user->ranges()->latest()->limit(5)->get()
                 : collect(),

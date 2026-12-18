@@ -58,165 +58,204 @@
             </div>
         </div>
 
-        <!-- 3. Key Metrics & Stat Cards -->
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="stat-card">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Active Account</p>
-                <p class="mt-2 text-xl font-bold text-slate-950 truncate">{{ $user->name }}</p>
-                <p class="mt-1 text-xs font-semibold capitalize text-emerald-700">{{ $user->role }} level access</p>
-            </div>
-
-            @if($user->isDivision())
-                <div class="stat-card">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Ranges Under Division</p>
-                    <p class="mt-2 text-2xl font-black text-slate-950">{{ $rangeCount }}</p>
-                    <p class="mt-1 text-xs text-slate-500">Active subordinate range logins</p>
+        @if($user->isDivision() || $user->isRange())
+            <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-start gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 13h6M10 17h6"/></svg>
+                        </span>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-950">Start an entry</h2>
+                            <p class="mt-1 text-sm text-slate-600">Jump straight to voucher entry or registration tasks for this workspace.</p>
+                        </div>
+                    </div>
+                    @if($user->isDivision())
+                        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                            <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                            {{ $rangeCount }} {{ \Illuminate\Support\Str::plural('range', $rangeCount) }} under this Division
+                        </span>
+                    @endif
                 </div>
-            @elseif($user->isAdmin())
-                <div class="stat-card">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Access Level</p>
-                    <p class="mt-2 text-2xl font-black text-slate-950">System Admin</p>
-                    <p class="mt-1 text-xs text-slate-500">Division account management</p>
+
+                <div class="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
+                    <section class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                        <div class="mb-3 flex items-start gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-800">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Voucher Entry</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Choose the voucher category to record.</p>
+                            </div>
+                        </div>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <a class="dashboard-entry-link" href="{{ route('finance.tender-entries.index') }}">Tender Entry</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.free-entries.index') }}">Free Entry</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.d-wager-salary-entries.index') }}">D. Wagers Salary</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.d-wager-arrears-entries.index') }}">D. Wagers Arrears</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.wl-beneficiary-entries.index') }}">WL Beneficiary Entry</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.sf-beneficiary-entries.index') }}">SF Beneficiary Entry</a>
+                            <a class="dashboard-entry-link sm:col-span-2" href="{{ route('finance.bt-bill-entries.index') }}">B.T. Bill Entry</a>
+                        </div>
+                    </section>
+
+                    <section class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                        <div class="mb-3 flex items-start gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-800">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Registration Entry</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Open party or beneficiary registrations.</p>
+                            </div>
+                        </div>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <a class="dashboard-entry-link" href="{{ route('finance.registration.parties.index') }}">Party Registration</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.registration.wl-beneficiaries.index') }}">WL Beneficiary Registration</a>
+                            <a class="dashboard-entry-link sm:col-span-2" href="{{ route('finance.registration.sf-beneficiaries.index') }}">SF Beneficiary Registration</a>
+                        </div>
+                    </section>
                 </div>
-            @else
-                <div class="stat-card">
-                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Access Level</p>
-                    <p class="mt-2 text-2xl font-black text-slate-950">Range User</p>
-                    <p class="mt-1 text-xs text-slate-500">Finance &amp; plantation operations</p>
+            </section>
+        @elseif($user->isAdmin())
+            <section class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-950">Division administration</h2>
+                    <p class="mt-1 text-sm text-slate-600">Manage the division accounts that use this system.</p>
                 </div>
-            @endif
+                <div class="flex items-center gap-3">
+                    <span class="text-sm text-slate-600"><strong class="text-slate-950">{{ $divisionCount }}</strong> {{ \Illuminate\Support\Str::plural('division', $divisionCount) }}</span>
+                    <a href="{{ route('admin.divisions.index') }}" class="primary-button inline-flex items-center gap-2">
+                        Manage divisions
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </section>
+        @endif
 
-            <div class="stat-card">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Reporting Status</p>
-                <p class="mt-2 text-xl font-bold text-emerald-700">5 Suites Active</p>
-                <p class="mt-1 text-xs text-slate-500">40 statutory formats supported</p>
-            </div>
-
-            <div class="stat-card">
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-500">System Divisions</p>
-                <p class="mt-2 text-2xl font-black text-slate-950">{{ $divisionCount }}</p>
-                <p class="mt-1 text-xs text-slate-500">Administrative division units</p>
-            </div>
-        </div>
-
-        <!-- 4. Quick Action Report Cards Grid -->
+        @if($user->isDivision() || $user->isRange())
+        <!-- Report and operations workspaces -->
         <div class="space-y-3">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                ⚡ Quick Access Reporting &amp; Operations Suites
-            </h3>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-950">Report workspaces</h2>
+                    <p class="mt-1 text-sm text-slate-600">Open statutory statements and financial summaries.</p>
+                </div>
+                @if($user->isDivision() || $user->isRange())
+                    <a href="{{ route('reports.index') }}" class="inline-flex items-center gap-1 self-start text-sm font-semibold text-emerald-700 hover:text-emerald-900 sm:self-auto">
+                        Browse all reports <span aria-hidden="true">&rarr;</span>
+                    </a>
+                @endif
+            </div>
 
             @if($user->isDivision())
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <a href="{{ route('division.monthly-reports.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-emerald-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('division.monthly-reports.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
                             <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
                         <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Monthly Reports (Form 53 &amp; D-36)</h4>
                         <p class="text-xs text-slate-500 mt-1">6 Demand groups, progressive totals &amp; treasury reconciliation</p>
                     </a>
 
-                    <a href="{{ route('division.summary-reports.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-blue-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('division.summary-reports.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
-                            <span class="p-2 rounded-lg bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-blue-950">Grant Summary (10-Col Matrix)</h4>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Grant Summary (10-Col Matrix)</h4>
                         <p class="text-xs text-slate-500 mt-1">Sanctioned vs Released vs Progressive expenditure abstract</p>
                     </a>
 
-                    <a href="{{ route('division.final-voucher-cashbook.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-amber-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('division.final-voucher-cashbook.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
-                            <span class="p-2 rounded-lg bg-amber-50 text-amber-700 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-amber-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-amber-950">Final Vouchers &amp; Cashbook</h4>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Final Vouchers &amp; Cashbook</h4>
                         <p class="text-xs text-slate-500 mt-1">Form 35, Debit/Credit Cash Book, Title A4 &amp; Sticker A5</p>
                     </a>
 
-                    <a href="{{ route('division.bill-advice-reports.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-purple-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('division.bill-advice-reports.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
-                            <span class="p-2 rounded-lg bg-purple-50 text-purple-700 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-purple-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-purple-950">Bill / Advice Reports (Form 63)</h4>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Bill / Advice Reports (Form 63)</h4>
                         <p class="text-xs text-slate-500 mt-1">CMP bank transfers, DBT beneficiaries &amp; daily wager payslips</p>
                     </a>
                 </div>
             @elseif($user->isRange())
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <a href="{{ route('finance.voucher-print.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-emerald-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('finance.voucher-print.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
                             <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
                         <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Voucher Print (Form No. 35)</h4>
                         <p class="text-xs text-slate-500 mt-1">Range primary vouchers with items &amp; contractor certificate</p>
                     </a>
 
-                    <a href="{{ route('finance.abstract-print.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-blue-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('finance.abstract-print.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
-                            <span class="p-2 rounded-lg bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-blue-950">Abstract Print (Summary)</h4>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Abstract Print (Summary)</h4>
                         <p class="text-xs text-slate-500 mt-1">Docket expenditure breakdown by subhead &amp; object class</p>
                     </a>
 
-                    <a href="{{ route('finance.work-order-print.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-amber-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('finance.work-order-print.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
-                            <span class="p-2 rounded-lg bg-amber-50 text-amber-700 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+                            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-amber-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-amber-950">Work Order Print</h4>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Work Order Print</h4>
                         <p class="text-xs text-slate-500 mt-1">Formal sanctioned work orders with rates &amp; specifications</p>
                     </a>
 
-                    <a href="{{ route('finance.vavetar-register.index') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-purple-600 hover:shadow-md transition-all group">
+                    <a href="{{ route('finance.vavetar-register.index') }}" class="dashboard-launch-card group">
                         <div class="flex items-center justify-between pb-2">
-                            <span class="p-2 rounded-lg bg-purple-50 text-purple-700 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                            <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700 group-hover:bg-emerald-700 group-hover:text-white transition-colors">
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
                             </span>
-                            <span class="text-xs font-bold text-purple-600 opacity-0 group-hover:opacity-100 transition-opacity">Open &rarr;</span>
+                            <span class="text-xs font-semibold text-emerald-700">Open &rarr;</span>
                         </div>
-                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-purple-950">Vavetar Register</h4>
+                        <h4 class="text-sm font-bold text-slate-900 group-hover:text-emerald-950">Vavetar Register</h4>
                         <p class="text-xs text-slate-500 mt-1">Plantation daily activity log &amp; target vs achievement matrix</p>
                     </a>
                 </div>
             @endif
         </div>
+        @endif
 
-        <!-- 5. Recent Ranges / Permissions Panel -->
-        <div class="grid gap-4 xl:grid-cols-[1.35fr_.65fr]">
-            <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4 bg-slate-50/50">
-                    <div>
-                        <h2 class="font-bold text-slate-900">{{ $user->isAdmin() ? 'Division administration' : 'Recent range accounts' }}</h2>
-                        <p class="text-xs text-slate-500">{{ $user->isAdmin() ? 'Create and manage division login accounts.' : 'Range logins created by your division.' }}</p>
+        <!-- 5. Recent Range Accounts and Help -->
+        <div class="grid gap-4 {{ $user->isDivision() ? 'xl:grid-cols-[1.35fr_.65fr]' : 'xl:grid-cols-1' }}">
+            @if($user->isDivision())
+                <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                    <div class="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/50 px-5 py-4">
+                        <div>
+                            <h2 class="font-bold text-slate-900">Recent range accounts</h2>
+                            <p class="text-xs text-slate-500">The latest range logins created by your Division.</p>
+                        </div>
+                        <a class="secondary-button shrink-0 text-xs" href="{{ route('ranges.index') }}">Manage ranges</a>
                     </div>
-                    @if($user->isAdmin())
-                        <a class="secondary-button text-xs py-1 px-3" href="{{ route('admin.divisions.index') }}">Manage divisions</a>
-                    @elseif($user->isDivision())
-                        <a class="secondary-button text-xs py-1 px-3" href="{{ route('ranges.index') }}">Manage ranges</a>
-                    @endif
-                </div>
-                @if($user->isAdmin())
-                    <div class="p-5 text-sm text-slate-600">Each division manages its own ranges. The administrator manages division accounts only.</div>
-                @else
                     <div class="overflow-x-auto">
                         <table class="data-table">
                             <thead>
@@ -230,19 +269,19 @@
                                 @forelse($recentRanges as $range)
                                     <tr>
                                         <td class="font-bold text-slate-900">{{ $range->name }}</td>
-                                        <td class="font-mono text-emerald-800 font-semibold">{{ $range->username }}</td>
+                                        <td class="font-mono font-semibold text-emerald-800">{{ $range->username }}</td>
                                         <td>{{ $range->created_at->format('d M Y') }}</td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3" class="text-center text-slate-500 py-4">No range accounts created yet.</td>
+                                        <td colspan="3" class="py-6 text-center text-sm text-slate-500">No range accounts created yet.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
-                @endif
-            </div>
+                </div>
+            @endif
 
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
                 <h3 class="font-bold text-slate-900 text-sm">System Help &amp; Standards</h3>
