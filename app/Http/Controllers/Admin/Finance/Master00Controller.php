@@ -325,7 +325,7 @@ class Master00Controller extends Controller
     }
 
     // ------------------------------------------------------------------------------------------ 4. Unit Register (matrix: budget codes x ranges)
-    public function unitRegister(Request $request, string $variant = 'basic'): Response
+    public function unitRegister(Request $request): Response
     {
         $div = $this->division($request);
         $fy = CurrentFinancialYear::id();
@@ -345,13 +345,10 @@ class Master00Controller extends Controller
 
         $all = BudgetCode::query()->get();
         $codes = $all->sortBy('budget_code', SORT_NATURAL)->values();
-        $multi = $variant !== 'basic';
-        if ($multi) {
-            foreach (['wing', 'operating_head', 'scheme', 'budget_code', 'model'] as $col) {
-                $chosen = array_values(array_filter((array) $request->query($col, []), fn ($x) => $x !== '' && $x !== null));
-                if ($chosen) {
-                    $codes = $codes->filter(fn ($b) => in_array((string) $b->{$col}, $chosen, true))->values();
-                }
+        foreach (['wing', 'operating_head', 'scheme', 'budget_code', 'model'] as $col) {
+            $chosen = array_values(array_filter((array) $request->query($col, []), fn ($x) => $x !== '' && $x !== null));
+            if ($chosen) {
+                $codes = $codes->filter(fn ($b) => in_array((string) $b->{$col}, $chosen, true))->values();
             }
         }
 
@@ -373,7 +370,7 @@ class Master00Controller extends Controller
             }
         }
 
-        $wing = $variant === 'wing';
+        $wing = $request->boolean('show_wing');
         $columns = array_merge([['Sr', 'sr', 'number']], $wing ? [['Wing', 'wing']] : [], [['Budget Code', 'code'], ['Operating Head', 'head'], ['Scheme', 'scheme'], ['Object Class', 'class'], ['Model', 'model']]);
         foreach ($ranges as $r) {
             $columns[] = [$r->name, 'r'.$r->id, 'money'];
@@ -393,33 +390,58 @@ class Master00Controller extends Controller
                 $rows[] = $line;
             }
         }
-        $rows[] = $this->totalRow($rows, $columns, array_merge(array_map(fn ($r) => 'r'.$r->id, $ranges->all()), ['total']), 'Total');
-
-        $title = ['basic' => 'Unit Register', 'multi' => 'Unit Register 2.0', 'wing' => 'Wing-wise Unit Register'][$variant];
-        $opt = fn (string $col) => $all->pluck($col)->filter()->unique()->sort()->mapWithKeys(fn ($x) => [$x => $x])->all();
-        $filters = [['name' => 'metric', 'label' => 'Metric', 'type' => 'select', 'options' => ['expenditure' => 'Expenditure booked', 'entered' => 'Data entered', 'allotment' => 'Allotment'], 'default' => $metric],
-            ['name' => 'from', 'label' => 'From month', 'type' => 'select', 'options' => $this->monthOptions(), 'default' => $from], ['name' => 'to', 'label' => 'To month', 'type' => 'select', 'options' => $this->monthOptions(), 'default' => $to]];
-        if ($multi) {
-            $filters = array_merge($filters, [['name' => 'wing', 'label' => 'Wing', 'type' => 'multi', 'options' => $opt('wing')], ['name' => 'operating_head', 'label' => 'Operating head', 'type' => 'multi', 'options' => $opt('operating_head')],
-                ['name' => 'scheme', 'label' => 'Scheme', 'type' => 'multi', 'options' => $opt('scheme')], ['name' => 'budget_code', 'label' => 'Budget code', 'type' => 'multi', 'options' => $opt('budget_code')], ['name' => 'model', 'label' => 'Model', 'type' => 'multi', 'options' => $opt('model')]]);
+        $totalRow = $this->totalRow($rows, $columns, array_merge(array_map(fn ($r) => 'r'.$r->id, $ranges->all()), ['total']), 'Total');
+        if ($wing) {
+            $totalRow['wing'] = null;
+            $totalRow['code'] = 'Total';
         }
+        $rows[] = $totalRow;
+
+        $title = 'Unit Register';
+        $opt = fn (string $col) => $all->pluck($col)->filter()->unique()->sort()->mapWithKeys(fn ($x) => [$x => $x])->all();
+        $metricLabels = ['expenditure' => 'Expenditure booked', 'entered' => 'Data entered', 'allotment' => 'Allotment'];
+        $filters = [['name' => 'metric', 'label' => 'Metric', 'type' => 'select', 'options' => $metricLabels, 'default' => $metric]];
+        if ($metric !== 'allotment') {
+            $filters = array_merge($filters, [['name' => 'from', 'label' => 'From month', 'type' => 'select', 'options' => $this->monthOptions(), 'default' => $from],
+                ['name' => 'to', 'label' => 'To month', 'type' => 'select', 'options' => $this->monthOptions(), 'default' => $to]]);
+        }
+        $filters = array_merge($filters, [['name' => 'wing', 'label' => 'Wing filter', 'type' => 'multi', 'options' => $opt('wing')], ['name' => 'operating_head', 'label' => 'Operating head', 'type' => 'multi', 'options' => $opt('operating_head')],
+            ['name' => 'scheme', 'label' => 'Scheme', 'type' => 'multi', 'options' => $opt('scheme')], ['name' => 'budget_code', 'label' => 'Budget code', 'type' => 'multi', 'options' => $opt('budget_code')], ['name' => 'model', 'label' => 'Model', 'type' => 'multi', 'options' => $opt('model')],
+            ['name' => 'show_wing', 'label' => 'Show Wing column', 'type' => 'check']]);
+
+        $filterLines = ['Metric: '.$metricLabels[$metric]];
+        if ($metric !== 'allotment') {
+            $filterLines[] = "Months: $from to $to";
+        }
+        foreach (['wing' => 'Wing', 'operating_head' => 'Operating head', 'scheme' => 'Scheme', 'budget_code' => 'Budget code', 'model' => 'Model'] as $key => $label) {
+            $chosen = array_values(array_filter((array) $request->query($key, []), fn ($x) => $x !== '' && $x !== null));
+            if ($chosen) {
+                $filterLines[] = $label.': '.implode(', ', $chosen);
+            }
+        }
+        $filterLines[] = 'Wing column: '.($wing ? 'shown' : 'hidden');
+        $resultTotal = (float) $rows[count($rows) - 1]['total'];
 
         return $this->respond($request, [
             'title' => $title, 'filename' => str_replace(' ', '', $title).'_'.$metric,
-            'definition' => "Rows = budget codes, columns = the division's ranges, last column = row total. Expenditure booked = treasury-approved payable approved between the From and To months; data entered = payable of non-rejected vouchers entered in those months; allotment = total given to each range (months do not apply). Codes with nothing to show are left out.",
-            'filters' => $filters, 'columns' => $columns, 'rows' => $rows, 'filterLines' => ['Metric: '.$metric, "Months: $from to $to"],
-            'links' => array_values(array_filter([$variant !== 'basic' ? ['Unit Register', route('reports.unit-register')] : null, $variant !== 'multi' ? ['Unit Register 2.0', route('reports.unit-register-2')] : null, $variant !== 'wing' ? ['Wing-wise', route('reports.unit-register-wing')] : null])),
+            'definition' => 'Compare each budget code across the Division and its ranges.',
+            'note' => 'Expenditure uses treasury-approved payable in the selected months. Data entered uses non-rejected vouchers entered in that period. Allotment is assigned to each unit; months do not apply.',
+            'filters' => $filters, 'columns' => $columns, 'rows' => $rows, 'filterLines' => $filterLines,
+            'kpis' => [['Budget codes', $n, 'number'], ['Units', $ranges->count(), 'number'], ['Measure', $metricLabels[$metric], 'text'],
+                ['Period', $metric === 'allotment' ? 'Not applicable' : "$from to $to", 'text'], ['Total amount', $resultTotal, 'money']],
+            'resultCount' => $n, 'resultLabel' => 'budget codes', 'emptyMessage' => 'No budget codes match these filters. Try adjusting or clearing a filter.',
+            'clearUrl' => route('reports.unit-register'), 'tableClass' => 'unit-register-table',
         ]);
     }
 
-    public function unitRegister2(Request $request): Response
+    public function unitRegister2(Request $request): RedirectResponse
     {
-        return $this->unitRegister($request, 'multi');
+        return redirect()->route('reports.unit-register', $request->query());
     }
 
-    public function unitRegisterWing(Request $request): Response
+    public function unitRegisterWing(Request $request): RedirectResponse
     {
-        return $this->unitRegister($request, 'wing');
+        return redirect()->route('reports.unit-register', array_merge($request->query(), ['show_wing' => '1']));
     }
 
     // ------------------------------------------------------------------------------------------ Pending vouchers

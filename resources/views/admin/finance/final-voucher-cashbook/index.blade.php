@@ -1,4 +1,4 @@
-<x-layouts.admin title="Final Voucher Nos &amp; Form No. 35 &amp; Cashbook | Forest Inventory" heading="Final Voucher Nos &amp; Form No. 35 &amp; Cashbook" subheading="Division Finance System - Assign Final Voucher Numbers, Form No. 35, and Cash Book Ledgers">
+<x-layouts.admin title="Final Vouchers & Cashbook | Forest Inventory" heading="Final Vouchers & Cashbook" subheading="Assign final voucher numbers, generate Form No. 35, and prepare cashbooks">
     <style>
         .final-voucher-card {
             background: #ffffff !important;
@@ -17,12 +17,12 @@
             height: 100% !important;
         }
         .fv-label-blue {
-            color: #003884 !important;
-            font-weight: 800 !important;
-            font-size: 0.925rem !important;
-            text-align: center !important;
+            color: #334155 !important;
+            font-weight: 600 !important;
+            font-size: 0.875rem !important;
+            text-align: left !important;
             display: block !important;
-            margin-bottom: 0.35rem !important;
+            margin-bottom: 0.4rem !important;
         }
         .fv-select-field {
             border: 1.5px solid #cbd5e1 !important;
@@ -39,18 +39,18 @@
         }
         .fv-select-field:focus {
             outline: none !important;
-            border-color: #003884 !important;
-            box-shadow: 0 0 0 3px rgba(0, 56, 132, 0.2) !important;
+            border-color: #047857 !important;
+            box-shadow: 0 0 0 3px rgb(16 185 129 / 0.18) !important;
         }
         .btn-fv-blue {
-            background-color: #1877f2 !important;
+            background-color: #047857 !important;
             color: #ffffff !important;
             font-weight: 700 !important;
             font-size: 0.875rem !important;
             padding: 0.6rem 1rem !important;
             border-radius: 0.5rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 2px 4px rgba(24, 119, 242, 0.25) !important;
+            transition: background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
+            box-shadow: 0 1px 2px rgb(15 23 42 / 0.12) !important;
             width: 100% !important;
             text-align: center !important;
             display: inline-flex !important;
@@ -58,22 +58,22 @@
             justify-content: center !important;
         }
         .btn-fv-blue:hover {
-            background-color: #0d65d9 !important;
-            transform: translateY(-1px) !important;
-            box-shadow: 0 4px 8px rgba(24, 119, 242, 0.35) !important;
+            background-color: #065f46 !important;
+            box-shadow: 0 2px 4px rgb(15 23 42 / 0.16) !important;
         }
         .btn-fv-blue:active {
-            transform: scale(0.98) !important;
+            transform: translateY(1px) !important;
         }
         .btn-fv-cyan {
-            background-color: #00c2cb !important;
-            color: #ffffff !important;
+            background-color: #ffffff !important;
+            border: 1px solid #a7f3d0 !important;
+            color: #047857 !important;
             font-weight: 700 !important;
             font-size: 0.875rem !important;
             padding: 0.6rem 1rem !important;
             border-radius: 0.5rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 2px 4px rgba(0, 194, 203, 0.25) !important;
+            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out !important;
+            box-shadow: 0 1px 2px rgb(15 23 42 / 0.08) !important;
             width: 100% !important;
             text-align: center !important;
             display: inline-flex !important;
@@ -81,25 +81,23 @@
             justify-content: center !important;
         }
         .btn-fv-cyan:hover {
-            background-color: #00a9b1 !important;
-            transform: translateY(-1px) !important;
-            box-shadow: 0 4px 8px rgba(0, 194, 203, 0.35) !important;
+            background-color: #ecfdf5 !important;
+            border-color: #34d399 !important;
         }
         .btn-fv-cyan:active {
-            transform: scale(0.98) !important;
+            transform: translateY(1px) !important;
         }
         .merge-box-blue {
-            border: 1.5px solid #60a5fa !important;
+            border: 1px solid #a7f3d0 !important;
             border-radius: 0.625rem !important;
             background: #ffffff !important;
             padding: 0.65rem 0.75rem !important;
             cursor: pointer !important;
-            transition: all 0.15s ease-in-out !important;
+            transition: border-color 0.15s ease-in-out, background-color 0.15s ease-in-out !important;
         }
         .merge-box-blue:hover {
-            border-color: #2563eb !important;
-            background: #eff6ff !important;
-            transform: translateY(-1px) !important;
+            border-color: #34d399 !important;
+            background: #ecfdf5 !important;
         }
         .merge-box-gray {
             border: 1.5px solid #cbd5e1 !important;
@@ -213,7 +211,7 @@
                             <!-- 2. Scheme Merging Action Cards -->
                             <div class="md:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div class="merge-box-blue flex flex-col justify-center text-center" onclick="openMergeModal()">
-                                    <span class="text-xs font-bold text-blue-700 leading-tight">Merge schemes for Form 35 &amp; Cashbook</span>
+                                    <span class="text-xs font-bold text-emerald-800 leading-tight">Merge schemes for Form 35 &amp; Cashbook</span>
                                     <span class="text-[11px] text-slate-600 font-medium pt-1 leading-snug">જો તમારે ૨ કે વધારે સ્કીમોને ભેગી કરીને ફોર્મ નં. ૩૫ અને કેશબુક ડાઉનલોડ કરવી હોય તો અહીં ક્લિક કરો.</span>
                                 </div>
                                 <div class="merge-box-gray flex flex-col justify-center text-center" onclick="openGroupsModal()">
@@ -275,7 +273,7 @@
                         <div class="fv-section-card space-y-3">
                             <div class="space-y-2 text-center">
                                 <div class="flex justify-center">
-                                    <span class="inline-flex items-center px-4 py-1 rounded bg-[#1877f2] text-white text-xs font-extrabold uppercase tracking-wide shadow-sm">
+                                    <span class="inline-flex items-center px-4 py-1 rounded bg-emerald-700 text-white text-xs font-extrabold uppercase tracking-wide shadow-sm">
                                         Sorted
                                     </span>
                                 </div>
@@ -389,7 +387,7 @@
         <section id="fvPreviewSection" class="hidden rounded-xl border border-emerald-100 bg-white shadow-sm overflow-hidden mt-8">
             <div class="flex flex-wrap items-center justify-between border-b border-emerald-100 px-5 py-4 bg-emerald-50/40 gap-3">
                 <div class="flex items-center gap-3">
-                    <span id="fvPreviewBadge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    <span id="fvPreviewBadge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Form-35
                     </span>
                     <h3 id="fvPreviewTitle" class="text-base font-semibold text-slate-950">Report Preview</h3>
@@ -445,7 +443,7 @@
                             <tr class="transition-colors hover:bg-emerald-50/40">
                                 <td class="text-center font-bold text-slate-700">{{ $idx + 1 }}</td>
                                 <td>
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                         {{ $v['month'] }}
                                     </span>
                                 </td>
@@ -493,17 +491,17 @@
                 <div>
                     <label class="form-label font-bold text-slate-800">Select Schemes to Merge:</label>
                     <div class="space-y-2 max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-3 bg-slate-50 text-xs font-semibold">
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="rounded text-blue-600"> 2406- National Bamboo Mission</label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="rounded text-blue-600"> 2406- National Bamboo Mission (SCP)</label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="rounded text-blue-600"> Agroforestry Under Mission</label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="rounded text-blue-600"> DCP Nursery Scheme</label>
-                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="rounded text-blue-600"> RDFL Plantation</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="rounded text-emerald-700"> 2406- National Bamboo Mission</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked class="rounded text-emerald-700"> 2406- National Bamboo Mission (SCP)</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="rounded text-emerald-700"> Agroforestry Under Mission</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="rounded text-emerald-700"> DCP Nursery Scheme</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="rounded text-emerald-700"> RDFL Plantation</label>
                     </div>
                 </div>
             </div>
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
                 <button type="button" onclick="closeMergeModal()" class="secondary-button text-xs py-2 px-4">Cancel</button>
-                <button type="button" onclick="saveMergeGroup()" class="primary-button text-xs py-2 px-4 bg-blue-600 hover:bg-blue-700">Save Merged Group</button>
+                <button type="button" onclick="saveMergeGroup()" class="primary-button text-xs py-2 px-4 bg-emerald-700 hover:bg-emerald-800">Save Merged Group</button>
             </div>
         </div>
     </div>
@@ -520,7 +518,7 @@
                     <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1">
                         <div class="flex items-center justify-between">
                             <h4 class="text-xs font-bold text-slate-900">{{ $grp['name'] }}</h4>
-                            <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Active</span>
+                            <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Active</span>
                         </div>
                         <p class="text-[11px] text-slate-600 font-medium">{{ implode(', ', $grp['schemes']) }}</p>
                     </div>
@@ -652,7 +650,18 @@
             };
 
             function renderFvSheet(type, data) {
-                previewReportBadge.textContent = data.report_type.toUpperCase();
+                previewReportBadge.textContent = ({
+                    form_35: 'Form No. 35',
+                    vouchers_sorted: 'Sorted vouchers',
+                    cashbook: 'Cash book',
+                    cashbook_credit: 'Cash book credit',
+                    cashbook_debit: 'Cash book debit',
+                    cashbook_title: 'Cash book title',
+                    cashbook_sticker: 'Cash book sticker',
+                    cashbook_certificate: 'Cash book certificate',
+                    range_form_35: 'Range Form No. 35',
+                    range_cashbook: 'Range cash book'
+                })[type] || data.report_type.replace(/_/g, ' ');
                 previewTitle.textContent = `${data.report_title} (${data.month} - ${data.payment_mode})`;
 
                 let tableHtml = '';
@@ -667,9 +676,9 @@
                                 <span class="text-[11px] text-slate-600 font-bold block uppercase">Opening Balance</span>
                                 <span class="text-sm font-extrabold text-slate-950 font-mono">${formatMoney(sum.opening_balance)}</span>
                             </div>
-                            <div class="rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-center">
-                                <span class="text-[11px] text-blue-700 font-bold block uppercase">Total Receipts (આવક)</span>
-                                <span class="text-sm font-extrabold text-blue-900 font-mono">${formatMoney(sum.total_receipts)}</span>
+                            <div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-center">
+                                <span class="text-[11px] text-emerald-800 font-bold block uppercase">Total Receipts (આવક)</span>
+                                <span class="text-sm font-extrabold text-emerald-900 font-mono">${formatMoney(sum.total_receipts)}</span>
                             </div>
                             <div class="rounded-lg border border-rose-200 bg-rose-50/60 p-3 text-center">
                                 <span class="text-[11px] text-rose-700 font-bold block uppercase">Total Payments (ખર્ચ)</span>
@@ -697,7 +706,7 @@
                             <tbody>
                                 ${data.entries.map(e => `
                                     <tr class="border-b border-slate-200">
-                                        <td class="p-2 border border-slate-300 text-center font-bold font-mono text-blue-900">${e.voucher_no}</td>
+                                        <td class="p-2 border border-slate-300 text-center font-bold font-mono text-emerald-900">${e.voucher_no}</td>
                                         <td class="p-2 border border-slate-300 text-center">${e.date}</td>
                                         <td class="p-2 border border-slate-300">
                                             <span class="font-bold text-slate-900 block">${e.budget_code}</span>
@@ -739,7 +748,7 @@
                             <tbody>
                                 ${data.entries.map(e => `
                                     <tr class="border-b border-slate-200">
-                                        <td class="p-2 border border-slate-300 text-center font-bold font-mono text-blue-900">${e.voucher_no}</td>
+                                        <td class="p-2 border border-slate-300 text-center font-bold font-mono text-emerald-900">${e.voucher_no}</td>
                                         <td class="p-2 border border-slate-300 text-center font-mono text-slate-600">${e.original_voucher_no}</td>
                                         <td class="p-2 border border-slate-300">
                                             <span class="font-bold text-slate-900 block">${e.range_name}</span>
@@ -774,7 +783,7 @@
                         </h3>
                         <div class="flex flex-wrap justify-between items-center text-xs text-slate-700 pt-3 border-t border-slate-200 mt-2 font-semibold gap-2">
                             <span><strong>Month:</strong> ${data.month}</span>
-                            <span><strong>Payment Mode:</strong> <span class="text-blue-900 font-bold">${data.payment_mode}</span></span>
+                            <span><strong>Payment Mode:</strong> <span class="text-emerald-900 font-bold">${data.payment_mode}</span></span>
                             <span><strong>Range:</strong> ${data.range_name}</span>
                             <span><strong>Date:</strong> ${data.generated_at}</span>
                         </div>

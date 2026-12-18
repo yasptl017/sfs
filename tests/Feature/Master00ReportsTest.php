@@ -107,14 +107,29 @@ class Master00ReportsTest extends TestCase
         $e = $this->spec($this->actingAs($this->division)->get(route('reports.unit-register', ['metric' => 'expenditure', 'from' => 'Apr', 'to' => 'Jun']))->assertOk());
         $t = collect($e['rows'])->last();
         $this->assertSame([77.0, 200.0, 0.0, 277.0], [$t['r'.$this->division->id], $t['r'.$this->r1->id], $t['r'.$this->r2->id], $t['total']]);
+        $this->assertSame(1, $e['resultCount']);
         $this->assertSame('Division', $e['columns'][6][0]);   // first unit column, before Idar
         $lc = collect($this->spec($this->actingAs($this->division)->get(route('reports.lc-sheet', ['month' => 'Jun'])))['rows'])->last();
         $this->assertSame($lc['total'], $t['total']);   // the unit register ties to the LC sheet
-        $a = $this->spec($this->actingAs($this->division)->get(route('reports.unit-register-2', ['metric' => 'allotment', 'wing' => ['FM']]))->assertOk());
+        $filters = ['metric' => 'allotment', 'wing' => ['FM']];
+        $this->actingAs($this->division)->get(route('reports.unit-register-2', $filters))
+            ->assertRedirect(route('reports.unit-register', $filters));
+        $a = $this->spec($this->actingAs($this->division)->get(route('reports.unit-register', $filters))->assertOk());
         $this->assertSame(1100.0, collect($a['rows'])->last()['total']);   // 600 + 200 + Division 300
-        $none = $this->spec($this->actingAs($this->division)->get(route('reports.unit-register-wing', ['metric' => 'allotment', 'wing' => ['Research']]))->assertOk());
+        $wingFilters = ['metric' => 'allotment', 'wing' => ['Research']];
+        $this->actingAs($this->division)->get(route('reports.unit-register-wing', $wingFilters))
+            ->assertRedirect(route('reports.unit-register', $wingFilters + ['show_wing' => '1']));
+        $none = $this->spec($this->actingAs($this->division)->get(route('reports.unit-register', $wingFilters + ['show_wing' => '1']))->assertOk());
         $this->assertCount(1, $none['rows']);   // only the total row
-        $this->assertSame('Wing', $this->spec($this->actingAs($this->division)->get(route('reports.unit-register-wing')))['columns'][1][0]);
+        $shownWing = $this->spec($this->actingAs($this->division)->get(route('reports.unit-register', ['show_wing' => '1'])));
+        $this->assertSame('Unit Register', $shownWing['title']);
+        $this->assertSame('Wing', $shownWing['columns'][1][0]);
+        $this->assertSame('Total', collect($shownWing['rows'])->last()['code']);
+        $this->assertContains(['name' => 'show_wing', 'label' => 'Show Wing column', 'type' => 'check'], $shownWing['filters']);
+
+        $empty = $this->actingAs($this->division)->get(route('reports.unit-register', ['wing' => ['Research']]))
+            ->assertOk()->assertSee('No matching results')->assertSee('No budget codes match these filters.');
+        $this->assertSame(0, $empty->viewData('spec')['resultCount']);
     }
 
     public function test_advice_range_cross_tab_and_register(): void

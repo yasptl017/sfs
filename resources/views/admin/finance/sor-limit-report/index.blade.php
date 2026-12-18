@@ -1,4 +1,4 @@
-<x-layouts.admin title="SOR Limit Report | Forest Inventory" heading="SOR Limit Report" subheading="Range Finance System - Schedule of Rates (SOR) Limit Verification &amp; Expenditure Monitoring">
+<x-layouts.admin title="SOR Limit Report | Forest Inventory" heading="SOR Limit Report" subheading="Range Finance System - Schedule of Rates (SOR) Limit Verification & Expenditure Monitoring">
     <style>
         .maroon-border-field {
             border: 2px solid #5c0606 !important;

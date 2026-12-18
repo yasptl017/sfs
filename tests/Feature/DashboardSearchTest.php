@@ -24,6 +24,13 @@ class DashboardSearchTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Quick search');
         $response->assertSee('omniSearchInput');
+        $response->assertSee('aria-label="Primary navigation"', false);
+        $response->assertSee('Skip to main content');
+        $response->assertSee('id="divisionVoucherEntryNavigation"', false);
+        $response->assertSee('aria-controls="divisionVoucherEntryNavigationLinks"', false);
+        $response->assertSee('Office Setup &amp; Reference Data', false);
+        $response->assertSee('aria-current="page"', false);
+        $response->assertDontSee('href="#"', false);
         $response->assertSee('Start an entry');
         $response->assertSee('Tender Entry');
         $response->assertSee('Party Registration');
@@ -43,6 +50,9 @@ class DashboardSearchTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Quick search');
         $response->assertSee('omniSearchInput');
+        $response->assertSee('Range finance');
+        $response->assertSee('id="rangeVoucherEntryNavigation"', false);
+        $response->assertDontSee('href="#"', false);
         $response->assertSee('Start an entry');
         $response->assertSee('Voucher Entry');
         $response->assertDontSee('Recent range accounts');
@@ -63,6 +73,9 @@ class DashboardSearchTest extends TestCase
         $response->assertSee('Division Accounts Administration');
         $response->assertSee('Budget Codes Master');
         $response->assertSee('Division administration');
+        $response->assertSee('System administration');
+        $response->assertSee('aria-controls=', false);
+        $response->assertDontSee('href="#"', false);
         $response->assertDontSee('Report workspaces');
     }
 }

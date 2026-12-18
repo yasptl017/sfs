@@ -1,44 +1,45 @@
-<x-layouts.admin title="Summary Reports | Forest Inventory" heading="Summary Reports" subheading="Division Finance System - Scheme &amp; Grant vs Expenditure Analysis">
+<x-layouts.admin title="Summary Reports | Forest Inventory" heading="Summary Reports" subheading="Division Finance System - Scheme & Grant vs Expenditure Analysis">
     <style>
         .summary-card {
-            background-color: #5db6eb !important;
-            border-radius: 1.25rem !important;
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+            background-color: #ffffff !important;
+            border: 1px solid #d1fae5 !important;
+            border-radius: 0.75rem !important;
+            box-shadow: 0 1px 3px rgb(15 23 42 / 0.08) !important;
         }
         .summary-inner-card {
-            background-color: #6bcc6f !important;
-            border-radius: 1rem !important;
+            background-color: #f0fdf4 !important;
+            border: 1px solid #d1fae5 !important;
+            border-radius: 0.75rem !important;
         }
         .summary-label {
-            color: #003884 !important;
-            font-weight: 800 !important;
-            font-size: 0.95rem !important;
-            text-align: center !important;
+            color: #334155 !important;
+            font-weight: 600 !important;
+            font-size: 0.875rem !important;
+            text-align: left !important;
             display: block !important;
-            margin-bottom: 0.35rem !important;
-            text-decoration: underline !important;
-            text-decoration-color: #003884 !important;
+            margin-bottom: 0.4rem !important;
         }
         .summary-input {
-            border: 2px solid #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
             border-radius: 0.5rem !important;
             color: #0f172a !important;
             background-color: #ffffff !important;
-            padding: 0.5rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
+            padding: 0.65rem 0.8rem !important;
+            font-size: 0.9rem !important;
+            font-weight: 500 !important;
             width: 100% !important;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.05) !important;
+            text-align: left !important;
+            box-shadow: none !important;
         }
         .btn-summary-blue {
-            background-color: #1877f2 !important;
+            background-color: #047857 !important;
             color: #ffffff !important;
             font-weight: 700 !important;
             font-size: 0.875rem !important;
             padding: 0.75rem 1rem !important;
             border-radius: 0.5rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+            transition: background-color 0.15s ease-in-out !important;
+            box-shadow: 0 1px 2px rgb(15 23 42 / 0.12) !important;
             width: 100% !important;
             text-align: center !important;
             display: inline-flex !important;
@@ -46,18 +47,18 @@
             justify-content: center !important;
         }
         .btn-summary-blue:hover {
-            background-color: #0d65d9 !important;
-            transform: translateY(-1px) !important;
+            background-color: #065f46 !important;
         }
         .btn-summary-dark {
-            background-color: #212529 !important;
-            color: #ffffff !important;
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #334155 !important;
             font-weight: 700 !important;
             font-size: 0.875rem !important;
             padding: 0.75rem 1rem !important;
             border-radius: 0.5rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out !important;
+            box-shadow: 0 1px 2px rgb(15 23 42 / 0.08) !important;
             width: 100% !important;
             text-align: center !important;
             display: inline-flex !important;
@@ -65,8 +66,8 @@
             justify-content: center !important;
         }
         .btn-summary-dark:hover {
-            background-color: #000000 !important;
-            transform: translateY(-1px) !important;
+            background-color: #f8fafc !important;
+            border-color: #94a3b8 !important;
         }
     </style>
 
@@ -136,7 +137,7 @@
         <section id="summaryPreviewSection" class="rounded-xl border border-emerald-100 bg-white shadow-sm overflow-hidden mt-8">
             <div class="flex flex-wrap items-center justify-between border-b border-emerald-100 px-5 py-4 bg-emerald-50/40 gap-3">
                 <div class="flex items-center gap-3">
-                    <span id="previewReportBadge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    <span id="previewReportBadge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Summary Abstract
                     </span>
                     <h3 id="previewTitle" class="text-base font-semibold text-slate-950">Summary Report Preview</h3>
@@ -219,7 +220,11 @@
 
             function renderPreview(data) {
                 previewSection.classList.remove('hidden');
-                previewReportBadge.textContent = data.report_type;
+                previewReportBadge.textContent = ({
+                    summary_abstract: 'Summary abstract',
+                    summary_merged_salary: 'Summary with salary',
+                    summary_only_lc: 'Summary (LC work only)'
+                })[data.report_type] || data.report_type;
                 previewTitle.textContent = `${data.report_title} (${data.month} - ${data.payment_mode})`;
 
                 if (data.report_type === 'summary_abstract') {

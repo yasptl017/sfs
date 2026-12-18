@@ -9,6 +9,25 @@
 }
 
 @layer components {
+    .skip-link {
+        position: fixed;
+        top: 0.75rem;
+        left: 0.75rem;
+        z-index: 60;
+        transform: translateY(-180%);
+        border-radius: 0.5rem;
+        background: var(--brand-dark);
+        padding: 0.65rem 0.9rem;
+        color: white;
+        font-size: 0.875rem;
+        font-weight: 700;
+        box-shadow: 0 4px 12px rgb(15 23 42 / 0.2);
+    }
+
+    .skip-link:focus {
+        transform: translateY(0);
+    }
+
     .admin-shell {
         display: grid;
         grid-template-columns: 17rem minmax(0, 1fr);
@@ -82,10 +101,11 @@
     }
 
     .nav-section-title {
-        padding: 1rem 0.75rem 0.35rem;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0;
+        margin-top: 0.65rem;
+        padding: 0.8rem 0.75rem 0.3rem;
+        font-size: 0.67rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
         text-transform: uppercase;
         color: rgb(100 116 139);
     }
@@ -97,6 +117,11 @@
 
     .nav-group summary::-webkit-details-marker {
         display: none;
+    }
+
+    .nav-group summary:focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
     }
 
     .nav-link .chevron {
@@ -135,6 +160,32 @@
     .nav-submenu a.active {
         background: rgb(236 253 245);
         color: rgb(4 120 87);
+    }
+
+    .nav-submenu-heading {
+        padding: 0.5rem 0.55rem 0.2rem;
+        color: #64748b;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 1.25;
+        text-transform: uppercase;
+    }
+
+    .nav-submenu > .nav-link {
+        min-width: 0;
+        border-radius: 0.45rem;
+        padding: 0.5rem 0.55rem;
+        font-size: 0.82rem;
+        line-height: 1.25;
+    }
+
+    .nav-submenu > .nav-link svg {
+        display: none;
+    }
+
+    .nav-submenu > .nav-link.active::before {
+        left: -0.55rem;
     }
 
     .icon-button {
@@ -240,6 +291,12 @@
         background-repeat: no-repeat;
         background-size: 5px 5px, 5px 5px;
         padding-right: 2.4rem;
+    }
+
+    .form-select[multiple] {
+        appearance: auto;
+        background-image: none;
+        padding-right: 0.85rem;
     }
 
     .form-textarea {
@@ -434,11 +491,15 @@
         position: fixed;
         left: 0;
         width: min(17rem, 86vw);
+        visibility: hidden;
         transform: translateX(-100%);
+        transition: transform 180ms ease, visibility 0s linear 180ms;
     }
 
     .admin-shell.mobile-open .sidebar {
+        visibility: visible;
         transform: translateX(0);
+        transition: transform 180ms ease;
     }
 
     .admin-shell.is-collapsed .brand-copy,
@@ -470,6 +531,15 @@
 
     .admin-shell.mobile-open .mobile-shade {
         display: block;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-shell,
+    .sidebar,
+    .nav-link,
+    .nav-link .chevron {
+        transition: none;
     }
 }
 

@@ -1,5 +1,6 @@
 const shell = document.getElementById('adminShell');
 const toggle = document.getElementById('sidebarToggle');
+const sidebar = document.getElementById('sidebar');
 const shade = document.getElementById('mobileShade');
 
 if (shell && toggle) {
@@ -9,7 +10,35 @@ if (shell && toggle) {
         shell.classList.add('is-collapsed');
     }
 
-    const closeMobile = () => shell.classList.remove('mobile-open');
+    const syncToggleState = () => {
+        const expanded = desktopQuery.matches
+            ? !shell.classList.contains('is-collapsed')
+            : shell.classList.contains('mobile-open');
+        const sidebarAvailable = desktopQuery.matches || shell.classList.contains('mobile-open');
+
+        toggle.setAttribute('aria-expanded', String(expanded));
+        toggle.setAttribute('aria-label', expanded ? 'Close navigation' : 'Open navigation');
+
+        if (sidebarAvailable) {
+            sidebar?.removeAttribute('inert');
+            sidebar?.removeAttribute('aria-hidden');
+        } else {
+            sidebar?.setAttribute('inert', '');
+            sidebar?.setAttribute('aria-hidden', 'true');
+        }
+    };
+
+    const closeMobile = () => {
+        const focusWasInSidebar = sidebar?.contains(document.activeElement);
+        shell.classList.remove('mobile-open');
+        syncToggleState();
+
+        if (focusWasInSidebar) {
+            toggle.focus();
+        }
+    };
+
+    syncToggleState();
 
     toggle.addEventListener('click', () => {
         if (desktopQuery.matches) {
@@ -18,13 +47,20 @@ if (shell && toggle) {
                 'forest-sidebar',
                 shell.classList.contains('is-collapsed') ? 'collapsed' : 'expanded',
             );
-            return;
+        } else {
+            shell.classList.toggle('mobile-open');
         }
 
-        shell.classList.toggle('mobile-open');
+        syncToggleState();
     });
 
     shade?.addEventListener('click', closeMobile);
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && shell.classList.contains('mobile-open')) {
+            closeMobile();
+        }
+    });
 
     desktopQuery.addEventListener('change', (event) => {
         shell.classList.remove('mobile-open');
@@ -34,6 +70,8 @@ if (shell && toggle) {
         } else if (localStorage.getItem('forest-sidebar') === 'collapsed') {
             shell.classList.add('is-collapsed');
         }
+
+        syncToggleState();
     });
 }
 

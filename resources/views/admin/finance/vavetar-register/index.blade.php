@@ -1,4 +1,4 @@
-<x-layouts.admin title="Vavetar Register | Forest Inventory" heading="Vavetar Register" subheading="Range Finance System - Plantation &amp; Afforestation Expenditure Register">
+<x-layouts.admin title="Vavetar Register | Forest Inventory" heading="Vavetar Register" subheading="Range Finance System - Plantation & Afforestation Expenditure Register">
     <style>
         .maroon-border-field {
             border: 2px solid #5c0606 !important;

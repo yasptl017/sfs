@@ -54,8 +54,13 @@ class LiveReportsTest extends TestCase
     {
         $catalogue = $this->actingAs($this->division)->get(route('reports.index'))->assertOk()
             ->assertSee('Reports & Statements')
+            ->assertSee('Reports &amp; Statements', false)
+            ->assertDontSee('Reports &amp;amp; Statements', false)
             ->assertSee('Monthly Reports')
             ->assertSee('Partywise Payment')
+            ->assertSee('Unit Register')
+            ->assertDontSee('Unit Register 2.0')
+            ->assertDontSee('Wing-wise Unit Register')
             ->assertSee(route('division.monthly-reports.index'), false);
 
         $catalogue->assertSee('Live & Operational Reports');

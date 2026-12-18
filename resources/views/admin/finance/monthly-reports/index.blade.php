@@ -1,4 +1,4 @@
-<x-layouts.admin title="Monthly Reports | Forest Inventory" heading="Monthly Reports" subheading="Division Finance System - Generate &amp; Download Statutory Monthly Accounts">
+<x-layouts.admin title="Monthly Reports | Forest Inventory" heading="Monthly Reports" subheading="Division Finance System - Generate & Download Statutory Monthly Accounts">
     <style>
         .monthly-multiselect {
             min-height: 9rem;
@@ -172,7 +172,7 @@
         <section id="monthlyPreviewSection" class="hidden rounded-xl border border-emerald-100 bg-white shadow-sm overflow-hidden mt-8">
             <div class="flex flex-wrap items-center justify-between border-b border-emerald-100 px-5 py-4 bg-emerald-50/40 gap-3">
                 <div class="flex items-center gap-3">
-                    <span id="previewReportBadge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    <span id="previewReportBadge" class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         Form-53 Abstract
                     </span>
                     <h3 id="previewTitle" class="text-base font-semibold text-slate-950">Monthly Report Preview</h3>
@@ -224,7 +224,7 @@
                             <tr class="transition-colors hover:bg-emerald-50/40">
                                 <td class="text-center font-bold text-slate-900">{{ $index + 1 }}</td>
                                 <td>
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                         {{ $item['month'] }}
                                     </span>
                                 </td>
@@ -501,7 +501,7 @@
                     tableRows += `
                         <tr class="border-b border-slate-200">
                             <td class="p-2 border border-slate-300 text-center font-bold">${idx + 1}</td>
-                            <td class="p-2 border border-slate-300 font-semibold font-mono text-[11px] text-blue-900">${b.advice_no}</td>
+                            <td class="p-2 border border-slate-300 font-semibold font-mono text-[11px] text-emerald-900">${b.advice_no}</td>
                             <td class="p-2 border border-slate-300 font-mono text-slate-800">${b.bill_register_no}</td>
                             <td class="p-2 border border-slate-300 font-mono text-slate-900">${b.budget_code}</td>
                             <td class="p-2 border border-slate-300 font-medium text-slate-900">${b.scheme} (${b.bill_type})</td>
@@ -521,7 +521,7 @@
                         </h3>
                         <div class="flex flex-wrap justify-between items-center text-xs text-slate-700 pt-3 border-t border-slate-200 mt-2 font-semibold gap-2">
                             <span><strong>Month:</strong> ${data.month}</span>
-                            <span><strong>Payment Mode:</strong> <span class="text-blue-900 font-bold">${data.payment_mode}</span></span>
+                            <span><strong>Payment Mode:</strong> <span class="text-emerald-900 font-bold">${data.payment_mode}</span></span>
                             <span><strong>Filter:</strong> ${data.selected_items}</span>
                             <span><strong>Date:</strong> ${data.generated_at}</span>
                         </div>

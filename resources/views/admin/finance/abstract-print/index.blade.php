@@ -1,4 +1,4 @@
-<x-layouts.admin title="Abstract Print | Forest Inventory" heading="Abstract Print" subheading="Range Finance System - Monthly Docket &amp; Voucher Abstract Generation">
+<x-layouts.admin title="Abstract Print | Forest Inventory" heading="Abstract Print" subheading="Range Finance System - Monthly Docket & Voucher Abstract Generation">
     <style>
         .maroon-border-field {
             border: 2px solid #5c0606 !important;
