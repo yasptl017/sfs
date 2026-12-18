@@ -32,10 +32,10 @@ class VoucherModuleTest extends TestCase
         $this->allot($this->rangeB);
     }
 
-    /** Gives a range an allotment on a budget code (vouchers cannot exceed it). */
+    /** Gives an entry unit an allotment on a budget code (vouchers cannot exceed it). */
     private function allot(User $range, string $code = 'A3', float $amount = 1000000): void
     {
-        \DB::table('allotments_to_range')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $range->division_id, 'range_id' => $range->id,
+        \DB::table('allotments_to_range')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $range->isDivision() ? $range->id : $range->division_id, 'range_id' => $range->id,
             'budget_code_id' => BudgetCode::where('budget_code', $code)->value('id'), 'amount' => $amount]);
     }
 
@@ -116,6 +116,18 @@ class VoucherModuleTest extends TestCase
         $this->assertCount(2, $v->items);
     }
 
+    public function test_division_can_create_vouchers_as_its_own_entry_unit(): void
+    {
+        $this->allot($this->division);
+        $this->actingAs($this->division)->get(route('finance.tender-entries.create'))->assertOk()->assertSee('Voucher Entry')->assertSee('Registration Entry')
+            ->assertSee(route('finance.registration.parties.index'), false);
+        $this->actingAs($this->division)->post(route('finance.tender-entries.store'), $this->payload())->assertRedirect();
+
+        $voucher = Voucher::where('range_id', $this->division->id)->firstOrFail();
+        $this->assertSame('Division', $voucher->range_name);
+        $this->assertSame($this->division->email, $voucher->entered_by);
+    }
+
     public function test_serial_numbers_continue_per_range_and_type(): void
     {
         foreach ([1, 2] as $i) {
@@ -184,7 +196,8 @@ class VoucherModuleTest extends TestCase
         $theirs = $this->voucher($this->rangeB);
         $inAdvice = $this->voucher($this->rangeA, ['advice_no' => 5]);
 
-        $this->actingAs($this->division)->get(route('finance.tender-entries.create'))->assertForbidden();
+        $this->actingAs($this->division)->get(route('finance.tender-entries.create'))->assertOk();
+        $this->actingAs($this->division)->get(route('finance.tender-entries.edit', $mine))->assertForbidden();
         $this->actingAs($this->rangeA)->get(route('finance.tender-entries.edit', $mine))->assertOk();
         $this->actingAs($this->rangeA)->get(route('finance.tender-entries.edit', $theirs))->assertForbidden();
         $this->actingAs($this->rangeA)->get(route('finance.tender-entries.edit', $inAdvice))->assertForbidden();

@@ -1,6 +1,6 @@
 <x-layouts.admin :title="$spec['title'].' | Forest Inventory'" :heading="$spec['title']" subheading="Live report">
     <div class="space-y-4">
-        <p class="text-sm text-slate-600"><a class="text-emerald-700 underline" href="{{ route('reports.live.index') }}">&larr; All live reports</a> &middot; {{ $spec['definition'] }}</p>
+        <p class="text-sm text-slate-600"><a class="text-emerald-700 underline" href="{{ route('reports.index') }}">&larr; Reports &amp; Statements</a> &middot; {{ $spec['definition'] }}</p>
         @if(!empty($spec['tabs']))
             <div class="flex gap-2 border-b border-emerald-100">@foreach($spec['tabs'] as $k => $l)<a class="px-4 py-2 text-sm font-semibold {{ $spec['tab'] === $k ? 'border-b-2 border-emerald-700 text-emerald-800' : 'text-slate-500' }}" href="{{ request()->fullUrlWithQuery(['tab' => $k]) }}">{{ $l }}</a>@endforeach</div>
         @endif

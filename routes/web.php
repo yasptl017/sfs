@@ -82,6 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::get('vouchers/{voucher}', [VoucherBrowseController::class, 'show'])->whereNumber('voucher')->name('vouchers.show');
     Route::get('vouchers/{voucher}/print', [VoucherBrowseController::class, 'print'])->whereNumber('voucher')->name('vouchers.print');
     Route::get('reports/position', [PositionReportController::class, 'index'])->name('reports.position');
+    Route::get('reports', [\App\Http\Controllers\Admin\Finance\LiveReportController::class, 'index'])->name('reports.index');
     Route::get('registers', [RegisterBrowseController::class, 'home'])->name('registers.home');
     Route::get('registers/{key}', [RegisterBrowseController::class, 'index'])->name('registers.index');
     Route::get('registers/{key}/create', [\App\Http\Controllers\Admin\RegisterEditController::class, 'create'])->name('registers.create');

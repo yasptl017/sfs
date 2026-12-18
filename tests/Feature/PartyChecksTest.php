@@ -27,6 +27,7 @@ class PartyChecksTest extends TestCase
         $this->division = User::factory()->create(['role' => 'division', 'name' => 'Division']);
         $this->range = User::factory()->create(['role' => 'range', 'name' => 'Idar', 'division_id' => $this->division->id]);
         RangeLocation::create(['range_id' => $this->range->id, 'round' => 'R1', 'beat' => 'B1', 'place' => 'P1']);
+        RangeLocation::create(['range_id' => $this->division->id, 'round' => 'R1', 'beat' => 'B1', 'place' => 'Division yard']);
         $b = BudgetCode::create(['budget_code' => 'A3', 'scheme' => 'S', 'object_class' => 'Class-2', 'payment_mode' => 'IFMS']);
         DB::table('allotments_to_range')->insert(['financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $this->division->id, 'range_id' => $this->range->id, 'budget_code_id' => $b->id, 'amount' => 1000000]);
     }
@@ -49,6 +50,30 @@ class PartyChecksTest extends TestCase
         $this->save(['party_mobile_no' => '9876543210', 'party_aadhaar_no' => '1234'])->assertJsonValidationErrors('party_aadhaar_no');
         $this->save(['pan_card_no' => 'abcde1234f', 'gst_no' => '24abcde1234f1z5', 'party_mobile_no' => '9876543210', 'party_aadhaar_no' => '123456789012'])->assertOk();
         $this->assertSame('ABCDE1234F', PartyRegistration::firstOrFail()->pan_card_no);
+    }
+
+    public function test_division_can_create_and_manage_registrations_under_its_own_unit_id(): void
+    {
+        $this->actingAs($this->division)->get(route('finance.registration.parties.index'))->assertOk();
+        $this->actingAs($this->division)->get(route('finance.registration.party'))->assertOk();
+        $this->actingAs($this->division)->get(route('finance.registration.wl-beneficiaries.create'))->assertOk();
+        $this->actingAs($this->division)->get(route('finance.registration.sf-beneficiaries.create'))->assertOk();
+        $this->actingAs($this->division)->postJson(route('finance.registration.party.store'), $this->party(['party_code' => 'DIV-P1']))->assertOk();
+        $this->assertDatabaseHas('party_registrations', ['range_id' => $this->division->id, 'party_code' => 'DIV-P1']);
+
+        $this->actingAs($this->division)->post(route('finance.registration.wl-beneficiaries.store'), [
+            'wl_bene_code' => 'DIV-WL1', 'round' => 'R1', 'beat' => 'B1', 'yojana_name' => 'Open Well', 'full_name' => 'Division Beneficiary', 'party_status' => 'Active',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('wl_beneficiaries', ['range_id' => $this->division->id, 'wl_bene_code' => 'DIV-WL1']);
+
+        $this->actingAs($this->division)->post(route('finance.registration.sf-beneficiaries.store'), [
+            'sf_bene_code' => 'DIV-SF1', 'round' => 'R1', 'beat' => 'B1', 'yojana_name' => 'DCP Nursery', 'full_name' => 'Division Beneficiary', 'party_status' => 'Active',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('sf_beneficiaries', ['range_id' => $this->division->id, 'sf_bene_code' => 'DIV-SF1']);
+
+        $this->save()->assertOk();
+        $rangeParty = PartyRegistration::where('range_id', $this->range->id)->firstOrFail();
+        $this->actingAs($this->division)->get(route('finance.registration.party.edit', $rangeParty))->assertForbidden();
     }
 
     public function test_gstin_is_required_when_sgst_or_cgst_is_deducted(): void

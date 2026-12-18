@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** Create / edit / delete vouchers of all six entry types on the typed tables (range logins, own vouchers only). */
+/** Create / edit / delete vouchers of all entry types for the signed-in range or Division unit. */
 class VoucherEntryController extends Controller
 {
     public const TYPES = [
@@ -43,7 +43,7 @@ class VoucherEntryController extends Controller
 
     public function create(Request $request, string $type): View
     {
-        $this->authorizeRange($request);
+        $this->authorizeEntryUnit($request);
         $label = $this->label($type);
         $copy = null;
         if ($serial = $request->query('copy')) {
@@ -55,7 +55,7 @@ class VoucherEntryController extends Controller
 
     public function store(Request $request, string $type): RedirectResponse
     {
-        $this->authorizeRange($request);
+        $this->authorizeEntryUnit($request);
         $label = $this->label($type);
         [$data, $items] = $this->validated($request);
         $user = $request->user();
@@ -138,14 +138,14 @@ class VoucherEntryController extends Controller
     }
 
     // --------------------------------------------------------------------------------------------- helpers
-    private function authorizeRange(Request $request): void
+    private function authorizeEntryUnit(Request $request): void
     {
-        abort_unless($request->user()->isRange(), 403, 'Only range logins enter vouchers.');
+        abort_unless($request->user()->isRange() || $request->user()->isDivision(), 403, 'Only range or division logins enter vouchers.');
     }
 
     private function authorizeOwn(Request $request, Voucher $voucher): void
     {
-        $this->authorizeRange($request);
+        $this->authorizeEntryUnit($request);
         abort_unless($voucher->range_id === $request->user()->id && $voucher->financial_year_id === CurrentFinancialYear::id(), 403);
         abort_if($voucher->advice_no !== null, 403, 'This voucher is already part of an advice sent to the Division/treasury and can no longer be edited.');
         // a voucher flagged by a party change must stay editable so the range can re-save it, even after the Division received it
@@ -160,8 +160,8 @@ class VoucherEntryController extends Controller
     }
 
     /**
-     * A voucher may not take a range past the allotment it holds for the budget code: total payable of the range's
-     * vouchers on that code (this one included) must stay within the allotment given to the range. Saves that do not
+     * A voucher may not take an entry unit past the allotment it holds for the budget code: total payable of that unit's
+     * vouchers on that code (this one included) must stay within its allotment. Saves that do not
      * raise the total (e.g. correcting an older voucher that is already over) are never blocked by this.
      */
     private function guardAllotment(array $data, array $items, int $rangeId, ?Voucher $existing): void

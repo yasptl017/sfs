@@ -15,7 +15,7 @@ class WlBeneficiaryController extends Controller
 {
     public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
-        $this->authorizeRange($request);
+        $this->authorizeEntryUnit($request);
         $q = WlBeneficiary::query()->where('range_id', $request->user()->id);
         \App\Support\ListTools::search($q, $request, ['full_name', 'wl_bene_code', 'name_gujarati', 'round', 'beat', 'yojana_name', 'mobile_no', 'village', 'taluka', 'district', 'id_no', 'selection_year', 'party_status']);
         \App\Support\ListTools::sort($q, $request, ['sr' => 'serial_number', 'code' => 'wl_bene_code', 'name' => 'full_name', 'round' => 'round', 'beat' => 'beat', 'yojana' => 'yojana_name',
@@ -34,7 +34,7 @@ class WlBeneficiaryController extends Controller
 
     public function create(Request $request): View
     {
-        $this->authorizeRange($request);
+        $this->authorizeEntryUnit($request);
         $copy = $request->filled('copy') ? WlBeneficiary::query()->where('range_id', $request->user()->id)->where('serial_number', $request->integer('copy'))->first() : null;
 
         return view('admin.finance.registration.wl-beneficiaries.form', [
@@ -48,7 +48,7 @@ class WlBeneficiaryController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $this->authorizeRange($request);
+        $this->authorizeEntryUnit($request);
         $data = $this->withAttachments($request, $this->validated($request));
         $data['range_id'] = $request->user()->id;
         $data['serial_number'] = $this->nextSerial($request);
@@ -59,7 +59,7 @@ class WlBeneficiaryController extends Controller
 
     public function edit(Request $request, WlBeneficiary $beneficiary): View
     {
-        $this->authorizeBeneficiary($request, $beneficiary);
+        $this->authorizeOwnBeneficiary($request, $beneficiary);
 
         return view('admin.finance.registration.wl-beneficiaries.form', [
             'beneficiary' => $beneficiary,
@@ -72,7 +72,7 @@ class WlBeneficiaryController extends Controller
 
     public function update(Request $request, WlBeneficiary $beneficiary): RedirectResponse
     {
-        $this->authorizeBeneficiary($request, $beneficiary);
+        $this->authorizeOwnBeneficiary($request, $beneficiary);
         $beneficiary->update($this->withAttachments($request, $this->validated($request), $beneficiary));
 
         return redirect()->route('finance.registration.wl-beneficiaries.index')->with('status', 'WL beneficiary updated successfully.');
@@ -80,7 +80,7 @@ class WlBeneficiaryController extends Controller
 
     public function toggleStatus(Request $request, WlBeneficiary $beneficiary): RedirectResponse
     {
-        $this->authorizeBeneficiary($request, $beneficiary);
+        $this->authorizeOwnBeneficiary($request, $beneficiary);
         $beneficiary->update(['party_status' => $beneficiary->party_status === 'Active' ? 'Deactive' : 'Active']);
 
         return back()->with('status', 'Beneficiary status updated successfully.');
@@ -88,7 +88,7 @@ class WlBeneficiaryController extends Controller
 
     public function destroy(Request $request, WlBeneficiary $beneficiary): RedirectResponse
     {
-        $this->authorizeBeneficiary($request, $beneficiary);
+        $this->authorizeOwnBeneficiary($request, $beneficiary);
         Storage::disk('public')->delete($beneficiary->attachments ?? []);
         $beneficiary->delete();
 
@@ -161,13 +161,13 @@ class WlBeneficiaryController extends Controller
         return ((int) WlBeneficiary::query()->where('range_id', $request->user()->id)->max('serial_number')) + 1;
     }
 
-    private function authorizeRange(Request $request): void
+    private function authorizeEntryUnit(Request $request): void
     {
-        abort_unless($request->user()->isRange(), 403);
+        abort_unless($request->user()->isRange() || $request->user()->isDivision(), 403);
     }
 
-    private function authorizeBeneficiary(Request $request, WlBeneficiary $beneficiary): void
+    private function authorizeOwnBeneficiary(Request $request, WlBeneficiary $beneficiary): void
     {
-        abort_unless($request->user()->isRange() && $beneficiary->range_id === $request->user()->id, 403);
+        abort_unless(($request->user()->isRange() || $request->user()->isDivision()) && $beneficiary->range_id === $request->user()->id, 403);
     }
 }

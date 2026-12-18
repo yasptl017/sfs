@@ -4,7 +4,7 @@
     $field = fn (string $name, mixed $default = '') => old($name, $party?->{$name} ?? $default);
 @endphp
 
-<x-layouts.admin title="{{ $isEdit ? 'Edit Party' : 'Party Registration' }} | Forest Inventory" heading="{{ $isEdit ? 'Edit Party' : 'Party Registration' }}" subheading="Registration Entry for range finance parties">
+<x-layouts.admin title="{{ $isEdit ? 'Edit Party' : 'Party Registration' }} | Forest Inventory" heading="{{ $isEdit ? 'Edit Party' : 'Party Registration' }}" subheading="Maintain party details for voucher entry">
     <form id="partyRegistrationForm" class="space-y-5" method="POST" action="{{ $formAction }}" enctype="multipart/form-data" data-party-registration-form data-copy-url="{{ url('finance/registration/party/copy') }}" data-redirect-url="{{ route('finance.registration.parties.index') }}">
         @csrf
         @if($isEdit)
@@ -59,7 +59,7 @@
                             <option value="{{ $round }}" @selected($field('round') === $round)>{{ $round }}</option>
                         @endforeach
                     </select>
-                    @if($rounds === [])<p class="form-error">Your division has not configured any rounds for this range yet.</p>@endif
+                    @if($rounds === [])<p class="form-error">No rounds are configured for this entry office yet.</p>@endif
                 </div>
                 <div>
                     <label class="form-label" for="approved_percent">Approved %</label>

@@ -1,6 +1,6 @@
 <x-layouts.admin title="Query builder | Forest Inventory" heading="Query builder" subheading="Pick columns, up to three filters and an order">
     <div class="space-y-4">
-        <p class="text-sm text-slate-600"><a class="text-emerald-700 underline" href="{{ route('reports.live.index') }}">&larr; All live reports</a> &middot; Searches the year's vouchers (with their budget code details). Totals are shown for the money columns you pick.</p>
+        <p class="text-sm text-slate-600"><a class="text-emerald-700 underline" href="{{ route('reports.index') }}">&larr; Reports &amp; Statements</a> &middot; Searches the year's vouchers (with their budget code details). Totals are shown for the money columns you pick.</p>
         @foreach($errors as $e)<div class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">{{ $e }}</div>@endforeach
         <form method="GET" class="space-y-4 rounded-lg border border-emerald-100 bg-white p-4 shadow-sm">
             <div class="space-y-2">

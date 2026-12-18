@@ -36,6 +36,7 @@ class MonthlyReportTest extends TestCase
         $response->assertSee('Range Reports');
         $response->assertSee('Challan Report');
         $response->assertSee('Pay Slips');
+        $response->assertSee('Reports &amp; Statements Catalogue', false);
     }
 
     public function test_range_user_cannot_access_division_monthly_reports_page(): void

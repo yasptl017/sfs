@@ -50,8 +50,23 @@ class LiveReportsTest extends TestCase
         }
     }
 
+    public function test_reports_catalogue_brings_division_and_live_reports_together(): void
+    {
+        $catalogue = $this->actingAs($this->division)->get(route('reports.index'))->assertOk()
+            ->assertSee('Reports & Statements')
+            ->assertSee('Monthly Reports')
+            ->assertSee('Partywise Payment')
+            ->assertSee(route('division.monthly-reports.index'), false);
+
+        $catalogue->assertSee('Live & Operational Reports');
+        $this->actingAs($this->division)->get(route('reports.live.index'))->assertOk()->assertSee('Monthly Reports');
+    }
+
     public function test_a_range_sees_only_its_own_vouchers_and_no_allotment_ledgers(): void
     {
+        $this->actingAs($this->range)->get(route('reports.index'))->assertOk()
+            ->assertSee('Voucher Print')->assertSee('Abstract Print')->assertDontSee('Monthly Reports');
+
         $r = $this->actingAs($this->range)->get(route('reports.live.show', 'partywise'))->assertOk();
         $this->assertSame(300.0, (float) $r->viewData('rows')[0]['payable']);   // not 300 + 999
         $this->actingAs($this->range)->get(route('reports.live.show', 'plotwise'))->assertOk()->assertSee('Plot 9');

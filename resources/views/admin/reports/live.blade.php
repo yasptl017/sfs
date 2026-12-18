@@ -1,6 +1,6 @@
 <x-layouts.admin :title="$title.' | Forest Inventory'" :heading="$title" subheading="Live report">
     <div class="space-y-4">
-        <p class="text-sm text-slate-600"><a class="text-emerald-700 underline" href="{{ route('reports.live.index') }}">&larr; All live reports</a> &middot; {{ $definition }}</p>
+        <p class="text-sm text-slate-600"><a class="text-emerald-700 underline" href="{{ route('reports.index') }}">&larr; Reports &amp; Statements</a> &middot; {{ $definition }}</p>
         <form method="GET" class="flex flex-wrap items-end gap-3 rounded-lg border border-emerald-100 bg-white p-4 shadow-sm">
             @if($report === 'modelwise')
                 <div><label class="form-label" for="month">Month</label><select id="month" name="month" class="form-select">@foreach($months as $m)<option @selected(request('month', \App\Support\ExpenditureReport::latestApprovedMonth(\App\Support\CurrentFinancialYear::id())) === $m)>{{ $m }}</option>@endforeach</select></div>

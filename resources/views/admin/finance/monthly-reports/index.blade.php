@@ -112,6 +112,7 @@
             transform: scale(0.98) !important;
         }
     </style>
+    <p class="mb-4 text-sm text-slate-600"><a class="font-semibold text-emerald-700 underline" href="{{ route('reports.index') }}">&larr; Reports &amp; Statements Catalogue</a></p>
 
     <div class="space-y-6" id="monthlyReportModule"
         data-schemes-url="{{ route('division.monthly-reports.schemes') }}"

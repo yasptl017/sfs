@@ -46,10 +46,12 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
                     <span>All Vouchers</span>
                 </a>
+                @if(auth()->user()->isAdmin())
                 <a class="nav-link {{ request()->routeIs('reports.position') ? 'active' : '' }}" href="{{ route('reports.position') }}" title="Allotment vs Expenditure">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
                     <span>Allotment vs Expenditure</span>
                 </a>
+                @endif
 
                 @php($regMenu = collect(config('registers'))->filter(fn ($d) => in_array(auth()->user()->role, $d['roles'], true))->groupBy('group', true))
                 <details class="nav-group" @if(request()->routeIs('registers.*')) open @endif>
@@ -89,10 +91,31 @@
                 @endif
 
                 @if(auth()->user()->isDivision() || auth()->user()->isRange())
-                    <a class="nav-link {{ request()->routeIs('reports.live.*') ? 'active' : '' }}" href="{{ route('reports.live.index') }}" title="Live reports">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-                        <span>Live reports</span>
-                    </a>
+                    <details class="nav-group" {{ request()->routeIs('reports.*') || request()->routeIs('rfs.budget') || request()->routeIs('division.monthly-reports.*') || request()->routeIs('division.summary-reports.*') || request()->routeIs('division.wing-report.*') || request()->routeIs('division.final-voucher-cashbook.*') || request()->routeIs('finance.voucher-print.*') || request()->routeIs('finance.abstract-print.*') || request()->routeIs('finance.work-order-print.*') || request()->routeIs('finance.sor-limit-report.*') || request()->routeIs('finance.vavetar-register.*') ? 'open' : '' }}>
+                        <summary class="nav-link" title="Reports &amp; Statements">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg>
+                            <span>Reports &amp; Statements</span>
+                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                        </summary>
+                        <div class="nav-submenu">
+                            <a class="{{ request()->routeIs('reports.index', 'reports.live.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">All Reports Catalogue</a>
+                            <a class="{{ request()->routeIs('reports.position') ? 'active' : '' }}" href="{{ route('reports.position') }}">Allotment vs Expenditure</a>
+                            @if(auth()->user()->isRange())
+                                <a class="{{ request()->routeIs('finance.voucher-print.*') ? 'active' : '' }}" href="{{ route('finance.voucher-print.index') }}">Voucher Print</a>
+                                <a class="{{ request()->routeIs('finance.abstract-print.*') ? 'active' : '' }}" href="{{ route('finance.abstract-print.index') }}">Abstract Print</a>
+                                <a class="{{ request()->routeIs('finance.work-order-print.*') ? 'active' : '' }}" href="{{ route('finance.work-order-print.index') }}">Work Order Print</a>
+                                <a class="{{ request()->routeIs('finance.sor-limit-report.*') ? 'active' : '' }}" href="{{ route('finance.sor-limit-report.index') }}">SOR Limit Report</a>
+                                <a class="{{ request()->routeIs('finance.vavetar-register.*') ? 'active' : '' }}" href="{{ route('finance.vavetar-register.index') }}">Vavetar Register</a>
+                            @endif
+                            @if(auth()->user()->isDivision())
+                                <a class="{{ request()->routeIs('reports.centre') ? 'active' : '' }}" href="{{ route('reports.centre') }}">Reports Centre</a>
+                                <a class="{{ request()->routeIs('division.monthly-reports.*') ? 'active' : '' }}" href="{{ route('division.monthly-reports.index') }}">Monthly Reports</a>
+                                <a class="{{ request()->routeIs('division.wing-report.*') ? 'active' : '' }}" href="{{ route('division.wing-report.index') }}">Wing-wise Report</a>
+                                <a class="{{ request()->routeIs('division.summary-reports.*') ? 'active' : '' }}" href="{{ route('division.summary-reports.index') }}">Summary Reports</a>
+                                <a class="{{ request()->routeIs('division.final-voucher-cashbook.*') ? 'active' : '' }}" href="{{ route('division.final-voucher-cashbook.index') }}">Final Voucher Nos. &amp; Form No. 35 &amp; Cashbook</a>
+                            @endif
+                        </div>
+                    </details>
                     <a class="nav-link {{ request()->routeIs('vehicles.*') ? 'active' : '' }}" href="{{ route('vehicles.index') }}" title="Vehicles">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16V11l2-5h14l2 5v5"/><path d="M3 16h18M7 16v2M17 16v2"/><circle cx="7.5" cy="12.5" r=".5"/><circle cx="16.5" cy="12.5" r=".5"/></svg>
                         <span>Vehicles</span>
@@ -145,14 +168,31 @@
                         <div class="nav-submenu"><a class="{{ request()->routeIs('division.process-bill.*') ? 'active' : '' }}" href="{{ route('division.process-bill.index') }}">Process Bill (Advice)</a><a class="{{ request()->routeIs('division.gst-challan.*') ? 'active' : '' }}" href="{{ route('division.gst-challan.index') }}">Update GST Challan No.</a><a class="{{ request()->routeIs('division.bill-advice-reports.*') ? 'active' : '' }}" href="{{ route('division.bill-advice-reports.index') }}">Bill / Advice Reports</a><a class="{{ request()->routeIs('division.treasury-details.*') ? 'active' : '' }}" href="{{ route('division.treasury-details.index') }}">Add Treasury Details</a><a class="{{ request()->routeIs('division.change-bill-order-no.*') ? 'active' : '' }}" href="{{ route('division.change-bill-order-no.index') }}">Change Bill No. and Order No.</a><a class="{{ request()->routeIs('division.delete-advice.*') ? 'active' : '' }}" href="{{ route('division.delete-advice.index') }}">Delete Advice</a></div>
                     </details>
 
-                    <details class="nav-group" {{ request()->routeIs('reports.centre') || request()->routeIs('reports.statutory') || request()->routeIs('reports.reconciliation') || request()->routeIs('reports.bill-tracking') || request()->routeIs('division.monthly-reports.*') || request()->routeIs('division.summary-reports.*') || request()->routeIs('division.wing-report.*') || request()->routeIs('division.final-voucher-cashbook.*') ? 'open' : '' }}>
-                        <summary class="nav-link" title="Monthly Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg><span>Monthly Reports</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></summary>
-                        <div class="nav-submenu"><a class="{{ request()->routeIs('reports.centre') ? 'active' : '' }}" href="{{ route('reports.centre') }}">Reports Centre (all statements)</a><a class="{{ request()->routeIs('division.monthly-reports.*') ? 'active' : '' }}" href="{{ route('division.monthly-reports.index') }}">Monthly Reports</a><a class="{{ request()->routeIs('division.wing-report.*') ? 'active' : '' }}" href="{{ route('division.wing-report.index') }}">Wing-wise Report</a><a class="{{ request()->routeIs('division.summary-reports.*') ? 'active' : '' }}" href="{{ route('division.summary-reports.index') }}">Summary Reports</a><a class="{{ request()->routeIs('division.final-voucher-cashbook.*') ? 'active' : '' }}" href="{{ route('division.final-voucher-cashbook.index') }}">Final Voucher Nos. &amp; Form No. 35 &amp; Cashbook</a></div>
-                    </details>
-
                     <details class="nav-group" open>
                         <summary class="nav-link" title="Entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Entry</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></summary>
-                        <div class="nav-submenu"><a href="{{ route('division.parties.index') }}">Party Registration</a><a class="{{ request()->routeIs('division.cash-accounts.*') ? 'active' : '' }}" href="{{ route('division.cash-accounts.index') }}">Cash Account</a><a class="{{ request()->routeIs('division.allotments-from-circle.*') ? 'active' : '' }}" href="{{ route('division.allotments-from-circle.index') }}">Allotment from Circle</a><a class="{{ request()->routeIs('division.allotments-to-range.*') ? 'active' : '' }}" href="{{ route('division.allotments-to-range.create') }}">Allotment to Range</a><a class="{{ request()->routeIs('division.allotment-adjustments.*') ? 'active' : '' }}" href="{{ route('division.allotment-adjustments.index') }}">Allotment Adjustment</a><a class="{{ request()->routeIs('division.lc-entries.*') ? 'active' : '' }}" href="{{ route('division.lc-entries.index') }}">LC Entry</a></div>
+                        <div class="nav-submenu"><a class="{{ request()->routeIs('division.parties.*') ? 'active' : '' }}" href="{{ route('division.parties.index') }}">Tender Party Registration</a><a class="{{ request()->routeIs('division.cash-accounts.*') ? 'active' : '' }}" href="{{ route('division.cash-accounts.index') }}">Cash Account</a><a class="{{ request()->routeIs('division.allotments-from-circle.*') ? 'active' : '' }}" href="{{ route('division.allotments-from-circle.index') }}">Allotment from Circle</a><a class="{{ request()->routeIs('division.allotments-to-range.*') ? 'active' : '' }}" href="{{ route('division.allotments-to-range.create') }}">Allotment to Range</a><a class="{{ request()->routeIs('division.allotment-adjustments.*') ? 'active' : '' }}" href="{{ route('division.allotment-adjustments.index') }}">Allotment Adjustment</a><a class="{{ request()->routeIs('division.lc-entries.*') ? 'active' : '' }}" href="{{ route('division.lc-entries.index') }}">LC Entry</a></div>
+                    </details>
+
+                    <details class="nav-group" {{ request()->routeIs('finance.tender-entries.*') || request()->routeIs('finance.free-entries.*') || request()->routeIs('finance.d-wager-salary-entries.*') || request()->routeIs('finance.d-wager-arrears-entries.*') || request()->routeIs('finance.wl-beneficiary-entries.*') || request()->routeIs('finance.sf-beneficiary-entries.*') || request()->routeIs('finance.bt-bill-entries.*') ? 'open' : '' }}>
+                        <summary class="nav-link" title="Voucher Entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg><span>Voucher Entry</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></summary>
+                        <div class="nav-submenu">
+                            <a class="{{ request()->routeIs('finance.tender-entries.*') ? 'active' : '' }}" href="{{ route('finance.tender-entries.index') }}">Tender Entry</a>
+                            <a class="{{ request()->routeIs('finance.free-entries.*') ? 'active' : '' }}" href="{{ route('finance.free-entries.index') }}">Free Entry</a>
+                            <a class="{{ request()->routeIs('finance.d-wager-salary-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-salary-entries.index') }}">D. Wagers Salary</a>
+                            <a class="{{ request()->routeIs('finance.d-wager-arrears-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-arrears-entries.index') }}">D. Wagers Arrears</a>
+                            <a class="{{ request()->routeIs('finance.wl-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.wl-beneficiary-entries.index') }}">WL Beneficiary Entry</a>
+                            <a class="{{ request()->routeIs('finance.sf-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.sf-beneficiary-entries.index') }}">SF Beneficiary Entry</a>
+                            <a class="{{ request()->routeIs('finance.bt-bill-entries.*') ? 'active' : '' }}" href="{{ route('finance.bt-bill-entries.index') }}">B.T. Bill Entry</a>
+                        </div>
+                    </details>
+
+                    <details class="nav-group" {{ request()->routeIs('finance.registration.parties.*') || request()->routeIs('finance.registration.party*') || request()->routeIs('finance.registration.wl-beneficiaries.*') || request()->routeIs('finance.registration.sf-beneficiaries.*') ? 'open' : '' }}>
+                        <summary class="nav-link" title="Registration Entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Registration Entry</span><svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></summary>
+                        <div class="nav-submenu">
+                            <a class="{{ request()->routeIs('finance.registration.parties.*') || request()->routeIs('finance.registration.party*') ? 'active' : '' }}" href="{{ route('finance.registration.parties.index') }}">Party Registration</a>
+                            <a class="{{ request()->routeIs('finance.registration.wl-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.wl-beneficiaries.index') }}">WL Beneficiary Registration</a>
+                            <a class="{{ request()->routeIs('finance.registration.sf-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.sf-beneficiaries.index') }}">SF Beneficiary Registration</a>
+                        </div>
                     </details>
                 @endif
 
@@ -186,21 +226,6 @@
                             <a class="{{ request()->routeIs('finance.registration.parties.*') || request()->routeIs('finance.registration.party*') ? 'active' : '' }}" href="{{ route('finance.registration.parties.index') }}" title="Party Registration">Party Registration</a>
                             <a class="{{ request()->routeIs('finance.registration.wl-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.wl-beneficiaries.index') }}" title="WL Bene. Registration">WL Bene. Registration</a>
                             <a class="{{ request()->routeIs('finance.registration.sf-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.sf-beneficiaries.index') }}" title="SF Bene. Registration">SF Bene. Registration</a>
-                        </div>
-                    </details>
-
-                    <details class="nav-group" {{ request()->routeIs('finance.voucher-print.*') || request()->routeIs('finance.abstract-print.*') || request()->routeIs('finance.work-order-print.*') || request()->routeIs('finance.sor-limit-report.*') || request()->routeIs('finance.vavetar-register.*') ? 'open' : '' }}>
-                        <summary class="nav-link" title="Prints & Reports">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-                            <span>Prints & Reports</span>
-                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-                        </summary>
-                        <div class="nav-submenu">
-                            <a class="{{ request()->routeIs('finance.voucher-print.*') ? 'active' : '' }}" href="{{ route('finance.voucher-print.index') }}" title="Voucher Print">Voucher Print</a>
-                            <a class="{{ request()->routeIs('finance.abstract-print.*') ? 'active' : '' }}" href="{{ route('finance.abstract-print.index') }}" title="Abstract Print">Abstract Print</a>
-                            <a class="{{ request()->routeIs('finance.work-order-print.*') ? 'active' : '' }}" href="{{ route('finance.work-order-print.index') }}" title="Work Order Print">Work Order Print</a>
-                            <a class="{{ request()->routeIs('finance.sor-limit-report.*') ? 'active' : '' }}" href="{{ route('finance.sor-limit-report.index') }}" title="SOR Limit Report">SOR Limit Report</a>
-                            <a class="{{ request()->routeIs('finance.vavetar-register.*') ? 'active' : '' }}" href="{{ route('finance.vavetar-register.index') }}" title="Vavetar Register">Vavetar Register</a>
                         </div>
                     </details>
 

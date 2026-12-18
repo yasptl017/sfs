@@ -19,7 +19,7 @@ class PartyRegistrationController extends Controller
 
     public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
-        abort_unless($request->user()->isRange(), 403);
+        $this->authorizeEntryUnit($request);
         $q = PartyRegistration::query()->where('range_id', $request->user()->id);
         \App\Support\ListTools::search($q, $request, ['party_name', 'party_code', 'round', 'small_description', 'pan_card_no', 'gst_no', 'bank_name', 'account_no', 'ifsc', 'party_mobile_no', 'party_email', 'party_approval_no', 'party_status']);
         \App\Support\ListTools::sort($q, $request, ['sr' => 'serial_number', 'code' => 'party_code', 'name' => 'party_name', 'round' => 'round', 'approved' => 'approved_percent', 'description' => 'small_description',
@@ -39,7 +39,7 @@ class PartyRegistrationController extends Controller
 
     public function create(Request $request): View
     {
-        abort_unless($request->user()->isRange(), 403);
+        $this->authorizeEntryUnit($request);
 
         return view('admin.finance.registration.party', [
             'banks' => $this->banks(),
@@ -51,7 +51,7 @@ class PartyRegistrationController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        abort_unless($request->user()->isRange(), 403);
+        $this->authorizeEntryUnit($request);
 
         $validated = $this->withAttachments($request, $this->validated($request));
         $validated['range_id'] = $request->user()->id;
@@ -68,7 +68,7 @@ class PartyRegistrationController extends Controller
 
     public function edit(Request $request, PartyRegistration $party): View
     {
-        $this->authorizeRangeParty($request, $party);
+        $this->authorizeOwnParty($request, $party);
 
         return view('admin.finance.registration.party', [
             'banks' => $this->banks(),
@@ -80,12 +80,12 @@ class PartyRegistrationController extends Controller
 
     public function update(Request $request, PartyRegistration $party): JsonResponse
     {
-        $this->authorizeRangeParty($request, $party);
+        $this->authorizeOwnParty($request, $party);
 
         $data = $this->withAttachments($request, $this->validated($request, $party), $party);
         $moneyChanged = collect(self::MONEY_FIELDS)->contains(fn ($f) => array_key_exists($f, $data) && round((float) $data[$f], 4) !== round((float) $party->{$f}, 4));
         $party->update($data);
-        // a changed percentage makes the figures of this party's not-yet-advised vouchers stale: the range must re-save them
+        // a changed percentage makes the figures of this party's not-yet-advised vouchers stale: the entry unit must re-save them
         $flagged = $moneyChanged ? \App\Models\Voucher::where('financial_year_id', $party->financial_year_id)->where('range_id', $party->range_id)
             ->where('party_code', $party->party_code)->whereNull('advice_no')->update(['needs_recalculation' => true]) : 0;
 
@@ -97,7 +97,7 @@ class PartyRegistrationController extends Controller
 
     public function toggleStatus(Request $request, PartyRegistration $party): RedirectResponse
     {
-        $this->authorizeRangeParty($request, $party);
+        $this->authorizeOwnParty($request, $party);
 
         $party->update([
             'party_status' => $party->party_status === 'Active' ? 'Deactive' : 'Active',
@@ -108,7 +108,7 @@ class PartyRegistrationController extends Controller
 
     public function destroy(Request $request, PartyRegistration $party): RedirectResponse
     {
-        $this->authorizeRangeParty($request, $party);
+        $this->authorizeOwnParty($request, $party);
 
         Storage::disk('public')->delete(array_filter([$party->approval_attachment, $party->contact_attachment]));
         $party->delete();
@@ -118,7 +118,7 @@ class PartyRegistrationController extends Controller
 
     public function copy(Request $request, int $serialNumber): JsonResponse
     {
-        abort_unless($request->user()->isRange(), 403);
+        $this->authorizeEntryUnit($request);
 
         $party = PartyRegistration::query()
             ->where('range_id', $request->user()->id)
@@ -141,9 +141,15 @@ class PartyRegistrationController extends Controller
             ->max('serial_number')) + 1;
     }
 
-    private function authorizeRangeParty(Request $request, PartyRegistration $party): void
+    private function authorizeEntryUnit(Request $request): void
     {
-        abort_unless($request->user()->isRange() && $party->range_id === $request->user()->id, 403);
+        abort_unless($request->user()->isRange() || $request->user()->isDivision(), 403);
+    }
+
+    private function authorizeOwnParty(Request $request, PartyRegistration $party): void
+    {
+        $this->authorizeEntryUnit($request);
+        abort_unless($party->range_id === $request->user()->id, 403);
     }
 
     /**
