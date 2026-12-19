@@ -28,6 +28,8 @@
         .stamps { display: flex; justify-content: space-between; margin-top: 18mm; gap: 8mm; }
         .stamp { flex: 1; text-align: center; border-top: 0.5pt solid #000; padding-top: 3pt; font-size: 9pt; }
         .stamps.right { justify-content: flex-end; margin-top: 12mm; }
+        .stamps.branch .stamp { flex: 0 0 55mm; }
+        .closing { break-inside: avoid; }
         .stamps.right .stamp { flex: 0 0 72mm; font-weight: 700; }
         .bar { background: #fffbe6; border-bottom: 1px solid #e0c96b; padding: 8px 12px; font-family: Arial, sans-serif; font-size: 13px; }
         .bar form { display: inline-flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
@@ -73,7 +75,8 @@
         $subject = ($settings->subject_text && $settings->subject_text !== $subjectDefault) ? $settings->subject_text : 'વર્ષ: "'.$fy.'" અને "'.$scheme.'", યોજના અંતર્ગત વિવિધ કામગીરીઓના ચુકવણા કરવા બાબત.';
         $names = ['Reserve Bank of India - GST' => 'Reserve Bank of India (GST)', 'Labour Cess' => 'Labour Cess (9528)', 'Income Tax' => 'Income Tax (9510)', 'P.Tax' => 'Professional Tax (9570)', 'SD' => 'Security Deposit (9600)', 'GPF' => 'GPF Class-IV (9533)', 'NPS' => 'NPS (9534)'];
         $edpText = $edp->map(fn ($e, $code) => '"'.$code.'": Rs.'.number_format($e['amount'], 0, '.', ''))->implode(', ');
-        $stamp = fn () => '<div class="stamps right"><div class="stamp">'.e($designation).'<br>'.e($officeName).($settings->dcf_stamp_text ? '<br>'.e($settings->dcf_stamp_text) : '').'</div></div>';
+        // the Gujarati designation in the office profile often already names the office
+        $stamp = fn () => '<div class="stamps right"><div class="stamp">'.e($designation).(str_contains($designation, $officeName) ? '' : '<br>'.e($officeName)).($settings->dcf_stamp_text ? '<br>'.e($settings->dcf_stamp_text) : '').'</div></div>';
     @endphp
     <div class="hdr">{{ $settings->office_order_header ?: (($profile?->office_name_gujarati && $profile?->office_address) ? $profile->office_name_gujarati."\n".$profile->office_address : "નાયબ વન સંરક્ષકશ્રીની કચેરી,\nસામાજિક વનીકરણ વિભાગ, સાબરકાંઠા\n૨૦૩, બહુમાળી ભવન, સાબરકાંઠા હિંમતનગર") }}</div>
     <div class="row2"><span>ઓફિસ ઓર્ડર નંબર- {{ $first->bill_order_outward_no ?: '________' }}</span><span>તા. {{ $d($first->advice_date) }}</span></div>
@@ -105,7 +108,7 @@
     </table>
 
     @if($partywise)
-        <p style="margin:6px 0 2px"><strong>Partywise Payment Details:-</strong></p>
+        <p style="margin:6px 0 2px; break-after:avoid"><strong>Partywise Payment Details:-</strong></p>
         <table>
             <thead><tr><th style="width:7%">Sr. No.</th><th>Party Name</th><th style="width:16%">Taxable Amount</th><th style="width:16%">Gross Amount</th><th style="width:15%">Total Deduction</th><th style="width:16%">Net Amount</th></tr></thead>
             <tbody>
@@ -113,16 +116,22 @@
                 <tr class="grand"><td colspan="2" style="text-align:right">Total</td><td class="num">{{ Format::inr($parties->sum('taxable')) }}</td><td class="num">{{ Format::inr($parties->sum('gross')) }}</td><td class="num">{{ Format::inr($parties->sum('ded')) }}</td><td class="num">{{ Format::inr($parties->sum('net')) }}</td></tr>
             </tbody>
         </table>
+    @endif
+
+    {{-- the closing text travels with the signatures, so a second page never holds signatures alone --}}
+    <div class="closing">
+    @if($partywise)
         <p style="text-align:justify">આમ ઉપરોક્ત વિગતેનો કુલ રૂ. {{ Format::inr($grand, 0) }}/- નો ખર્ચ મંજૂર કરી રૂ. {{ Format::inr($totalDeduction, 0) }}/- કપાત કરી રૂ. {{ Format::inr($totalNet, 0) }}/- એજન્સી/પાર્ટી/લાભાર્થીઓને ચુકવવા મંજૂર કરવામાં આવે છે. જે અત્રેને ફાળવેલ ગ્રાન્ટની મર્યાદામાં ઉધારવામાં આવેલ છે.</p>
     @endif
 
     {!! $stamp() !!}
     @if($settings->account_branch_sign_count > 0)
-        <div class="stamps" style="margin-top:6mm">@foreach(range(1, $settings->account_branch_sign_count) as $n)<div class="stamp">ખાતા શાખા</div>@endforeach</div>
+        <div class="stamps branch" style="margin-top:6mm">@foreach(range(1, $settings->account_branch_sign_count) as $n)<div class="stamp">ખાતા શાખા</div>@endforeach</div>
     @endif
     <p style="margin-top:8mm"><strong>Passed for Payment Rs. {{ Format::inr($grand, 0) }}/-</strong><br>In Words:- {{ $words }}</p>
     @if($settings->dcf_stamp_count == 2){!! $stamp() !!}@endif
     <p style="margin-top:6mm">@if($treasury)પ્રતિ,<br>જિલ્લા તિજોરી અધિકારીશ્રી, હિંમતનગર - તરફ ચુકવણા અર્થે &nbsp; (સવિનય રવાના)@else પ્રતિ,<br>ખાતા શાખા, {{ $officeName }}.@endif</p>
+    </div>
 </div>
 </body>
 </html>

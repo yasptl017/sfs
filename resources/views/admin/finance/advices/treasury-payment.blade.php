@@ -14,14 +14,14 @@
     <style>
         @page { @bottom-right { content: counter(page); } size: A4 portrait; margin: 10mm 8mm 12mm 8mm; }
         body { font-family: 'Noto Sans Gujarati', 'Shruti', Arial, sans-serif; font-size: 9.5pt; color: #000; margin: 0; background: #f3f4f6; line-height: 1.25; }
-        .sheet { width: 196mm; margin: 6mm auto; background: #fff; padding: 6mm; box-sizing: border-box; }
+        .sheet { width: 206mm; margin: 6mm auto; background: #fff; padding: 6mm; box-sizing: border-box; }
         h1 { font-size: 20pt; font-weight: 700; text-align: center; margin: 0 0 3mm; }
         h2, h3 { text-align: center; margin: 0 0 2mm; font-size: 11.5pt; } h3 { font-size: 11pt; margin-bottom: 5mm; }
         .meta { text-align: center; margin: 2px 0 8px; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; }
-        th, td { border: 0.5pt solid #333; padding: 2pt 3pt; overflow-wrap: anywhere; vertical-align: middle; }
+        th, td { border: 0.5pt solid #333; padding: 2pt 3pt; overflow-wrap: break-word; vertical-align: middle; }
         th { background: #6d9eeb !important; text-align: center; }
         .num { text-align: right; white-space: nowrap; }
         .sub td { background: #f3f6fa; font-weight: 700; }
@@ -60,7 +60,13 @@
     <h2>{{ config($first->payment_mode === 'SNA' ? 'statutory.resolution_cheque' : 'statutory.resolution_ifms') }}</h2>
     <h3>STATEMENT SHOWING THE DETAILS OF NAME AND ACCOUNT NO. OF LABOURERS / PARTY FOR PAYMENT of {{ strtoupper($when?->format('F-Y') ?? '') }} (Bill No. {{ $billNo }})</h3>
     <table>
-        <thead><tr><th style="width:4.5%">No.</th>@if($byRange)<th style="width:10.5%">Range</th>@endif<th>Beneficiary/Party Name</th><th style="width:12%">Pan Card No.</th><th style="width:15%">Bank Account No.</th><th style="width:11%">Bank Name</th><th style="width:11%">Branch</th><th style="width:13%">IFSC Code</th><th style="width:10%">Amount</th></tr></thead>
+        {{-- every column carries a width: in a fixed table Chrome adds cell padding on top, so a width-less column collapses --}}
+        @php
+            $head = $byRange
+                ? ['No.' => 4, 'Range' => 10, 'Beneficiary/Party Name' => 20, 'Pan Card No.' => 12, 'Bank Account No.' => 15, 'Bank Name' => 9, 'Branch' => 9, 'IFSC Code' => 12, 'Amount' => 9]
+                : ['No.' => 4, 'Beneficiary/Party Name' => 27, 'Pan Card No.' => 12, 'Bank Account No.' => 16, 'Bank Name' => 10, 'Branch' => 10, 'IFSC Code' => 12, 'Amount' => 9];
+        @endphp
+        <thead><tr>@foreach($head as $label => $width)<th style="width:{{ $width }}%">{{ $label }}</th>@endforeach</tr></thead>
         <tbody>
             @foreach($segments as $r)
                 @if($r['kind'] === 'subtotal')
@@ -76,7 +82,7 @@
     <p style="font-weight:700">Bill No. {{ $billNo }} on Dt. {{ $when?->format('d/m/Y') }} of Rs.{{ Format::inr($totals['net'], 0) }}/- In Words: Rupees {{ \App\Support\AmountInWords::number((int) round($totals['net'])) }} Only.</p>
     <div style="display:flex; justify-content:space-between; margin-top:16mm; break-inside:avoid">
         <div>Contact: {{ $settings->accountant_name }}<br>Mo.No.: {{ $settings->accountant_mobile }}<br>Office No.: {{ $profile?->phone }}</div>
-        <div class="sign">{{ $settings->dcf_stamp_text ?: $designation."\n".$officeName }}</div>
+        <div class="sign">{{ $settings->dcf_stamp_text ?: (str_contains($designation, $officeName) ? $designation : $designation."\n".$officeName) }}</div>
     </div>
 </div>
 </body>
