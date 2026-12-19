@@ -91,7 +91,7 @@
                 @endif
 
                 @if(auth()->user()->isDivision() || auth()->user()->isRange())
-                    @php($reportsOpen = request()->routeIs('reports.*', 'rfs.budget', 'division.monthly-reports.*', 'division.summary-reports.*', 'division.wing-report.*', 'division.final-voucher-cashbook.*', 'finance.voucher-print.*', 'finance.abstract-print.*', 'finance.work-order-print.*', 'finance.sor-limit-report.*', 'finance.vavetar-register.*'))
+                    @php($reportsOpen = request()->routeIs('reports.*', 'rfs.budget', 'division.monthly-reports.*', 'division.summary-reports.*', 'division.wing-report.*', 'division.final-voucher-cashbook.*', 'finance.docket-print.*', 'finance.voucher-print.*', 'finance.abstract-print.*', 'finance.work-order-print.*', 'finance.sor-limit-report.*', 'finance.vavetar-register.*'))
                     <details class="nav-group" id="reportsNavigation" @if($reportsOpen) open @endif>
                         <summary class="nav-link {{ $reportsOpen ? 'active' : '' }}" title="Reports &amp; Statements" aria-controls="reportsNavigationLinks">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5"/><path d="M4 6h12l-1 4 1 4H4"/><path d="M8 19h12"/></svg>
@@ -99,23 +99,26 @@
                             <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
                         </summary>
                         <div class="nav-submenu" id="reportsNavigationLinks">
-                            <a class="{{ request()->routeIs('reports.index', 'reports.live.*') ? 'active' : '' }}" href="{{ route('reports.index') }}" @if(request()->routeIs('reports.index', 'reports.live.*')) aria-current="page" @endif>All Reports Catalogue</a>
-                            <a class="{{ request()->routeIs('reports.position') ? 'active' : '' }}" href="{{ route('reports.position') }}" @if(request()->routeIs('reports.position')) aria-current="page" @endif>Allotment vs Expenditure</a>
+                            <a class="{{ request()->routeIs('reports.index', 'reports.live.*') ? 'active' : '' }}" href="{{ route('reports.index') }}" @if(request()->routeIs('reports.index', 'reports.live.*')) aria-current="page" @endif>All Reports (one page)</a>
+                            <h3 class="nav-submenu-heading">By theme</h3>
+                            @if(auth()->user()->isDivision())
+                                <a href="{{ route('reports.index') }}#accounts">Monthly accounts (D-36)</a>
+                                <a href="{{ route('reports.index') }}#payments">Payments &amp; ePayment</a>
+                                <a href="{{ route('reports.index') }}#deductions">Deductions &amp; recoveries</a>
+                                <a href="{{ route('reports.index') }}#advice">Bill / advice documents</a>
+                                <a href="{{ route('reports.index') }}#cashbook">Cash book &amp; Form 35</a>
+                                <a class="{{ request()->routeIs('finance.docket-print.*') ? 'active' : '' }}" href="{{ route('finance.docket-print.index') }}">Docket Prints (Form 32 &amp; abstracts)</a>
+                            @endif
+                            <a href="{{ route('reports.index') }}#budget">Allotment, L.C. &amp; budget</a>
+                            <a href="{{ route('reports.index') }}#vouchers">Voucher status &amp; analysis</a>
                             @if(auth()->user()->isRange())
-                                <h3 class="nav-submenu-heading">Range statements</h3>
+                                <h3 class="nav-submenu-heading">Range printouts</h3>
+                                <a class="{{ request()->routeIs('finance.docket-print.*') ? 'active' : '' }}" href="{{ route('finance.docket-print.index') }}">Docket Prints (Form 32 &amp; abstracts)</a>
                                 <a class="{{ request()->routeIs('finance.voucher-print.*') ? 'active' : '' }}" href="{{ route('finance.voucher-print.index') }}" @if(request()->routeIs('finance.voucher-print.*')) aria-current="page" @endif>Voucher Print</a>
                                 <a class="{{ request()->routeIs('finance.abstract-print.*') ? 'active' : '' }}" href="{{ route('finance.abstract-print.index') }}" @if(request()->routeIs('finance.abstract-print.*')) aria-current="page" @endif>Abstract Print</a>
                                 <a class="{{ request()->routeIs('finance.work-order-print.*') ? 'active' : '' }}" href="{{ route('finance.work-order-print.index') }}" @if(request()->routeIs('finance.work-order-print.*')) aria-current="page" @endif>Work Order Print</a>
                                 <a class="{{ request()->routeIs('finance.sor-limit-report.*') ? 'active' : '' }}" href="{{ route('finance.sor-limit-report.index') }}" @if(request()->routeIs('finance.sor-limit-report.*')) aria-current="page" @endif>SOR Limit Report</a>
                                 <a class="{{ request()->routeIs('finance.vavetar-register.*') ? 'active' : '' }}" href="{{ route('finance.vavetar-register.index') }}" @if(request()->routeIs('finance.vavetar-register.*')) aria-current="page" @endif>Vavetar Register</a>
-                            @endif
-                            @if(auth()->user()->isDivision())
-                                <h3 class="nav-submenu-heading">Division statements</h3>
-                                <a class="{{ request()->routeIs('reports.centre') ? 'active' : '' }}" href="{{ route('reports.centre') }}" @if(request()->routeIs('reports.centre')) aria-current="page" @endif>Reports Centre</a>
-                                <a class="{{ request()->routeIs('division.monthly-reports.*') ? 'active' : '' }}" href="{{ route('division.monthly-reports.index') }}" @if(request()->routeIs('division.monthly-reports.*')) aria-current="page" @endif>Monthly Reports</a>
-                                <a class="{{ request()->routeIs('division.wing-report.*') ? 'active' : '' }}" href="{{ route('division.wing-report.index') }}" @if(request()->routeIs('division.wing-report.*')) aria-current="page" @endif>Wing-wise Report</a>
-                                <a class="{{ request()->routeIs('division.summary-reports.*') ? 'active' : '' }}" href="{{ route('division.summary-reports.index') }}" @if(request()->routeIs('division.summary-reports.*')) aria-current="page" @endif>Summary Reports</a>
-                                <a class="{{ request()->routeIs('division.final-voucher-cashbook.*') ? 'active' : '' }}" href="{{ route('division.final-voucher-cashbook.index') }}" @if(request()->routeIs('division.final-voucher-cashbook.*')) aria-current="page" @endif>Final Voucher Nos. &amp; Form No. 35 &amp; Cashbook</a>
                             @endif
                         </div>
                     </details>

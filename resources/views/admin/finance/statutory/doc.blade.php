@@ -31,8 +31,9 @@
         .meta div { border-bottom: 0.4pt dotted #999; padding: 1px 0; }
         table { width: 100%; border-collapse: collapse; }
         thead { display: table-header-group; }
+        @if($spec['compact']) th, td { padding: 1pt 2pt !important; line-height: 1.18; } .sign { margin-top: 4mm !important; break-inside: avoid; } @endif
         tr { page-break-inside: avoid; }
-        th, td { border: 0.5pt solid #333; padding: 2pt 3pt; vertical-align: middle; overflow-wrap: anywhere; }
+        th, td { border: 0.5pt solid #333; padding: 2pt 3pt; vertical-align: middle; overflow-wrap: break-word; }
         th { background: #e8eef5; text-align: center; font-weight: 700; }
         tbody tr:nth-child(even) td { background: #fafbfc; }
         .num { text-align: right; white-space: nowrap; }

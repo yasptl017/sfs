@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\Finance\AllotmentToRangeController;
 use App\Http\Controllers\Admin\Finance\AllotmentAdjustmentController;
 use App\Http\Controllers\Admin\Finance\LcEntryController;
 use App\Http\Controllers\Admin\Finance\AbstractPrintController;
+use App\Http\Controllers\Admin\Finance\DocketPrintController;
 use App\Http\Controllers\Admin\Finance\WorkOrderPrintController;
 use App\Http\Controllers\Admin\Finance\VavetarRegisterController;
 use App\Http\Controllers\Admin\Finance\VoucherPrintController;
@@ -267,6 +268,10 @@ Route::middleware('auth')->group(function () {
 
 
 
+
+    Route::get('finance/docket-print', [DocketPrintController::class, 'index'])->name('finance.docket-print.index');
+    Route::get('finance/docket-print/voucher/{voucher}', [DocketPrintController::class, 'voucher'])->name('finance.docket-print.voucher');
+    Route::get('finance/docket-print/{doc}', [DocketPrintController::class, 'print'])->name('finance.docket-print.print');
 
     Route::get('finance/voucher-print', [VoucherPrintController::class, 'index'])->name('finance.voucher-print.index');
     Route::get('finance/voucher-print/entries', [VoucherPrintController::class, 'entries'])->name('finance.voucher-print.entries');

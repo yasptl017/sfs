@@ -63,7 +63,7 @@ class LiveReportsTest extends TestCase
             ->assertDontSee('Wing-wise Unit Register')
             ->assertSee(route('division.monthly-reports.index'), false);
 
-        $catalogue->assertSee('Live & Operational Reports');
+        $catalogue->assertSee('Monthly accounts for the Circle')->assertSee('Deductions and statutory recoveries')->assertSee('Voucher status and analysis');   // one page, grouped by theme
         $this->actingAs($this->division)->get(route('reports.live.index'))->assertOk()->assertSee('Monthly Reports');
     }
 

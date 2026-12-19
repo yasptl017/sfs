@@ -20,7 +20,7 @@
     </style>
 </head>
 <body>
-<div class="no-print bar">@include('partials.pdf-link') <button onclick="window.print()">Print / Save as PDF</button> <a href="{{ $back }}">&larr; Reports Centre</a>
+<div class="no-print bar">@include('partials.pdf-link') <button onclick="window.print()">Print / Save as PDF</button> <a href="{{ $back }}">&larr; All reports</a>
     &nbsp; The office address is taken from Division settings (reconciliation address, Gujarati).</div>
 <div class="sheet">
     <span class="code">D-36</span>

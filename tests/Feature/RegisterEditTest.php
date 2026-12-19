@@ -83,7 +83,7 @@ class RegisterEditTest extends TestCase
         $this->actingAs($this->r1)->post(route('registers.store', 'deduction-cheques'), ['advice_month' => 'Nov', 'advice_no' => 1, 'amount' => 1])->assertForbidden();
         $this->actingAs($this->division)->get(route('registers.create', 'budget-position'))->assertNotFound();   // calculated register: no direct editing
         $this->actingAs($this->division)->get(route('registers.create', 'parties'))->assertNotFound();           // has its own screen
-        $this->actingAs($this->division)->get(route('registers.index', 'parties'))->assertOk()->assertDontSee('Manage parties');   // that screen is for range logins only
+        $this->actingAs($this->division)->get(route('registers.index', 'parties'))->assertOk()->assertSee('Manage parties');   // the Division registers parties for its own office too
         $this->actingAs($this->r1)->get(route('registers.index', 'parties'))->assertOk()->assertSee('Manage parties');
     }
 
@@ -172,10 +172,12 @@ class RegisterEditTest extends TestCase
     public function test_manage_links_are_shown_only_to_the_roles_that_can_open_them(): void
     {
         $parties = route('finance.registration.parties.index');
-        $this->actingAs($this->division)->get(route('registers.index', 'parties'))->assertOk()->assertDontSee($parties, false);   // range-only screen: a division login would get a 403
-        $this->actingAs($this->division)->get(route('registers.home'))->assertOk()->assertDontSee($parties, false)->assertSee(route('division.cash-accounts.index'), false);
-        $this->actingAs($this->r1)->get(route('registers.index', 'parties'))->assertOk()->assertSee($parties, false);
-        $this->actingAs($this->r1)->get($parties)->assertOk();
-        $this->actingAs($this->division)->get($parties)->assertForbidden();
+        foreach ([$this->division, $this->r1] as $u) {   // both enter their own office's parties
+            $this->actingAs($u)->get(route('registers.index', 'parties'))->assertOk()->assertSee($parties, false);
+            $this->actingAs($u)->get($parties)->assertOk();
+        }
+        $tender = route('division.parties.index');
+        $this->actingAs($this->r1)->get(route('registers.home'))->assertOk()->assertDontSee($tender, false);
+        $this->actingAs($this->division)->get(route('registers.home'))->assertOk()->assertSee($tender, false);
     }
 }

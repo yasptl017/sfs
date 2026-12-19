@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Support\CurrentFinancialYear;
 use App\Support\ExpenditureReport;
+use App\Support\VoucherBook;
 use App\Support\FinalVoucherNumbering;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -138,7 +139,7 @@ class FinalVoucherCashbookController extends Controller
         $rangeId = $request->query('range_id');
         $rangeId = ! empty($rangeId) && $rangeId !== 'Choose...' ? (int) $rangeId : null;
 
-        $view = view('admin.finance.final-voucher-cashbook.print', [
+        $view = isset(self::BOOK_VIEWS[$reportType]) ? $this->bookView($request, $month, $paymentMode, $reportType, $rangeId) : view('admin.finance.final-voucher-cashbook.print', [
             'month' => $month,
             'paymentMode' => $this->modeLabel($reportType, $paymentMode),
             'reportType' => $reportType,
@@ -164,8 +165,11 @@ class FinalVoucherCashbookController extends Controller
         $reportType = $request->query('report_type', 'form_35');
         $rangeId = $request->query('range_id');
         $rangeId = ! empty($rangeId) && $rangeId !== 'Choose...' ? (int) $rangeId : null;
-        $data = $this->compileReportData($request, $month, $paymentMode, $reportType, $rangeId);
         $fy = CurrentFinancialYear::model()->code;
+        if ($reportType === 'final_numbers') {
+            return $this->exportFinalNumbers($request, $month, $paymentMode, $rangeId, $fy);
+        }
+        $data = $this->compileReportData($request, $month, $paymentMode, $reportType, $rangeId);
 
         $rows = $data['entries'];
         $t = $data['totals'];
@@ -178,6 +182,79 @@ class FinalVoucherCashbookController extends Controller
             ['Gross amount', $cell('gross_amount'), 'money'], ['Deductions', $cell('deductions'), 'money'], ['Net amount', $cell('net_amount'), 'money'],
         ], $rows, ["Month: $month ($fy) | Mode: {$data['payment_mode']} | Range: {$data['range_name']}", 'Vouchers: '.$t['count']],
             ($reportType === 'form_35' || $reportType === 'range_form_35' ? 'Form35' : $reportType).'_'.preg_replace('/[^A-Za-z0-9]+/', '', $data['payment_mode']).'_'.$month.'_'.$fy);
+    }
+
+    /** Report types printed in the layout of the office's own documents => view. The combined cash book keeps the summary view. */
+    private const BOOK_VIEWS = [
+        'form_35' => 'form35', 'range_form_35' => 'form35', 'vouchers_sorted' => 'form35', 'cashbook_credit' => 'cashbook', 'cashbook_debit' => 'cashbook',
+        'cashbook_title' => 'cover', 'cashbook_sticker' => 'cover', 'cashbook_certificate' => 'cover',
+    ];
+
+    private function bookView(Request $request, string $month, string $paymentMode, string $reportType, ?int $rangeId): View
+    {
+        $isCashbook = str_starts_with($reportType, 'cashbook');
+        $billType = in_array($request->query('bill_type'), ['Simple Receipt', 'Contingency'], true) ? $request->query('bill_type') : '';
+        $vouchers = $this->bookVouchers($request, $month, $isCashbook ? null : $paymentMode, $rangeId, $billType);
+        $book = new VoucherBook($vouchers, User::query()->where('role', 'range')->pluck('name', 'id'));
+
+        $data = $this->compileReportData($request, $month, $paymentMode, $reportType, $rangeId);
+        $start = Carbon::parse(ExpenditureReport::window(CurrentFinancialYear::id(), $month)['start']);
+        $setting = \App\Models\DivisionSetting::forUser($request->user());
+        $office = trim(preg_replace('/\s*\bDivision$/i', '', (string) ($setting->division_name ?: $data['division_name']))) ?: config('statutory.recon_division_name');
+        $schemeGroups = [];
+        foreach ($this->groups() as $g) {
+            foreach ($g['schemes'] as $s) {
+                $schemeGroups[$s] = $g['name'];
+            }
+        }
+
+        // departmental receipts and deposits of the month belong to the whole book or the Simple Receipt one, not to the Contingency one
+        $receipts = collect();
+        $later = collect();
+        if (self::BOOK_VIEWS[$reportType] === 'cashbook' && $billType !== 'Contingency') {
+            [$later, $receipts] = DB::table('cash_accounts')->where('financial_year_id', CurrentFinancialYear::id())->where('division_id', $request->user()->id)
+                ->where('cash_account_month', $start->format('M-y'))->where('amount', '>', 0)->when($rangeId, fn ($q) => $q->where('range_id', $rangeId))->get()
+                ->partition(fn ($r) => $r->recovery_date && $r->recovery_date > $start->copy()->endOfMonth()->format('Y-m-d'));
+        }
+
+        return view('admin.finance.final-voucher-cashbook.book.'.self::BOOK_VIEWS[$reportType], [
+            'data' => $data, 'reportType' => $reportType, 'billType' => $billType, 'vouchers' => $vouchers, 'book' => $book, 'officeShort' => $office,
+            'heads' => self::BOOK_VIEWS[$reportType] === 'form35' ? $book->heads($schemeGroups, CurrentFinancialYear::model()->code) : collect(),
+            'cash' => self::BOOK_VIEWS[$reportType] === 'cashbook' ? $book->cashBook($start->format('m/Y'), $receipts, $start->copy()->endOfMonth()->format('d/m/Y')) : null,
+            'receiptHeading' => VoucherBook::receiptHeading($start->format('m/Y')), 'later' => $later,
+            'monthLabel' => $start->format('M - Y'), 'monthYear' => $start->format('M - Y'), 'monthNumber' => $start->format('m/Y'), 'monthEnd' => $start->copy()->endOfMonth()->format('d/m/Y'),
+            'yearCode' => CurrentFinancialYear::model()->code, 'pages' => (int) $request->query('pages') ?: null,
+        ]);
+    }
+
+    /** The month's approved vouchers with their lines, in final voucher number order. */
+    private function bookVouchers(Request $request, string $month, ?string $paymentMode, ?int $rangeId, string $billType = ''): \Illuminate\Support\Collection
+    {
+        $series = ['SR' => 1, 'CONT' => 2, 'SNA' => 3];
+
+        return $this->approved($request, $month, $paymentMode)->when($rangeId, fn ($q) => $q->where('range_id', $rangeId))->when($billType, fn ($q) => $q->where('ifms_bill_type', $billType))
+            ->with(['items' => fn ($q) => $q->select('id', 'voucher_id', 'line_no', 'description', 'quantity', 'unit', 'rate', 'amount', 'work_start_date', 'work_end_date')])->get()
+            ->sortBy(function (Voucher $v) use ($series) {
+                [$prefix, $no] = array_pad(explode('-', (string) $v->voucher_no_final, 2), 2, '');
+                if (ctype_digit((string) $v->voucher_no_final)) {
+                    [$prefix, $no] = ['', (string) $v->voucher_no_final];
+                }
+
+                return [$v->voucher_no_final ? ($prefix === '' ? 0 : ($series[$prefix] ?? 9)) : 99, (int) $no, (int) $v->range_id, (string) $v->entry_type, (int) $v->serial_number];
+            })->values();
+    }
+
+    /** The list of final voucher numbers with the columns of the office's "Final Voucher Nos" sheet. */
+    private function exportFinalNumbers(Request $request, string $month, string $paymentMode, ?int $rangeId, string $fy): \Symfony\Component\HttpFoundation\Response
+    {
+        $ranges = User::query()->where('role', 'range')->pluck('name', 'id');
+        $rows = $this->bookVouchers($request, $month, $paymentMode, $rangeId);
+
+        return \App\Support\ListTools::export(\App\Support\ListTools::exportFormat($request) ?? 'xlsx', 'Final Voucher Nos '.$month, [
+            ['New Voucher No. Final', fn ($v) => $v->voucher_no_final], ['Range', fn ($v) => $ranges[$v->range_id] ?? 'Division'], ['Entry Type', fn ($v) => $v->entry_type], ['Sr. No.', fn ($v) => $v->serial_number, 'number'],
+            ['Treasury Voucher No.', fn ($v) => $v->treasury_voucher_no], ['Treasury Approval Date', fn ($v) => $v->treasury_approval_date, 'date'], ['ePayment Code', fn ($v) => $v->epayment_code], ['Bank Name', fn ($v) => $v->bank_name],
+            ['Net Amount', fn ($v) => (float) $v->net_amount, 'money'], ['Payable Total Amount', fn ($v) => (float) $v->payable_total_amount, 'money'],
+        ], $rows->all(), ["Month: $month ($fy) | Mode: $paymentMode"], 'FinalVoucherNos_'.$month.'_'.$fy);
     }
 
     public function mergeSchemes(Request $request): JsonResponse

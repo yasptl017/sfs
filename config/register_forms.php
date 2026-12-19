@@ -89,10 +89,10 @@ return [
     ],
 
     // registers that already have their own full add / edit screen
-    'parties' => ['manage' => ['roles' => ['range'], 'route' => 'finance.registration.parties.index', 'label' => 'Manage parties (add / edit / status)']],
+    'parties' => ['manage' => ['roles' => ['range', 'division'], 'route' => 'finance.registration.parties.index', 'label' => 'Manage parties (add / edit / status)']],
     'tender-parties' => ['manage' => ['roles' => ['division'], 'route' => 'division.parties.index', 'label' => 'Manage tender parties (add / edit / status)']],
-    'sf-beneficiaries' => ['manage' => ['roles' => ['range'], 'route' => 'finance.registration.sf-beneficiaries.index', 'label' => 'Manage SF beneficiaries (add / edit / status)']],
-    'wl-beneficiaries' => ['manage' => ['roles' => ['range'], 'route' => 'finance.registration.wl-beneficiaries.index', 'label' => 'Manage WL beneficiaries (add / edit / status)']],
+    'sf-beneficiaries' => ['manage' => ['roles' => ['range', 'division'], 'route' => 'finance.registration.sf-beneficiaries.index', 'label' => 'Manage SF beneficiaries (add / edit / status)']],
+    'wl-beneficiaries' => ['manage' => ['roles' => ['range', 'division'], 'route' => 'finance.registration.wl-beneficiaries.index', 'label' => 'Manage WL beneficiaries (add / edit / status)']],
     'cash-accounts' => ['manage' => ['roles' => ['division'], 'route' => 'division.cash-accounts.index', 'label' => 'Manage the cash account']],
     'allotments-to-range' => ['manage' => ['roles' => ['division'], 'route' => 'division.allotments-to-range.create', 'label' => 'Allot to ranges']],
 ];

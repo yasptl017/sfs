@@ -1,61 +1,160 @@
 @php
     $u = auth()->user();
-    $extra = array_values(array_filter([
-        ['Allotment vs Expenditure', 'Compare allotment, expenditure and pending amounts for the current year.', route('reports.position')],
-        ['RNG Budget', 'Allotment given to a range against data entered, expenditure and the pending positions, per budget code.', route('rfs.budget')],
-        $u->isRange() ? ['Voucher Print', 'Browse and print this range’s vouchers.', route('finance.voucher-print.index')] : null,
-        $u->isRange() ? ['Abstract Print', 'Generate printable voucher abstracts.', route('finance.abstract-print.index')] : null,
-        $u->isRange() ? ['Work Order Print', 'Browse and print work order details.', route('finance.work-order-print.index')] : null,
-        $u->isRange() ? ['SOR Limit Report', 'Review the range’s SOR limit details.', route('finance.sor-limit-report.index')] : null,
-        $u->isRange() ? ['Vavetar Register', 'Open the range’s vavetar register.', route('finance.vavetar-register.index')] : null,
-        $u->isDivision() ? ['LC Sheet', 'Per scheme and object class: allotment, expenditure, pending positions, L.C. issued and in hand.', route('reports.lc-sheet')] : null,
-        $u->isDivision() ? ['Summary (monthly Circle requirement)', 'By operating head, scheme and class: pending, requirement, balance LC and the additional LC required.', route('reports.summary')] : null,
-        $u->isDivision() ? ['Unit Register', 'Compare ranges by budget code using expenditure, data entered or allotment. Filter by wing, operating head, scheme, budget code and model; optionally show the Wing column.', route('reports.unit-register')] : null,
-        $u->isDivision() ? ['Advice + Range', 'Payable of every advice split by range, and the advice register with treasury results.', route('reports.advice-range')] : null,
-        $u->isDivision() ? ['ModelWise 2.0', 'Allotment, expenditure and pending by scheme and model, with multi-select scheme / model / range, an expenditure-% range and a Pending-only switch.', route('reports.model-wise-2')] : null,
-        $u->isDivision() ? ['Pending Vouchers', 'Vouchers the treasury has not approved, and where each one is waiting (range, Division, advice, treasury).', route('reports.pending-vouchers')] : null,
-        $u->isDivision() ? ['Rejected Vouchers Report', 'Vouchers rejected between two dates, with the reason; download as PDF or Excel.', route('reports.rejected-vouchers')] : null,
-        ['Query builder', 'Choose columns, up to three filters and an order over the vouchers; export what you see.', route('reports.query-builder')],
-    ]));
-@endphp
-<x-layouts.admin title="Reports & Statements | Forest Inventory" heading="Reports & Statements" subheading="A single catalogue for monthly statements, division reports, and live operational reports">
-    @if($u->isDivision())
-        <section class="mb-8 space-y-3">
-            <h2 class="text-sm font-bold uppercase tracking-wide text-slate-700">Monthly &amp; Division Statements</h2>
-            <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                @foreach([
-                    ['Monthly Reports', 'Generate statutory monthly statements, Form 53, D-36 and deductions.', route('division.monthly-reports.index')],
-                    ['Wing-wise Report', 'Review expenditure and allotments grouped by wing.', route('division.wing-report.index')],
-                    ['Summary Reports', 'Prepare monthly grant and expenditure summaries.', route('division.summary-reports.index')],
-                    ['Final Voucher Nos. & Cashbook', 'Assign final voucher numbers and generate Form 35 and cashbooks.', route('division.final-voucher-cashbook.index')],
-                    ['Reports Centre', 'Open the division’s statutory and reconciliation statements.', route('reports.centre')],
-                    ['Bill / Advice Reports', 'Generate Form 63, CMP, DBT and payslip reports.', route('division.bill-advice-reports.index')],
-                ] as [$title, $definition, $url])
-                    <a href="{{ $url }}" class="rounded-lg border border-blue-100 bg-blue-50/50 p-5 shadow-sm hover:border-blue-300">
-                        <h3 class="font-semibold text-slate-950">{{ $title }}</h3>
-                        <p class="mt-1 text-sm text-slate-500">{{ $definition }}</p>
-                    </a>
-                @endforeach
-            </div>
-        </section>
-    @endif
+    $division = $u->isDivision();
+    $range = $u->isRange();
 
-    <section class="space-y-3">
-        <h2 class="text-sm font-bold uppercase tracking-wide text-slate-700">Live &amp; Operational Reports</h2>
-        <p class="text-sm text-slate-500">Calculated from voucher and allotment records when opened.</p>
-        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            @foreach($extra as [$title, $definition, $url])
-                <a href="{{ $url }}" class="rounded-lg border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm hover:border-emerald-400">
-                    <h3 class="font-semibold text-slate-950">{{ $title }}</h3>
-                    <p class="mt-1 text-sm text-slate-500">{{ $definition }}</p>
-                </a>
-            @endforeach
-            @foreach($reports as $slug => [$title, $definition])
-                <a href="{{ route('reports.live.show', $slug) }}" class="rounded-lg border border-emerald-100 bg-white p-5 shadow-sm hover:border-emerald-300">
-                    <h3 class="font-semibold text-slate-950">{{ $title }}</h3>
-                    <p class="mt-1 text-sm text-slate-500">{{ $definition }}</p>
-                </a>
-            @endforeach
+    // one tile: title, what it gives, and how it opens. 'url' = a screen; 'period' = opens with the month/mode strip above; 'advice' = needs a chosen advice
+    $link = fn (string $t, string $d, string $url) => ['t' => $t, 'd' => $d, 'url' => $url];
+    $period = fn (string $t, string $d, string $url) => ['t' => $t, 'd' => $d, 'period' => $url];
+    $advice = fn (string $t, string $d, string $url) => ['t' => $t, 'd' => $d, 'advice' => $url];
+    $monthly = fn (string $t, string $d, string $type) => $period($t, $d, route('division.monthly-reports.print', ['report_type' => $type]));
+    $live = fn (string $slug) => isset($reports[$slug]) ? $link($reports[$slug][0], $reports[$slug][1], route('reports.live.show', $slug)) : null;
+
+    $sections = [];
+    if ($division) {
+        $sections['accounts'] = ['1. Monthly accounts for the Circle (D-36)', 'Choose the month, payment mode and bill type above, then open a statement.', [
+            $monthly('Form-53 Abstract (D-36)', 'Demand, minor head, sub-head, object head: up to last month, during the month, progressive', 'form_53_abstract'),
+            $monthly('Form-53 New (bill-wise)', 'Bill-wise expenditure of the month', 'form_53_new'),
+            $period('Form No. 53 - Cash account', 'Certificate, cover, receipt side and debit side', route('reports.cash-account')),
+            $period('Reconciliation - expenditure', 'Scheme and object head by month, April to March', route('reports.reconciliation', 'exp')),
+            $period('Reconciliation - receipt', 'Departmental receipts by month', route('reports.reconciliation', 'receipt')),
+            $period('Certificate (પ્રમાણપત્ર)', 'Gujarati certificate for the month', route('reports.reconciliation', 'certificate')),
+            $period('Forwarding letter', 'Gujarati covering letter to the reconciliation unit', route('reports.reconciliation', 'forwarding')),
+            $monthly('Reconciliation summary', 'Monthly Reports reconciliation statement', 'reconciliation'),
+            $link('Monthly Reports screen', 'The same monthly statements with an on-screen preview and Excel / CSV', route('division.monthly-reports.index')),
+        ]];
+        $sections['payments'] = ['2. Payments and ePayment', 'Month-wise payment statements (they follow the strip above).', [
+            $monthly('ePayment report (Form 63)', 'Every ePayment of the month', 'epayment_report'),
+            $monthly('Challan report', 'GST and other challans', 'challan_report'),
+            $monthly('Pay slips', 'Pay slips of the month', 'pay_slips'),
+            $monthly('Range reports', 'Range-wise statements of the month', 'range_reports'),
+            $link('Bill / Advice register', 'All advices: treasury details, GST challan, office order', route('division.advices.index')),
+            $link('Advice + Range', 'Payable of every advice split by range', route('reports.advice-range')),
+        ]];
+        $deductions = [
+            $monthly('Deduction reports', 'TDS, GST, labour cess and P.Tax of the month', 'deduction_reports'),
+            $monthly('Deduction reports - yearly (વાર્ષિક)', 'The same for April up to the month', 'deduction_reports_yearly'),
+            $monthly('GPF and NPS reports', 'Provident fund and pension deductions', 'gpf_nps_reports'),
+        ];
+        foreach ($periodKinds as $k => [$t, $d]) {
+            $deductions[] = $period($t, $d.' (month, or year when chosen above)', route('reports.statutory', $k));
+        }
+        $deductions[] = $period('Bill tracking report', 'Every bill posted in the month with all its deductions', route('reports.bill-tracking'));
+        $sections['deductions'] = ['3. Deductions and statutory recoveries', 'Month or year, from the strip above.', $deductions];
+        $docs = [
+            $advice('Office order (હુકમ)', 'With party-wise payment list, EDP code, head and class', url('division/advices/__A__/office-order')),
+            $advice('Treasury payment report', 'Party, PAN, bank, IFSC, amount', url('division/advices/__A__/treasury-payment')),
+            $advice('Treasury range-wise payment', 'The same, range by range', url('division/advices/__A__/treasury-payment?by=range')),
+            $advice('Detail posting report', 'Range, budget code and deductions per voucher', url('division/advices/__A__/detail-posting')),
+        ];
+        foreach ($adviceKinds as $k => [$t, $d]) {
+            $docs[] = $advice($t, $d, url('division/advices/__A__/report/'.$k));
+        }
+        $sections['advice'] = ['4. Documents of one advice (bill)', 'Choose the advice below, then open a document. The same buttons are on the advice page.', $docs];
+        $sections['cashbook'] = ['5. Cash book, Form 35 and voucher numbers', 'Assign final numbers first, then print the set.', [
+            $link('Docket prints - Form 32 voucher, Detail Abstract, Bank Abstract', 'Vouchers of one docket, Division or any range', route('finance.docket-print.index')),
+            $link('Final voucher numbers, Form 35 and vouchers sorted', 'Contingency / Simple Receipt, one range or all', route('division.final-voucher-cashbook.index')),
+            $link('Cash book - title, sticker, certificate, credit, debit', 'The whole cash-book set', route('division.final-voucher-cashbook.index')),
+        ]];
+    }
+
+    $budget = [
+        $link('Allotment vs Expenditure', 'Allotment, expenditure and pending of the year', route('reports.position')),
+        $link('RNG budget', 'Allotment to a range against data entered and expenditure, per budget code', route('rfs.budget')),
+    ];
+    if ($division) {
+        array_push($budget,
+            $link('LC sheet', 'Allotment, expenditure, pending, L.C. issued and in hand', route('reports.lc-sheet')),
+            $link('Summary (monthly Circle requirement)', 'Pending, requirement, balance LC and additional LC required', route('reports.summary')),
+            $link('Summary reports (grant and expenditure)', 'Monthly grant and expenditure summaries', route('division.summary-reports.index')),
+            $link('Wing-wise report', 'Expenditure and allotments grouped by wing', route('division.wing-report.index')),
+            $link('Unit Register', 'Compare ranges by budget code', route('reports.unit-register')),
+            $link('ModelWise 2.0', 'Scheme and model with multi-select and expenditure %', route('reports.model-wise-2')),
+            $live('modelwise'), $live('schemerange'), $live('circlehistory'), $live('rangehistory'));
+    }
+    $sections['budget'] = [($division ? '6. ' : '1. ').'Allotment, L.C. and budget position', 'Live, from the allotment and voucher records.', array_values(array_filter($budget))];
+
+    $analysis = [
+        $division ? $link('Pending vouchers', 'Where each unapproved voucher is waiting', route('reports.pending-vouchers')) : null,
+        $division ? $link('Rejected vouchers', 'Between two dates, with reasons', route('reports.rejected-vouchers')) : null,
+        $live('partywise'), $live('plotwise'), $live('itemwise'), $live('workwise'), $live('deadstock'), $live('carhistory'),
+        $link('Query builder', 'Choose columns, filters and order over the vouchers', route('reports.query-builder')),
+    ];
+    $sections['vouchers'] = [($division ? '7. ' : '2. ').'Voucher status and analysis', 'Search and export the vouchers.', array_values(array_filter($analysis))];
+
+    if ($range) {
+        $sections['range'] = ['3. Range printouts', 'Documents printed by the range office.', [
+            $link('Docket prints - Form 32 voucher, Detail Abstract, Bank Abstract', 'Documents of one docket', route('finance.docket-print.index')),
+            $link('Voucher print', 'Browse and print this range\'s vouchers', route('finance.voucher-print.index')),
+            $link('Abstract print', 'Printable voucher abstracts', route('finance.abstract-print.index')),
+            $link('Work order print', 'Work order details', route('finance.work-order-print.index')),
+            $link('SOR limit report', 'SOR limit details of the range', route('finance.sor-limit-report.index')),
+            $link('Vavetar register', 'The range\'s vavetar register', route('finance.vavetar-register.index')),
+        ]];
+    }
+@endphp
+<x-layouts.admin title="Reports & Statements | Forest Inventory" heading="Reports & Statements" subheading="Every report in one place, grouped by what it is used for">
+    <div class="space-y-5">
+        <div class="flex flex-wrap items-center gap-2">
+            <input id="rpFind" type="search" class="form-input max-w-sm" placeholder="Find a report..." aria-label="Find a report" autocomplete="off">
+            @foreach($sections as $id => [$title])<a class="secondary-button min-h-8 px-3 py-1 text-xs" href="#{{ $id }}">{{ \Illuminate\Support\Str::after($title, '. ') }}</a>@endforeach
         </div>
-    </section>
+
+        @if($division)
+            <form class="flex flex-wrap items-end gap-3 rounded-lg border border-blue-200 bg-blue-50/60 p-4" onsubmit="return false">
+                <div><label class="form-label" for="rp_month">Month</label><select id="rp_month" class="form-select">@foreach(\App\Support\ExpenditureReport::MONTHS as $m)<option @selected($m === $month)>{{ $m }}</option>@endforeach</select></div>
+                <div><label class="form-label" for="rp_scope">Statements for</label><select id="rp_scope" class="form-select"><option value="month">The month</option><option value="year">April up to the month</option></select></div>
+                <div><label class="form-label" for="rp_mode">Payment mode</label><select id="rp_mode" class="form-select"><option>IFMS</option><option>SNA</option><option>PFMS</option><option value="ALL">All</option></select></div>
+                <div><span class="form-label">Bill type (IFMS)</span><div class="flex gap-3 pb-2 text-sm">@foreach(['Contingency', 'Simple Receipt'] as $b)<label class="flex items-center gap-1"><input type="checkbox" class="rp-bill" value="{{ $b }}" checked> {{ $b }}</label>@endforeach</div></div>
+                <p class="text-xs text-slate-600">Used by the statements in sections 1-3.</p>
+            </form>
+        @endif
+
+        @foreach($sections as $id => [$title, $hint, $tiles])
+            <section id="{{ $id }}" class="rp-sec scroll-mt-20 rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+                <h2 class="text-base font-bold text-slate-900">{{ $title }}</h2>
+                <p class="mb-3 text-xs text-emerald-800">{{ $hint }}</p>
+                @if($id === 'advice')
+                    <select id="rp_advice" class="form-select mb-3 min-w-72" aria-label="Advice"><option value="">Choose an advice...</option>
+                        @foreach($advices as $a)<option value="{{ $a->advice_no }}">Advice {{ $a->advice_no }} - Bill {{ strtok((string) $a->b, '/') }} - {{ $a->t }} - {{ $a->d ? \Illuminate\Support\Carbon::parse($a->d)->format('d-m-Y') : '' }} - {{ $a->n }} vouchers - {{ \App\Support\Format::inr($a->p, 0) }}</option>@endforeach
+                    </select>
+                @endif
+                <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    @foreach($tiles as $tile)
+                        <a class="rp-tile rounded-lg border border-emerald-100 p-3 hover:border-emerald-400 hover:bg-emerald-50"
+                           href="{{ $tile['url'] ?? ($tile['period'] ?? '#') }}" @isset($tile['period']) data-period="{{ $tile['period'] }}" @endisset @isset($tile['advice']) data-advice="{{ $tile['advice'] }}" @endisset>
+                            <b class="block text-sm text-emerald-950">{{ $tile['t'] }}</b>
+                            <span class="text-xs text-slate-500">{{ $tile['d'] }}</span>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endforeach
+    </div>
+    <script>
+        (function () {
+            const value = (id) => document.getElementById(id)?.value;
+            const open = (url) => window.open(url, '_blank');
+            document.querySelectorAll('[data-period]').forEach((a) => a.addEventListener('click', (e) => {
+                e.preventDefault();
+                const url = new URL(a.dataset.period, window.location.href);
+                url.searchParams.set('month', value('rp_month'));
+                url.searchParams.set('scope', value('rp_scope'));
+                url.searchParams.set('payment_mode', value('rp_mode'));
+                document.querySelectorAll('.rp-bill:checked').forEach((c) => url.searchParams.append('bill_types[]', c.value));
+                open(url.toString());
+            }));
+            document.querySelectorAll('[data-advice]').forEach((a) => a.addEventListener('click', (e) => {
+                e.preventDefault();
+                const n = value('rp_advice');
+                if (!n) { alert('Choose an advice first.'); document.getElementById('rp_advice').focus(); return; }
+                open(a.dataset.advice.replace('__A__', n));
+            }));
+            document.getElementById('rpFind').addEventListener('input', function () {
+                const t = this.value.trim().toLowerCase();
+                document.querySelectorAll('.rp-tile').forEach((a) => a.style.display = !t || a.textContent.toLowerCase().includes(t) ? '' : 'none');
+                document.querySelectorAll('.rp-sec').forEach((s) => s.style.display = [...s.querySelectorAll('.rp-tile')].some((a) => a.style.display !== 'none') ? '' : 'none');
+            });
+        })();
+    </script>
 </x-layouts.admin>

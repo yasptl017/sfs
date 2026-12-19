@@ -1,7 +1,7 @@
 @php use App\Support\Format; @endphp
 <x-layouts.admin title="Vouchers | Forest Inventory" heading="Vouchers" subheading="All voucher entries - financial year {{ \App\Support\CurrentFinancialYear::model()->code }}">
     <div class="space-y-5">
-        @if(auth()->user()->isRange())
+        @if(auth()->user()->isRange() || auth()->user()->isDivision())
             <div class="flex flex-wrap gap-2">
                 @foreach(['tender-entries' => 'Tender Entry', 'free-entries' => 'Free Entry', 'd-wager-salary-entries' => 'D.Wagers Salary', 'd-wager-arrears-entries' => 'D.Wagers Arrears', 'sf-beneficiary-entries' => 'SF Bene. Entry', 'wl-beneficiary-entries' => 'WL Bene. Entry', 'bt-bill-entries' => 'B.T. Bill Entry'] as $pl => $lab)
                     <a class="primary-button min-h-8 px-3 py-1 text-xs" href="{{ route('finance.'.$pl.'.create') }}">+ New {{ $lab }}</a>

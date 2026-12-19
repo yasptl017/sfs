@@ -15,7 +15,7 @@ class RangeLocationController extends Controller
     public function index(Request $request): View|\Symfony\Component\HttpFoundation\Response
     {
         $this->authorizeDivision($request);
-        $ranges = $request->user()->ranges()->orderBy('name')->get();
+        $ranges = $request->user()->units();   // the Division office itself ("Division") and its ranges - both enter vouchers
 
         return view('admin.range-locations.index', [
             'ranges' => $ranges,
@@ -79,7 +79,7 @@ class RangeLocationController extends Controller
     {
         $place = trim((string) $request->input('place'));
         $data = $request->validate([
-            'range_id' => ['required', Rule::exists('users', 'id')->where(fn ($query) => $query->where('division_id', $request->user()->id)->where('role', 'range'))],
+            'range_id' => ['required', Rule::in($request->user()->unitIds()->all())],
             'round' => ['required', 'string', 'max:255'],
             'beat' => ['required', 'string', 'max:255'],
             'place' => ['required', 'string', 'max:255'],
@@ -88,7 +88,7 @@ class RangeLocationController extends Controller
         ]);
         // a place name is unique across the whole division, so plot-wise expenditure can never mix two plots ('-' = no place)
         if ($place !== '-' && $place !== '') {
-            $rangeIds = $request->user()->ranges()->pluck('id');
+            $rangeIds = $request->user()->unitIds();
             $clash = RangeLocation::whereIn('range_id', $rangeIds)->whereRaw('LOWER(TRIM(place)) = ?', [mb_strtolower($place)])
                 ->when($current, fn ($q) => $q->whereKeyNot($current->id))->first();
             if ($clash) {
@@ -118,6 +118,6 @@ class RangeLocationController extends Controller
     private function authorizeLocation(Request $request, RangeLocation $location): void
     {
         $this->authorizeDivision($request);
-        abort_unless($location->range?->division_id === $request->user()->id, 403);
+        abort_unless($request->user()->unitIds()->contains($location->range_id), 403);
     }
 }

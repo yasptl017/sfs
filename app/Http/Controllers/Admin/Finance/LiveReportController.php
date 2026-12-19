@@ -38,7 +38,15 @@ class LiveReportController extends Controller
 
     public function index(Request $request): View
     {
-        return view('admin.reports.live-index', ['reports' => collect(self::REPORTS)->filter(fn ($r) => ! $r[2] || $request->user()->isDivision())]);
+        $u = $request->user();
+        abort_unless($u->isDivision() || $u->isRange() || $u->isAdmin(), 403);
+        $fy = CurrentFinancialYear::id();
+        $advices = $u->isDivision() ? Voucher::query()->forYear($fy)->whereIn('range_id', $u->unitIds())->whereNotNull('advice_no')->groupBy('advice_no')
+            ->selectRaw('advice_no, MAX(advice_date) d, MAX(ifms_bill_type) t, MAX(bill_register_no) b, COUNT(*) n, SUM(payable_total_amount) p')->orderByDesc('advice_no')->limit(300)->get() : collect();
+        $month = in_array($request->query('month'), ExpenditureReport::MONTHS, true) ? $request->query('month') : (ExpenditureReport::latestApprovedMonth($fy) ?? 'Apr');
+
+        return view('admin.reports.live-index', ['reports' => collect(self::REPORTS)->filter(fn ($r) => ! $r[2] || $u->isDivision()), 'advices' => $advices, 'month' => $month,
+            'adviceKinds' => StatutoryReportController::ADVICE_KINDS, 'periodKinds' => StatutoryReportController::PERIOD_KINDS]);
     }
 
     public function show(Request $request, string $report): View|Response

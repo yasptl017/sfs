@@ -4,8 +4,9 @@
         <div class="flex flex-wrap items-center gap-3">
             <a class="secondary-button" href="{{ url()->previous() !== url()->current() ? url()->previous() : route('vouchers.index') }}">&larr; Back to list</a>
             <a class="secondary-button" href="{{ route('vouchers.print', $voucher) }}" target="_blank">Print voucher</a>
+            <a class="secondary-button" href="{{ route('finance.docket-print.voucher', $voucher) }}" target="_blank">Form 32 voucher</a>
             @php($typePlural = ['Tender Entry' => 'tender-entries', 'Free Entry' => 'free-entries', 'D.Wagers Salary' => 'd-wager-salary-entries', 'D.Wagers Arrears' => 'd-wager-arrears-entries', 'Bene. Entry' => 'sf-beneficiary-entries', 'WL Bene. Entry' => 'wl-beneficiary-entries', 'B.T. Bill Entry' => 'bt-bill-entries'][$voucher->entry_type] ?? null)
-            @if(auth()->user()->isRange() && $voucher->range_id === auth()->id() && $voucher->financial_year_id === \App\Support\CurrentFinancialYear::id() && $typePlural)
+            @if((auth()->user()->isRange() || auth()->user()->isDivision()) && $voucher->range_id === auth()->id() && $voucher->financial_year_id === \App\Support\CurrentFinancialYear::id() && $typePlural)
                 @if($voucher->advice_no === null)
                     <a class="primary-button" href="{{ route('finance.'.$typePlural.'.edit', $voucher) }}">Edit</a>
                     <form method="POST" action="{{ route('finance.'.$typePlural.'.destroy', $voucher) }}" onsubmit="return confirm('Delete this voucher? A copy is kept in the audit trail.')">@csrf @method('DELETE')<button class="secondary-button border-red-200 bg-red-50 text-red-700" type="submit">Delete</button></form>

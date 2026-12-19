@@ -66,7 +66,19 @@
             .d36-section .d36-code { font-size: 8.5pt !important; }
             .d36-grand td { break-inside: avoid !important; }
             .d36-section .signatures-block, .d36-section .signatures-block * { font-size: 10pt !important; }
+            @if(in_array($reportType, ['form_53_abstract', 'epayment_report'], true))
+            /* D-36 and Form 63 are portrait sheets with large type, as the office files them */
+            @page { size: A4 portrait; margin: 10mm 8mm 12mm 8mm; }
+            .d36-section table th, .d36-section table td { font-size: 10.5pt !important; }
+            .d36-section .d36-class, .d36-section .d36-class * { font-size: 12pt !important; }
+            .d36-section table thead th:nth-child(2), .d36-section table thead th:nth-child(3) { width: 24% !important; }
+            .f63 table tbody td:nth-child(2) { white-space: nowrap; font-size: 8pt !important; }
+            .f63 table th, .f63 table td { font-size: 8.5pt !important; padding: 3px 2px !important; font-family: Arial, sans-serif !important; }
+            .f63 .f63-words, .f63 .signatures-block, .f63 .signatures-block * { font-size: 10.5pt !important; }
+            @endif
         }
+        .d36-title { text-align: center; font-weight: 700; line-height: 1.7; }
+        .d36-section table thead th, .f63 table thead th { background: #6d9eeb !important; color: #000 !important; text-align: center !important; }
     </style>
 </head>
 <body class="bg-stone-100 text-slate-900 font-sans antialiased p-4 sm:p-6 print:p-0 print:bg-white">
@@ -119,38 +131,25 @@
             @foreach($data['d36_sections']['demands'] as $dIndex => $demand)
                 <div class="d36-section bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none mb-6 {{ !$loop->last ? 'd36-page-break' : '' }}">
                     
-                    <!-- Official D-36 Header Box -->
-                    <div class="border-b-2 border-slate-900 pb-2.5 mb-3 space-y-1">
-                        <div class="flex items-center justify-between gap-3">
-                            <img src="{{ $data['logo_url'] ?? asset('images/gujarat-forest-logo.svg') }}" alt="Logo" class="h-12 w-12 object-contain shrink-0">
-                            <div class="text-center flex-1 space-y-0.5">
-                                <div class="flex justify-between items-center text-xs font-black text-slate-800">
-                                    <span class="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono font-bold text-[11px]">D-36</span>
-                                    <span class="uppercase tracking-wide text-xs sm:text-sm font-extrabold text-slate-900">ABSTRACT: {{ $demand['demand_title'] }}</span>
-                                    <span class="text-[11px] font-mono font-semibold">{{ $month }}-{{ $data['month_year'] }}</span>
-                                </div>
-                                <h2 class="text-xs sm:text-sm font-bold text-slate-800">
-                                    Statement showing the abstract of expenditure figures for the month {{ $month }}-{{ $data['month_year'] }}
-                                </h2>
-                                <h3 class="text-xs font-bold text-emerald-950">
-                                    Office of {{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}, {{ $data['division_name'] }}
-                                </h3>
-                                @if(!empty($data['address']))
-                                    <p class="text-[10px] text-slate-600 font-medium">{{ $data['address'] }}</p>
-                                @endif
-                            </div>
-                            <div class="w-12 shrink-0 hidden sm:block"></div>
+                    <!-- Official D-36 Header -->
+                    <div class="mb-3 text-slate-900">
+                        <div class="flex items-start justify-between">
+                            <img src="{{ $data['logo_url'] ?? asset('images/gujarat-forest-logo.svg') }}" alt="Logo" class="h-14 w-14 object-contain">
+                            <div style="font-size:22pt; font-weight:800; line-height:1">D-36</div>
                         </div>
-
-                        <!-- D-36 Classification Grid -->
-                        <div class="d36-class grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-left text-[11px] text-slate-800 pt-2 border-t border-slate-300 mt-2 font-medium">
-                            <div><strong>Demand No.:</strong> {{ $demand['demand_no'] }}</div>
-                            <div><strong>Major Head:</strong> {{ $demand['major_head'] }}</div>
-                            <div><strong>Sector:</strong> {{ $demand['sector'] }}</div>
-                            <div><strong>Sub Major Head:</strong> {{ $demand['sub_major_head'] }}</div>
-                            <div><strong>Sub Sector:</strong> {{ $demand['sub_sector'] }}</div>
-                            <div><strong>Payment Mode:</strong> {{ $paymentMode }}</div>
-                            @if($paymentMode === 'IFMS')<div class="sm:col-span-2"><strong>Bill types:</strong> {{ !empty($selectedItems) ? implode(' + ', $selectedItems) : 'All (Simple Receipt + Contingency)' }}</div>@endif
+                        <div class="d36-title" style="font-size:12pt">
+                            <div>ABSTRACT: {{ $demand['demand_title'] }}</div>
+                            <div>Statement showing the abstract of expenditure figures for the month {{ $month }}-{{ $data['month_year'] }}</div>
+                            <div>Office of {{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}, {{ $data['division_name'] }}</div>
+                            @if(!empty($data['address']))<div style="font-size:9pt; font-weight:400">{{ $data['address'] }}</div>@endif
+                        </div>
+                        <div class="d36-class mt-3 space-y-0.5 pl-1" style="font-weight:700">
+                            <div>Demand No.: {{ $demand['demand_no'] }}</div>
+                            <div>Sector: {{ $demand['sector'] }}</div>
+                            <div>Sub Sector: {{ $demand['sub_sector'] }}</div>
+                            <div>Major Head: {{ $demand['major_head'] }}</div>
+                            <div>Sub Major Head: {{ $demand['sub_major_head'] }}</div>
+                            <div style="font-weight:400">Payment Mode: {{ $paymentMode }}@if($paymentMode === 'IFMS') &nbsp;|&nbsp; Bill types: {{ !empty($selectedItems) ? implode(' + ', $selectedItems) : 'All (Simple Receipt + Contingency)' }}@endif</div>
                         </div>
                     </div>
 
@@ -279,11 +278,12 @@
             <!-- ========================================== -->
             <!-- FORMAT: E-PAYMENT FORM NO. 63 SCHEDULE     -->
             <!-- ========================================== -->
-            <div class="monthly-sheet bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none">
-                <div class="border-b-2 border-slate-900 pb-2 mb-3 text-center space-y-0.5">
-                    <h1 class="text-sm font-black text-slate-950 uppercase">{{ $data['division_name'] }} (D-36)</h1>
-                    <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Form: 63 : Schedule of E-Payment during the Month of {{ $data['month'] }}-{{ $data['month_year'] }}</h2>
-                    <h3 class="text-[11px] font-mono font-bold text-emerald-950">Head: 8782 00 103 12 Forest Cheques Issued (New- E-Payment)</h3>
+            @php $f63End = \Illuminate\Support\Carbon::parse('1 '.$data['month'].' '.$data['month_year']); $f63Total = array_sum(array_column($data['epayment_items'], 'bill_epayment')); @endphp
+            <div class="monthly-sheet f63 bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none">
+                <div class="mb-4 text-center text-slate-950" style="line-height:1.35">
+                    <h1 style="font-size:19pt; font-weight:800">{{ $data['division_name'] }} (D-36)</h1>
+                    <h2 style="font-size:15pt; font-weight:700">Form: 63 : Schedule of E-Payment during the Month of {{ $f63End->format('F') }}-{{ $data['month_year'] }}</h2>
+                    <h3 style="font-size:11.5pt; font-weight:700">Head: 8782 00 103 12 Forest Cheques Issued (New- E-Payment)</h3>
                 </div>
 
                 <table class="w-full text-xs border border-slate-400 border-collapse mb-4">
@@ -309,24 +309,27 @@
                                 <td class="p-1 border border-slate-300 text-center font-mono font-bold text-blue-900">{{ $ep['treasury_vr_no'] }}</td>
                                 <td class="p-1 border border-slate-300 text-center font-mono">{{ $ep['approval_date'] }}</td>
                                 <td class="p-1 border border-slate-300 font-mono font-bold text-slate-800">{{ $ep['epayment_code'] }}</td>
-                                <td class="p-1 border border-slate-300 text-right font-mono whitespace-nowrap">₹ {{ number_format($ep['payable_total'], 2) }}</td>
-                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">₹ {{ number_format($ep['net_amount'], 2) }}</td>
-                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">₹ {{ number_format($ep['bill_epayment'] ?? $ep['net_amount'], 2) }}</td>
+                                <td class="p-1 border border-slate-300 text-right font-mono whitespace-nowrap">{{ \App\Support\Format::inr($ep['payable_total'], 0) }}</td>
+                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">{{ \App\Support\Format::inr($ep['net_amount'], 0) }}</td>
+                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">{{ \App\Support\Format::inr($ep['bill_epayment'] ?? $ep['net_amount'], 0) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
                         <tr class="bg-slate-100 font-bold border-t-2 border-slate-900">
                             <td colspan="6" class="p-1.5 border border-slate-300 text-right uppercase">Total E-Payment Amount:</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['epayment_items'], 'payable_total')), 2) }}</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['epayment_items'], 'net_amount')), 2) }}</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['epayment_items'], 'bill_epayment')), 2) }}</td>
+                            <td class="p-1.5 border border-slate-300 text-right font-mono whitespace-nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'payable_total')), 0) }}</td>
+                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'net_amount')), 0) }}</td>
+                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'bill_epayment')), 0) }}</td>
                         </tr>
                     </tfoot>
                 </table>
 
-                <div class="signatures-block flex justify-between items-end pt-4 text-xs font-bold text-slate-900">
-                    <div class="text-[11px] text-slate-700"><strong>Date:</strong> {{ date('d/m/Y') }}</div>
+                <div class="f63-words text-xs font-bold text-slate-950">
+                    Rs. {{ \App\Support\Format::inr($f63Total, 0) }}/- Rupees {{ \App\Support\AmountInWords::number((int) round($f63Total)) }} Only.<br>Date- {{ $f63End->endOfMonth()->format('d/m/Y') }}
+                </div>
+
+                <div class="signatures-block flex justify-end items-end pt-8 text-xs font-bold text-slate-900">
                     <div class="text-center px-4">
                         <div class="border-t-2 border-slate-800 pt-1 w-56">
                             <div>Dy. Conservator of Forests</div>

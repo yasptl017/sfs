@@ -119,8 +119,9 @@ class StatutoryReportsTest extends TestCase
         $o = $this->actingAs($this->division)->get(route('division.advices.office-order', [7, 'partywise' => 1]))->assertOk();
         $o->assertSee('Head:- 026-4406-01-101-10-00-C6')->assertSee('Partywise Payment Details')->assertSee('Passed for Payment')->assertSee('GPF Class-IV (9533)');
         $this->actingAs($this->division)->get(route('division.advices.office-order', 7))->assertOk()->assertDontSee('Partywise Payment Details');
-        $c = $this->actingAs($this->division)->get(route('reports.centre'))->assertOk();
-        $c->assertSee('Reports centre')->assertSee('Billwise Party Payment Report')->assertSee('Bill tracking report')->assertSee('Reconciliation - expenditure')->assertSee('Advice 7');
+        $this->actingAs($this->division)->get(route('reports.centre'))->assertRedirect(route('reports.index'));   // merged into the one reports page
+        $c = $this->actingAs($this->division)->get(route('reports.index'))->assertOk();
+        $c->assertSee('Reports &amp; Statements', false)->assertSee('Billwise Party Payment Report')->assertSee('Bill tracking report')->assertSee('Reconciliation - expenditure')->assertSee('Advice 7');
         $this->actingAs($this->range)->get(route('reports.centre'))->assertForbidden();
         $this->actingAs($this->division)->get(route('division.advices.detail-posting', 7))->assertOk()->assertSee('Head-wise posting');
     }

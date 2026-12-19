@@ -75,11 +75,12 @@ class AdviceDocumentController extends Controller
         $byRange = $request->query('by') === 'range';
         $rows = [];
         $sr = 0;
-        $groups = $byRange ? $vouchers->groupBy(fn ($v) => $v->range?->name ?? '-') : collect(['' => $vouchers]);
+        $unit = fn ($v) => $v->range_id === $request->user()->id ? 'Division' : ($v->range?->name ?? '-');
+        $groups = $byRange ? $vouchers->groupBy($unit) : collect(['' => $vouchers]);
         foreach ($groups as $range => $g) {
             foreach ($g as $v) {
-                $rows[] = ['kind' => 'voucher', 'sr' => ++$sr, 'range' => $v->range?->name, 'bill_no' => $v->bill_no, 'party' => $v->party_name, 'pan' => $v->pan_card_no, 'bank' => $v->bank_name, 'ifsc' => $v->ifsc,
-                    'account' => (string) $v->account_no, 'payable' => (float) $v->payable_total_amount, 'deduction' => (float) $v->total_deduction, 'net' => (float) $v->net_amount];
+                $rows[] = ['kind' => 'voucher', 'sr' => ++$sr, 'range' => $unit($v), 'bill_no' => $v->bill_no, 'party' => $v->party_name, 'pan' => $v->pan_card_no, 'bank' => $v->bank_name, 'ifsc' => $v->ifsc,
+                    'account' => (string) $v->account_no, 'branch' => $v->branch, 'payable' => (float) $v->payable_total_amount, 'deduction' => (float) $v->total_deduction, 'net' => (float) $v->net_amount];
             }
             if ($byRange) {
                 $rows[] = ['kind' => 'subtotal', 'label' => 'Total '.$range, 'payable' => (float) $g->sum('payable_total_amount'), 'deduction' => (float) $g->sum('total_deduction'), 'net' => (float) $g->sum('net_amount')];

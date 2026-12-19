@@ -122,12 +122,12 @@ class StatutoryReportController extends Controller
                     $rows[] = $line;
                 }
                 $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 4] + $tot;
-                $spec += ['title' => 'STATEMENT SHOWING THE DETAILS OF NAME AND ACCOUNT NO. OF LABOURERS / PARTY FOR PAYMENT of '.$monthLabel.' (Bill No. '.$billNo.')', 'head' => $resolution, 'columns' => $this->gstCols(), 'rows' => $rows, 'sign' => 'contact', 'nowrap' => ['range', 'gst_no', 'igst'], 'widths' => ['igst' => '12mm'], 'after' => [$tail($tot['total'])]];
+                $spec += ['title' => 'STATEMENT SHOWING THE DETAILS OF NAME AND ACCOUNT NO. OF LABOURERS / PARTY FOR PAYMENT of '.$monthLabel.' (Bill No. '.$billNo.')', 'landscape' => true, 'head' => $resolution, 'columns' => $this->gstCols(), 'rows' => $rows, 'sign' => 'contact', 'nowrap' => ['range', 'gst_no', 'igst'], 'widths' => ['igst' => '12mm'], 'after' => [$tail($tot['total'])]];
                 break;
 
             case 'gst-billwise':
                 [$rows, $tot] = $this->gstInvoiceRows($vouchers->filter(fn ($v) => $gst($v) > 0), false);
-                $spec += ['title' => 'GST Deduction Report for '.ucfirst(strtolower($date?->format('F-Y') ?? '')).' (Bill No. '.$billNo.')', 'columns' => $this->gstInvoiceCols(false), 'rows' => $rows, 'sign' => 'contact', 'nowrap' => ['gst_no', 'invoice', 'invoice_date', 'igst'], 'widths' => ['igst' => '12mm'], 'after' => [$tail($tot['total'])]];
+                $spec += ['title' => 'GST Deduction Report for '.ucfirst(strtolower($date?->format('F-Y') ?? '')).' (Bill No. '.$billNo.')', 'landscape' => true, 'columns' => $this->gstInvoiceCols(false), 'rows' => $rows, 'sign' => 'contact', 'nowrap' => ['gst_no', 'invoice', 'invoice_date', 'igst'], 'widths' => ['igst' => '12mm'], 'after' => [$tail($tot['total'])]];
                 break;
 
             case 'tds':
@@ -148,7 +148,7 @@ class StatutoryReportController extends Controller
                 $total = (float) array_sum(array_column($items, 'amount'));
                 $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 4, 'taxable' => (float) array_sum(array_column($items, 'taxable')), 'tax' => $total, 'surcharge' => 0.0, 'cess' => 0.0, 'total' => $total];
                 $o = $this->office($request);
-                $spec += ['title' => 'Schedule of Income Tax Deduction for the Month of '.ucfirst(strtolower($date?->format('F-Y') ?? '')), 'numbering' => true, 'sign' => 'verify', 'verify_name' => $o['officer'],
+                $spec += ['title' => 'Schedule of Income Tax Deduction for the Month of '.ucfirst(strtolower($date?->format('F-Y') ?? '')), 'numbering' => true, 'landscape' => true, 'sign' => 'verify', 'verify_name' => $o['officer'],
                     'meta' => ['Name of DDO' => $o['officer'], 'Cardex No.' => $o['cardex'], 'Bill No.' => $billNo, 'DDO Code No.' => $o['ddo'], 'Major Head' => '', 'e-mail ID' => $o['email'], 'Name of Department' => 'Forest & Environment Department',
                         'Phone No. with STD Code' => $o['phone'], 'Mobile No' => $o['mobile'], 'Name of Ministry' => 'Forest & Environment', 'Name of Office' => $o['office_long'], 'Address with Pin Code' => $o['address'], 'Taluka' => $o['taluka'],
                         'Pin Code No' => $o['pin'], 'District' => $o['district'], 'D.D.O. Registration No (if any)' => '--', 'Tax Account Number (TAN)' => $o['tan']],
@@ -176,7 +176,7 @@ class StatutoryReportController extends Controller
                     $label = strtoupper($kind);
                     $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 5, 'basic' => (float) array_sum(array_column($rows, 'basic')), 'grade' => (float) array_sum(array_column($rows, 'grade')), 'amount' => (float) array_sum(array_column($rows, 'amount'))];
                     $cols = [['Sr. No.', 'sr', 'number'], ['Range', 'range'], ['Name', 'name'], ['Salary Month', 'month'], [$label.' No.', 'no'], ['Basic Pay', 'basic', 'money'], ['Grade Pay', 'grade', 'money'], [$label.' Deducted', 'amount', 'money']];
-                    $spec += ['title' => $label.' Report for '.($first->payment_mode ?: 'IFMS'), 'subtitle' => 'Bill No. '.$billNo];
+                    $spec += ['title' => $label.' Report for '.($first->payment_mode ?: 'IFMS'), 'subtitle' => 'Bill No. '.$billNo, 'landscape' => true];
                 }
                 $spec += ['columns' => $cols, 'rows' => $rows, 'sign' => 'dcf', 'note' => $lines ? null : 'This advice has no daily-wager salary vouchers with this deduction.'];
         }
@@ -191,7 +191,7 @@ class StatutoryReportController extends Controller
         abort_unless($u?->isDivision() && isset(self::PERIOD_KINDS[$kind]), $u?->isDivision() ? 404 : 403);
         [$v, $p] = $this->periodVouchers($request);
         $unit = fn ($r) => $r->range_id === $u->id ? 'Division' : (string) $r->range_name;
-        $spec = ['kind' => $kind, 'filename' => str_replace(' ', '', self::PERIOD_KINDS[$kind][0]).'_'.$p['file'], 'back' => [route('reports.centre'), 'Reports Centre'], 'filters' => $p['lines']];
+        $spec = ['kind' => $kind, 'filename' => str_replace(' ', '', self::PERIOD_KINDS[$kind][0]).'_'.$p['file'], 'back' => [route('reports.centre'), 'All reports'], 'filters' => $p['lines']];
         $isIfms = ($request->query('payment_mode', 'IFMS')) !== 'SNA';
 
         switch ($kind) {
@@ -219,7 +219,7 @@ class StatutoryReportController extends Controller
                 }
                 $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 4] + $tot;
                 $spec += ['head' => [config($isIfms ? 'statutory.resolution_ifms' : 'statutory.resolution_cheque')], 'title' => 'STATEMENT SHOWING THE DETAILS OF NAME AND ACCOUNT NO. OF LABOURERS / PARTY FOR PAYMENT '.($p['year'] ? 'for Year : '.$p['yearCode'] : 'for the month of '.$p['label']),
-                    'columns' => $this->gstCols(), 'rows' => $rows, 'sign' => 'contact', 'nowrap' => ['range', 'gst_no', 'igst'], 'widths' => ['igst' => '12mm'], 'after' => ['Total GST recovered: Rs.'.Format::inr($tot['total'], 0).'/-  In Words: '.$this->words($tot['total'])]];
+                    'landscape' => true, 'columns' => $this->gstCols(), 'rows' => $rows, 'sign' => 'contact', 'nowrap' => ['range', 'gst_no', 'igst'], 'widths' => ['igst' => '12mm'], 'after' => ['Total GST recovered: Rs.'.Format::inr($tot['total'], 0).'/-  In Words: '.$this->words($tot['total'])]];
                 break;
 
             case 'tds':
@@ -275,8 +275,8 @@ class StatutoryReportController extends Controller
         $bill = $this->billTypes($request);
         $mode = $this->mode($request);
         $head = ['Year: '.$fyCode, 'Account of month: '.Carbon::parse($w['start'])->format('m/Y'), 'Bill type: '.($mode === 'IFMS' && $bill ? implode(', ', $bill) : $mode)];
-        $spec = ['kind' => 'recon-'.$kind, 'filename' => ($kind === 'exp' ? 'ReconciliationExp' : 'ReconciliationReceipt').'_'.$month.'_'.str_replace('-', '', $fyCode), 'back' => [route('reports.centre'), 'Reports Centre'], 'landscape' => true, 'head' => [], 'sign' => 'dcf', 'compact' => true,
-            'filters' => $head, 'nowrap' => ['sr', 'division', 'div_no', 'demand', 'rc', 'code'], 'widths' => array_fill_keys(array_map(fn ($i) => 'm'.$i, range(0, 11)), '11mm')];
+        $spec = ['kind' => 'recon-'.$kind, 'filename' => ($kind === 'exp' ? 'ReconciliationExp' : 'ReconciliationReceipt').'_'.$month.'_'.str_replace('-', '', $fyCode), 'back' => [route('reports.centre'), 'All reports'], 'landscape' => true, 'head' => [], 'sign' => 'dcf', 'compact' => true,
+            'filters' => $head, 'nowrap' => ['sr', 'division', 'div_no', 'demand', 'rc', 'code'], 'widths' => array_fill_keys(array_map(fn ($i) => 'm'.$i, range(0, 11)), '11mm') + ['scheme' => '30mm', 'object' => '24mm']];
 
         $monthCols = [];
         foreach ($labels as $i => $l) {
@@ -398,7 +398,7 @@ class StatutoryReportController extends Controller
         $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total', '_span' => 8] + $sum;
         $label = Carbon::parse($w['start'])->format('F Y');
 
-        return $this->respond($request, ['kind' => 'bill-tracking', 'filename' => 'BillTracking_'.$month.'_'.str_replace('-', '', CurrentFinancialYear::model()->code), 'back' => [route('reports.centre'), 'Reports Centre'], 'landscape' => true, 'head' => [], 'sign' => 'none',
+        return $this->respond($request, ['kind' => 'bill-tracking', 'filename' => 'BillTracking_'.$month.'_'.str_replace('-', '', CurrentFinancialYear::model()->code), 'back' => [route('reports.centre'), 'All reports'], 'landscape' => true, 'head' => [], 'sign' => 'none',
             'title' => $label.' Bill Posting Details', 'compact' => true, 'nowrap' => ['epay', 'voucher_no', 'bill_no', 'edp'], 'filters' => ['Bills whose treasury approval fell in '.$label],
             'columns' => [['Sr. No.', 'sr', 'number'], ['Bill No', 'bill_no'], ['Bill Type', 'type'], ['EDP Code', 'edp'], ['Bill Date', 'bill_date', 'date'], ['Major Head', 'major'], ['Voucher No', 'voucher_no'], ['Voucher Date', 'voucher_date', 'date'],
                 ['Gross Amount (in Rs.)', 'gross', 'money'], ['TDS', 'tds', 'money'], ['GST', 'gst', 'money'], ['L.S', 'ls', 'money'], ['NPS', 'nps', 'money'], ['G.P.F', 'gpf', 'money'], ['P.Tax', 'ptax', 'money'], ['Net Amount (+GST) E Payment', 'net', 'money'], ['e-Payment Code', 'epay']],
@@ -473,13 +473,10 @@ class StatutoryReportController extends Controller
     // ============================================================================================== reports centre
     public function centre(Request $request)
     {
-        $u = $request->user();
-        abort_unless($u?->isDivision(), 403);
-        $fy = CurrentFinancialYear::id();
-        $advices = Voucher::query()->forYear($fy)->whereIn('range_id', $u->unitIds())->whereNotNull('advice_no')->groupBy('advice_no')
-            ->selectRaw('advice_no, MAX(advice_date) d, MAX(ifms_bill_type) t, MAX(bill_register_no) b, COUNT(*) n, SUM(payable_total_amount) p')->orderByDesc('advice_no')->limit(300)->get();
+        abort_unless($request->user()?->isDivision(), 403);
 
-        return view('admin.finance.statutory.centre', ['advices' => $advices, 'adviceKinds' => self::ADVICE_KINDS, 'periodKinds' => self::PERIOD_KINDS, 'months' => ExpenditureReport::MONTHS, 'month' => $this->month($request), 'billTypes' => self::BILL_TYPES]);
+        // the reports centre, the live reports and the statements are one page now; old links and bookmarks land there
+        return redirect()->route('reports.index', $request->query());
     }
 
     // ============================================================================================== shared pieces
@@ -658,11 +655,14 @@ class StatutoryReportController extends Controller
         foreach (DB::table('d_wagers')->where('financial_year_id', $fy)->get(['range_id', 'd_wager_code', 'gpf_no', 'cpf_no']) as $d) {
             $reg[$d->range_id.'|'.$d->d_wager_code] ??= $d;
         }
+        // the pay heads typed on the voucher itself; the wage register is only the fallback
+        $pay = DB::table('voucher_items')->whereIn('voucher_id', $ids)->whereIn('description', ['Basic Pay', 'Grade Pay'])->get(['voucher_id', 'description', 'amount'])
+            ->groupBy('voucher_id')->map(fn ($lines) => $lines->pluck('amount', 'description'));
         $out = [];
         foreach ($salary->sort(fn ($a, $b) => strnatcasecmp($unit($a), $unit($b)) ?: ((int) $a->serial_number <=> (int) $b->serial_number)) as $v) {
             $sheet = MonthlyReportData::salarySheetRow($fy, $v);
             $d = $reg[$v->range_id.'|'.$v->party_code] ?? null;
-            $out[] = ['range' => $unit($v), 'name' => $v->party_name, 'month' => $labels[$v->id] ?? '', 'gpf_no' => $d->gpf_no ?? '', 'cpf_no' => $d->cpf_no ?? '', 'basic' => (float) ($sheet->basic_pay ?? 0), 'grade' => (float) ($sheet->grade_pay ?? 0),
+            $out[] = ['range' => $unit($v), 'name' => $v->party_name, 'month' => $labels[$v->id] ?? '', 'gpf_no' => $d->gpf_no ?? '', 'cpf_no' => $d->cpf_no ?? '', 'basic' => (float) ($pay[$v->id]['Basic Pay'] ?? $sheet->basic_pay ?? 0), 'grade' => (float) ($pay[$v->id]['Grade Pay'] ?? $sheet->grade_pay ?? 0),
                 'gpf' => (float) $v->gpf, 'cpf' => (float) $v->cpf, 'p_tax' => (float) $v->p_tax, 'gross' => (float) $v->payable_total_amount, 'voucher' => $v->voucher_no_final];
         }
 
