@@ -80,6 +80,32 @@ class StatutoryReportsTest extends TestCase
         $this->actingAs($this->range)->get(route('reports.statutory', ['kind' => 'gst'] + $q()))->assertForbidden();
     }
 
+    public function test_dbt_report_lists_beneficiary_vouchers_with_district_and_taluka_codes(): void
+    {
+        $distId = DB::table('districts')->insertGetId(['name' => 'Sabarkantha', 'district_code' => '5', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('talukas')->insert(['district_id' => $distId, 'name' => 'Idar', 'taluka_code' => '5', 'created_at' => now(), 'updated_at' => now()]);
+        $this->v([
+            'serial_number' => 10, 'entry_type' => 'Bene. Entry', 'bene_full_name' => 'Ramesh Patel', 'mobile_no' => '9876543210',
+            'address' => 'Mudeti', 'district' => 'Sabarkantha', 'taluka' => 'Idar', 'sf_model_year' => 'DCP Nursery',
+            'bene_application_date' => '2026-05-01', 'bene_application_sanctioned_date' => '2026-05-15',
+            'payable_total_amount' => 14000, 'net_amount' => 14000, 'deduction_sgst' => 0, 'deduction_cgst' => 0, 'tds' => 0, 'total_deduction' => 0,
+        ]);
+
+        $this->actingAs($this->division)->get(route('reports.statutory', ['kind' => 'dbt', 'month' => 'Nov']))
+            ->assertOk()
+            ->assertSee('Beneficiary wise DBT Schemes Detail')
+            ->assertSee('Ramesh Patel')
+            ->assertSee('9876543210')
+            ->assertSee('Sabarkantha')
+            ->assertSee('14,000')
+            ->assertSee('01-05-2026')
+            ->assertSee('15-05-2026')
+            ->assertSee('Rupees Fourteen Thousand Only');
+
+        $this->actingAs($this->division)->get(route('reports.statutory', ['kind' => 'dbt', 'month' => 'Nov', 'scope' => 'year', 'export' => 'xlsx']))
+            ->assertOk();
+    }
+
     public function test_reconciliation_receipts_exclude_forest_deposits_and_expenditure_follows_the_months(): void
     {
         $fy = CurrentFinancialYear::id();
@@ -104,6 +130,7 @@ class StatutoryReportsTest extends TestCase
         // expenditure 2,36,000 (demand 26, major 4406) less income tax 2,000 = cheques issued 2,34,000; remittance 1,000 + 4,000
         $r->assertSee('FORM No. 53 (Receipt Side)')->assertSee('FORM No. 53 (Debit Side)')->assertSee('2,34,000')->assertSee('26 Demand No. 4406')->assertSee('2,36,000')->assertSee('5,000')->assertSee('2,41,000');
         $this->assertSame($r->viewData('receiptTotal'), $r->viewData('debitTotal'));
+        $this->actingAs($this->division)->get(route('reports.cash-account', ['month' => 'Nov', 'export' => 'xlsx']))->assertOk();
         $this->actingAs($this->range)->get(route('reports.cash-account'))->assertForbidden();
     }
 

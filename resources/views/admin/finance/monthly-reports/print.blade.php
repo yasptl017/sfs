@@ -40,7 +40,22 @@
         .d36-date { position: absolute; left: 0; top: 0; }
         .d36-officer { position: absolute; right: 20pt; bottom: 0; width: 180pt; text-align: center; }
         .d36-empty { margin-top: 20pt; font: 11pt/1.4 Arial, sans-serif; }
-        .f63 table thead th { background: #6d9eeb !important; color: #000 !important; text-align: center !important; }
+        .f63 table { width: 100%; border-collapse: collapse; font: 8.5pt/1.25 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+        .f63 table th, .f63 table td { border: 0.5pt solid #000; padding: 3px 4px; vertical-align: middle; }
+        .f63 table thead th { background: #5B95F9 !important; color: #000 !important; text-align: center !important; font-weight: 700; }
+        .f63 table tbody tr:nth-child(even) td { background: #E8F0FE; }
+        .f63 table tbody tr.f63-total td { background: #AFC9F8 !important; font-weight: 700; border-top: 1pt solid #000; }
+        .challan-table { width: 100%; border-collapse: collapse; font: 8.5pt/1.25 'Noto Sans Gujarati', 'Shruti', Arial, sans-serif; font-variant-numeric: tabular-nums; }
+        .challan-table th, .challan-table td { border: 0.5pt solid #000; padding: 3px 4px; vertical-align: middle; overflow-wrap: break-word; }
+        .challan-table thead th { background: #5B95F9; color: #000; font-weight: 700; text-align: center; }
+        .challan-table tbody tr:nth-child(even) td { background: #E8F0FE; }
+        .challan-table tr.challan-total td { background: #AFC9F8 !important; font-weight: 700; border-top: 1pt solid #000; }
+        .payslip-page { box-sizing: border-box; max-width: 210mm; margin: 0 auto 1.25rem; padding: 14mm 16mm; background: #fff; color: #000; font: 10.5pt/1.4 Arial, sans-serif; box-shadow: 0 1px 5px rgba(15, 23, 42, .16); }
+        .payslip-table { width: 100%; border-collapse: collapse; font: 10pt/1.35 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+        .payslip-table th, .payslip-table td { border: 0.8pt solid #000; padding: 5px 8px; vertical-align: middle; }
+        .payslip-table thead th { background: #d9d9d9; font-weight: 700; text-align: center; }
+        .payslip-net { width: 100%; border-collapse: collapse; margin-top: 14px; font: bold 10pt/1.4 Arial, sans-serif; }
+        .payslip-net td { border: 0.8pt solid #000; padding: 6px 8px; background: #f3f4f6; }
         @media print {
             html, body {
                 background: #ffffff !important;
@@ -108,7 +123,12 @@
             .d36-signatures { break-inside: avoid !important; page-break-inside: avoid !important; }
             .f63 table tbody td:nth-child(2) { white-space: nowrap; font-size: 8pt !important; }
             .f63 table th, .f63 table td { font-size: 8.5pt !important; padding: 3px 2px !important; font-family: Arial, sans-serif !important; }
+            .f63 table tbody tr:nth-child(even) td { background: #E8F0FE !important; }
+            .f63 table tbody tr.f63-total td { background: #AFC9F8 !important; }
             .f63 .f63-words, .f63 .signatures-block, .f63 .signatures-block * { font-size: 10.5pt !important; }
+            .challan-table thead th { background: #5B95F9 !important; color: #000 !important; }
+            .challan-table tbody tr:nth-child(even) td { background: #E8F0FE !important; }
+            .challan-table tr.challan-total td { background: #AFC9F8 !important; }
             @page {
                 @if($reportType === 'form_53_abstract')
                 size: A4 portrait;
@@ -116,6 +136,12 @@
                 @elseif($reportType === 'epayment_report')
                 size: A4 portrait;
                 margin: 10mm 8mm 12mm 8mm;
+                @elseif($reportType === 'challan_report')
+                size: A4 portrait;
+                margin: 10mm 8mm 12mm 8mm;
+                @elseif($reportType === 'pay_slips')
+                size: A4 portrait;
+                margin: 12mm 14mm 12mm 14mm;
                 @else
                 size: A4 landscape;
                 margin: 8mm 8mm 12mm 8mm;
@@ -221,6 +247,9 @@
                             </thead>
                             @foreach($demand['minor_heads'] as $minor)
                                 @foreach($minor['sub_heads'] as $sub)
+                                    @php
+                                        $subShade = $sub['sr_no'] % 2 === 0 ? 'd36-entry-shaded' : '';
+                                    @endphp
                                     <tbody class="d36-subhead-group">
                                         @if($loop->first)
                                             <tr><td colspan="6" class="d36-minor-head">{{ $minor['name'] }}</td></tr>
@@ -228,24 +257,24 @@
                                         @foreach($sub['objects'] as $oIdx => $obj)
                                             <tr>
                                                 @if($oIdx === 0)
-                                                    <td rowspan="{{ count($sub['objects']) }}" class="d36-entry-shaded" style="text-align: center">{{ $sub['sr_no'] }}</td>
-                                                    <td rowspan="{{ count($sub['objects']) }}" class="d36-entry-shaded">{{ $sub['name'] }}</td>
+                                                    <td rowspan="{{ count($sub['objects']) }}" class="{{ $subShade }}" style="text-align: center">{{ $sub['sr_no'] }}</td>
+                                                    <td rowspan="{{ count($sub['objects']) }}" class="{{ $subShade }}">{{ $sub['name'] }}</td>
                                                 @endif
-                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}">{{ $obj['name'] }}</td>
-                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['last_month']) }}</td>
-                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['during_month']) }}</td>
-                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['progressive']) }}</td>
+                                                <td class="{{ $subShade }}">{{ $obj['name'] }}</td>
+                                                <td class="{{ $subShade }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['last_month']) }}</td>
+                                                <td class="{{ $subShade }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['during_month']) }}</td>
+                                                <td class="{{ $subShade }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['progressive']) }}</td>
                                             </tr>
                                         @endforeach
 
                                         <tr class="d36-subtotal">
-                                            <td colspan="3">
+                                            <td colspan="3" class="{{ $subShade }}">
                                                 <strong>Total of Sub-Head: {{ $sub['name'] }}</strong>
                                                 <span class="d36-code">{{ $sub['code'] }}</span>
                                             </td>
-                                            <td style="text-align: right; white-space: nowrap">{{ $amt($sub['total_last_month']) }}</td>
-                                            <td style="text-align: right; white-space: nowrap">{{ $amt($sub['total_during_month']) }}</td>
-                                            <td style="text-align: right; white-space: nowrap">{{ $amt($sub['total_progressive']) }}</td>
+                                            <td class="{{ $subShade }}" style="text-align: right; white-space: nowrap">{{ $amt($sub['total_last_month']) }}</td>
+                                            <td class="{{ $subShade }}" style="text-align: right; white-space: nowrap">{{ $amt($sub['total_during_month']) }}</td>
+                                            <td class="{{ $subShade }}" style="text-align: right; white-space: nowrap">{{ $amt($sub['total_progressive']) }}</td>
                                         </tr>
                                     </tbody>
                                 @endforeach
@@ -283,7 +312,11 @@
             @else
                 <div class="d36-empty rounded-lg border border-slate-300 bg-white p-6 text-center">
                     <h2 class="font-bold">Form-53 Abstract (D-36) - {{ $month }}-{{ $data['month_year'] }}</h2>
-                    <p class="mt-2">No expenditure data is available for this month in the current financial year.</p>
+                    @if(!empty($data['totals']['count']))
+                        <p class="mt-2">Approved bills exist for this period, but no D-36 rows were found. Check the budget codes and operating heads with Division.</p>
+                    @else
+                        <p class="mt-2">No expenditure data is available for this month in the current financial year.</p>
+                    @endif
                 </div>
             @endif
 
@@ -294,48 +327,46 @@
             @php $f63End = \Illuminate\Support\Carbon::parse('1 '.$data['month'].' '.$data['month_year']); $f63Total = array_sum(array_column($data['epayment_items'], 'bill_epayment')); @endphp
             <div class="monthly-sheet f63 bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none">
                 <div class="mb-4 text-center text-slate-950" style="line-height:1.35">
-                    <h1 style="font-size:19pt; font-weight:800">{{ $data['division_name'] }} (D-36)</h1>
-                    <h2 style="font-size:15pt; font-weight:700">Form: 63 : Schedule of E-Payment during the Month of {{ $f63End->format('F') }}-{{ $data['month_year'] }}</h2>
-                    <h3 style="font-size:11.5pt; font-weight:700">Head: 8782 00 103 12 Forest Cheques Issued (New- E-Payment)</h3>
+                    <h1 style="font-size:18pt; font-weight:800">{{ $data['division_name'] }} (D-36)</h1>
+                    <h2 style="font-size:13.5pt; font-weight:700">Form: 63 : Schedule of E-Payment during the Month of {{ $f63End->format('F') }}-{{ $data['month_year'] }}</h2>
+                    <h3 style="font-size:11pt; font-weight:700">Head: 8782 00 103 12 Forest Cheques Issued (New- E-Payment)</h3>
                 </div>
 
-                <table class="w-full text-xs border border-slate-400 border-collapse mb-4">
+                <table class="mb-4">
                     <thead>
-                        <tr class="bg-slate-100 text-slate-900 font-bold border-b border-slate-400">
-                            <th class="p-1 border border-slate-300 text-center w-8">Sr.</th>
-                            <th class="p-1 border border-slate-300 text-left w-36">Head</th>
-                            <th class="p-1 border border-slate-300 text-center w-14">Bill No</th>
-                            <th class="p-1 border border-slate-300 text-center w-16">Treasury Vr</th>
-                            <th class="p-1 border border-slate-300 text-center w-20">Approval Date</th>
-                            <th class="p-1 border border-slate-300 text-left w-28">ePayment Code</th>
-                            <th class="p-1 border border-slate-300 text-right w-24">Payable Total</th>
-                            <th class="p-1 border border-slate-300 text-right w-24 font-bold text-emerald-950 bg-emerald-50">Net Amount</th>
-                            <th class="p-1 border border-slate-300 text-right w-24 font-bold text-emerald-950 bg-emerald-50">Bill ePayment Amount (Net + GST)</th>
+                        <tr>
+                            <th style="width: 4.5%">Sr.<br>No.</th>
+                            <th style="width: 20%">Head</th>
+                            <th style="width: 7%">Bill No.</th>
+                            <th style="width: 8%">Treasury<br>Voucher No.</th>
+                            <th style="width: 11%">Treasury<br>Approval<br>Date</th>
+                            <th style="width: 13.5%">ePayment Code</th>
+                            <th style="width: 12%">Payable Total<br>Amount</th>
+                            <th style="width: 12%">Net Amount</th>
+                            <th style="width: 12%">Bill ePayment<br>Amount</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($data['epayment_items'] as $ep)
-                            <tr class="border-b border-slate-200">
-                                <td class="p-1 border border-slate-300 text-center font-bold">{{ $ep['sr_no'] }}</td>
-                                <td class="p-1 border border-slate-300 font-mono text-[11px]">{{ $ep['head'] }}</td>
-                                <td class="p-1 border border-slate-300 text-center font-mono">{{ $ep['bill_no'] }}</td>
-                                <td class="p-1 border border-slate-300 text-center font-mono font-bold text-blue-900">{{ $ep['treasury_vr_no'] }}</td>
-                                <td class="p-1 border border-slate-300 text-center font-mono">{{ $ep['approval_date'] }}</td>
-                                <td class="p-1 border border-slate-300 font-mono font-bold text-slate-800">{{ $ep['epayment_code'] }}</td>
-                                <td class="p-1 border border-slate-300 text-right font-mono whitespace-nowrap">{{ \App\Support\Format::inr($ep['payable_total'], 0) }}</td>
-                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">{{ \App\Support\Format::inr($ep['net_amount'], 0) }}</td>
-                                <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">{{ \App\Support\Format::inr($ep['bill_epayment'] ?? $ep['net_amount'], 0) }}</td>
+                            <tr>
+                                <td style="text-align: center">{{ $ep['sr_no'] }}</td>
+                                <td style="white-space: nowrap">{{ $ep['head'] }}</td>
+                                <td style="text-align: center">{{ $ep['bill_no'] }}</td>
+                                <td style="text-align: center">{{ $ep['treasury_vr_no'] }}</td>
+                                <td style="text-align: center; white-space: nowrap">{{ $ep['approval_date'] }}</td>
+                                <td style="text-align: center">{{ $ep['epayment_code'] }}</td>
+                                <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($ep['payable_total'], 0) }}</td>
+                                <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($ep['net_amount'], 0) }}</td>
+                                <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($ep['bill_epayment'] ?? $ep['net_amount'], 0) }}</td>
                             </tr>
                         @endforeach
-                    </tbody>
-                    <tfoot>
-                        <tr class="bg-slate-100 font-bold border-t-2 border-slate-900">
-                            <td colspan="6" class="p-1.5 border border-slate-300 text-right uppercase">Total E-Payment Amount:</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono whitespace-nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'payable_total')), 0) }}</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'net_amount')), 0) }}</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'bill_epayment')), 0) }}</td>
+                        <tr class="f63-total">
+                            <td colspan="6" style="text-align: right">Total:</td>
+                            <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'payable_total')), 0) }}</td>
+                            <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'net_amount')), 0) }}</td>
+                            <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr(array_sum(array_column($data['epayment_items'], 'bill_epayment')), 0) }}</td>
                         </tr>
-                    </tfoot>
+                    </tbody>
                 </table>
 
                 <div class="f63-words text-xs font-bold text-slate-950">
@@ -356,100 +387,223 @@
             <!-- ========================================== -->
             <!-- FORMAT: 0406 TREASURY REMITTANCE CHALLAN   -->
             <!-- ========================================== -->
+            @php
+                $challanTotal = (float) array_sum(array_column($data['challan_items'], 'amount'));
+                $challanWords = 'Rupees '.\App\Support\AmountInWords::number((int) round($challanTotal)).' Only';
+            @endphp
             <div class="monthly-sheet bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none">
-                <div class="border-b-2 border-slate-900 pb-2 mb-3 text-center space-y-0.5">
+                <div class="pb-2 mb-3 text-center space-y-0.5">
                     <h1 class="text-sm font-black text-slate-950 uppercase">{{ $data['division_name'] }} (D-36)</h1>
                     <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Schedule of 0406 01 800 05 Remittance Remitted into Treasury</h2>
-                    <h3 class="text-[11px] font-mono font-bold text-emerald-950">For the Month of - {{ $data['month'] }}-{{ $data['month_year'] }}</h3>
+                    <h3 class="text-[11px] font-bold text-slate-800">For the Month of - {{ $data['month'] }}-{{ $data['month_year'] }}</h3>
                 </div>
 
-                <table class="w-full text-xs border border-slate-400 border-collapse mb-4">
+                <table class="challan-table mb-3">
                     <thead>
-                        <tr class="bg-slate-100 text-slate-900 font-bold border-b border-slate-400">
-                            <th class="p-1.5 border border-slate-300 text-center w-8">Sr.</th>
-                            <th class="p-1.5 border border-slate-300 text-center w-24">Date</th>
-                            <th class="p-1.5 border border-slate-300 text-center w-24">Challan No</th>
-                            <th class="p-1.5 border border-slate-300 text-left w-48">Treasury / Bank</th>
-                            <th class="p-1.5 border border-slate-300 text-left">Details of Recovery</th>
-                            <th class="p-1.5 border border-slate-300 text-right w-28 font-bold text-emerald-950 bg-emerald-50">Amount (₹)</th>
+                        <tr>
+                            <th style="width: 4.5%">Sr.<br>No.</th>
+                            <th style="width: 11%">Date of<br>Remittance</th>
+                            <th style="width: 8.5%">Challan<br>No.</th>
+                            <th style="width: 14%">Name of<br>Treasury /<br>Bank</th>
+                            <th style="width: 13%">By Whom<br>Remitted</th>
+                            <th>Details of Recovery</th>
+                            <th style="width: 10%">Amount</th>
+                            <th style="width: 11%">Vr. No. &amp;<br>Month</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach($data['challan_items'] as $ch)
-                            <tr class="border-b border-slate-200">
-                                <td class="p-1.5 border border-slate-300 text-center font-bold">{{ $ch['sr_no'] }}</td>
-                                <td class="p-1.5 border border-slate-300 text-center font-mono">{{ $ch['date'] }}</td>
-                                <td class="p-1.5 border border-slate-300 text-center font-mono font-bold text-blue-900">{{ $ch['challan_no'] }}</td>
-                                <td class="p-1.5 border border-slate-300 font-medium text-slate-900">{{ $ch['treasury'] }}</td>
-                                <td class="p-1.5 border border-slate-300 text-slate-800">{{ $ch['recovery_details'] }}</td>
-                                <td class="p-1.5 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">₹ {{ number_format($ch['amount'], 2) }}</td>
+                            <tr>
+                                <td style="text-align: center">{{ $ch['sr_no'] }}</td>
+                                <td style="text-align: center; white-space: nowrap">{{ $ch['date'] }}</td>
+                                <td style="text-align: center">{{ $ch['challan_no'] }}</td>
+                                <td>{{ $ch['treasury'] }}</td>
+                                <td>{{ $ch['remitted_by'] ?? '' }}</td>
+                                <td>{{ $ch['recovery_details'] }}</td>
+                                <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($ch['amount'], 0) }}</td>
+                                <td style="text-align: center; white-space: nowrap">{{ $ch['vr_month'] ?? '' }}</td>
                             </tr>
                         @endforeach
-                    </tbody>
-                    <tfoot>
-                        <tr class="bg-slate-100 font-bold border-t-2 border-slate-900">
-                            <td colspan="5" class="p-1.5 border border-slate-300 text-right uppercase">Total Remittance:</td>
-                            <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 whitespace-nowrap">₹ {{ number_format(array_sum(array_column($data['challan_items'], 'amount')), 2) }}</td>
+                        <tr class="challan-total">
+                            <td colspan="6" style="text-align: right">TOTAL:</td>
+                            <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($challanTotal, 0) }}</td>
+                            <td></td>
                         </tr>
-                    </tfoot>
+                    </tbody>
                 </table>
 
+                <p style="font: bold 8.5pt/1.4 Arial, sans-serif; margin: 4px 0 0;">
+                    Rs. {{ \App\Support\Format::inr($challanTotal, 0) }}/- In Words: {{ $challanWords }}
+                </p>
+
                 <div class="signatures-block flex justify-between items-end pt-4 text-xs font-bold text-slate-900">
-                    <div class="text-[11px] text-slate-700"><strong>Date:</strong> {{ date('d/m/Y') }}</div>
+                    <div class="text-[11px] text-slate-900"><strong>Date:</strong> {{ $data['month_end_date'] ?? now()->format('d/m/Y') }}</div>
                     <div class="text-center px-4">
-                        <div class="border-t-2 border-slate-800 pt-1 w-56">
-                            <div>Dy. Conservator of Forests</div>
-                            <div class="text-[11px] font-semibold text-slate-700">{{ $data['division_name'] }}</div>
-                        </div>
+                        <div>{{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}</div>
+                        <div class="text-[11px] font-semibold text-slate-700">{{ $data['division_name'] }}</div>
                     </div>
                 </div>
             </div>
 
+        @elseif($reportType === 'gpf_nps_reports')
+            <!-- ========================================== -->
+            <!-- FORMAT: GPF & NPS MONTHLY STATEMENTS       -->
+            <!-- ========================================== -->
+            @php
+                $pfPart = request()->query('part');
+                $pfSections = [];
+                if ($pfPart !== 'nps') {
+                    $pfSections[] = ['label' => 'GPF', 'items' => $data['gpf_items'] ?? []];
+                }
+                if ($pfPart !== 'gpf') {
+                    $pfSections[] = ['label' => 'NPS', 'items' => $data['nps_items'] ?? []];
+                }
+                $pfMonthLabel = strtoupper($data['month']).':'.$data['month_year'];
+            @endphp
+            @foreach($pfSections as $sec)
+                @php
+                    $pfLabel = $sec['label'];
+                    $pfItems = $sec['items'];
+                    $pfTotal = (float) array_sum(array_column($pfItems, 'amount'));
+                    $pfGross = (float) array_sum(array_column($pfItems, 'gross_amount'));
+                @endphp
+                <div class="monthly-sheet bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none {{ !$loop->last ? 'd36-page-break mb-6' : '' }}">
+                    <div class="pb-2 mb-3 text-center space-y-0.5">
+                        <h1 class="text-base font-black text-slate-950">{{ $data['division_name'] }}</h1>
+                        <h2 class="text-sm font-extrabold text-slate-900">{{ $pfLabel }} Report</h2>
+                        <h3 class="text-xs font-bold text-slate-800">Statement Showing the details of {{ $pfLabel }} for the month of {{ $pfMonthLabel }}</h3>
+                    </div>
+
+                    <table class="challan-table mb-3">
+                        <thead>
+                            <tr>
+                                <th style="width: 4.5%">Sr.<br>No.</th>
+                                <th style="width: 24%">Name of Daily Wager</th>
+                                <th style="width: 11%">Amount of<br>{{ $pfLabel }} Deducted</th>
+                                <th style="width: 11%">Month/year of<br>{{ $pfLabel }} Deduction</th>
+                                <th style="width: 10%">Salary<br>month/year</th>
+                                <th style="width: 9%">Voucher<br>No.</th>
+                                <th style="width: 10.5%">Total Amount</th>
+                                <th>Scheme</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($pfItems as $row)
+                                <tr>
+                                    <td style="text-align: center">{{ $row['sr_no'] }}</td>
+                                    <td>{{ $row['name'] }}</td>
+                                    <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($row['amount'], 0) }}</td>
+                                    <td style="text-align: center; white-space: nowrap">{{ $row['deduction_month'] ?? ($data['month'].'-'.$data['month_year']) }}</td>
+                                    <td style="text-align: center; white-space: nowrap">{{ $row['period'] }}</td>
+                                    <td style="text-align: center; white-space: nowrap">{{ $row['voucher_no'] }}</td>
+                                    <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($row['gross_amount'] ?? 0, 0) }}</td>
+                                    <td>{{ $row['scheme'] }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="8" style="text-align: center">No {{ $pfLabel }} deductions for this period.</td></tr>
+                            @endforelse
+                            <tr class="challan-total">
+                                <td colspan="2" style="text-align: left">Total:</td>
+                                <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($pfTotal, 0) }}</td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                                <td style="text-align: right; white-space: nowrap">{{ \App\Support\Format::inr($pfGross, 0) }}</td>
+                                <td></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p style="font: bold 8.5pt/1.4 Arial, sans-serif; margin: 4px 0 0;">
+                        Rs.{{ \App\Support\Format::inr($pfTotal, 0) }}/- In Words: Rupees {{ \App\Support\AmountInWords::number((int) round($pfTotal)) }} Only<br>
+                        Dt. {{ $data['month_end_date'] ?? now()->format('d/m/Y') }}
+                    </p>
+
+                    <div class="signatures-block flex justify-end pt-6 text-xs font-bold text-slate-900">
+                        <div class="text-center px-4">
+                            <div>{{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}</div>
+                            <div class="text-[11px] font-semibold text-slate-700">{{ $data['division_name'] }}</div>
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+
         @elseif($reportType === 'pay_slips')
             <!-- ========================================== -->
-            <!-- FORMAT: MONTHLY PAY / WAGE DISBURSEMENT SLIPS -->
+            <!-- FORMAT: MONTHLY PAY SLIPS (1 PER PAGE A4)  -->
             <!-- ========================================== -->
-            <div class="space-y-4">
-                <div class="text-center pb-2 border-b border-slate-300 no-print">
-                    <h2 class="text-base font-bold text-slate-900">Monthly Wage Disbursement Slips - {{ $data['month'] }}-{{ $data['month_year'] }}</h2>
-                </div>
+            @forelse($data['pay_slips_list'] as $slip)
+                <div class="payslip-page {{ !$loop->last ? 'd36-page-break' : '' }}">
+                    <div style="text-align: center; padding-bottom: 8px; border-bottom: 1.5pt solid #000; margin-bottom: 6px;">
+                        <img src="{{ $data['logo_url'] ?? asset('images/gujarat-forest-logo.svg') }}" alt="Logo" style="height: 52px; width: 52px; object-fit: contain; margin: 0 auto 6px;">
+                        <h1 style="font-size: 16pt; font-weight: 800; margin: 0;">{{ $data['division_name'] }}</h1>
+                        <p style="font-size: 11pt; font-weight: 700; margin: 2px 0 0;">Office of the {{ $data['officer_designation'] ?? 'Deputy Conservator of Forests' }}, {{ $data['division_name'] }}</p>
+                    </div>
+                    <div style="text-align: right; font-size: 10pt; margin-bottom: 18px;">Date:</div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    @foreach($data['pay_slips_list'] as $slip)
-                        <div class="border-2 border-slate-800 rounded-lg p-4 bg-white space-y-2 text-xs">
-                            <div class="border-b border-slate-300 pb-1 text-center">
-                                <h3 class="font-bold text-slate-950 uppercase">{{ $data['division_name'] }}</h3>
-                                <div class="text-[11px] font-semibold text-emerald-950">Daily Wager Payment Slip ({{ $slip['month'] }})</div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-1 text-[11px]">
-                                <div><strong>Name:</strong> {{ $slip['employee_name'] }}</div>
-                                <div><strong>Range:</strong> {{ $slip['range'] }}</div>
-                                <div><strong>Days Worked:</strong> {{ $slip['days_worked'] !== null ? $slip['days_worked'].' days' : '-' }}</div>
-                                <div><strong>Daily Rate:</strong> {{ $slip['daily_rate'] !== null ? '₹ '.number_format($slip['daily_rate'], 2) : '-' }}</div>
-                                @if(isset($slip['leaves']) || isset($slip['basic_pay']))
-                                    <div><strong>Leaves:</strong> {{ $slip['leaves'] ?? '-' }}</div>
-                                    <div><strong>Basic Pay:</strong> {{ isset($slip['basic_pay']) ? '₹ '.number_format($slip['basic_pay'], 2) : '-' }}@if(!empty($slip['pay_scale'])) <span class="text-[10px] text-slate-500">({{ $slip['pay_scale'] }})</span>@endif</div>
-                                @endif
-                                <div><strong>Gross Wage:</strong> <span class="font-mono font-bold">₹ {{ number_format($slip['gross_wage'], 2) }}</span></div>
-                                <div><strong>Voucher Ref:</strong> {{ $slip['voucher_no'] }}</div>
-                            </div>
-                            <div class="border-t border-b border-slate-200 py-1 grid grid-cols-3 gap-1 text-[10px] text-slate-700">
-                                <div>GPF: ₹ {{ number_format($slip['gpf'], 2) }}</div>
-                                <div>NPS: ₹ {{ number_format($slip['nps'], 2) }}</div>
-                                <div>PT: ₹ {{ number_format($slip['pt'], 2) }}</div>
-                            </div>
-                            <div class="flex justify-between items-center pt-1 font-bold text-xs">
-                                <div>Total Deductions: <span class="text-rose-700 font-mono">₹ {{ number_format($slip['total_deductions'], 2) }}</span></div>
-                                <div class="text-emerald-950">Net Paid: <span class="font-mono text-sm">₹ {{ number_format($slip['net_payable'], 2) }}</span></div>
-                            </div>
-                            <div class="flex justify-between items-end pt-3 text-[10px] text-slate-600 font-semibold">
-                                <div>Signature of Payee</div>
-                                <div>Range Forest Officer</div>
-                            </div>
-                        </div>
-                    @endforeach
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; font-size: 10.5pt; margin-bottom: 20px;">
+                        <div><strong>Name: {{ $slip['employee_name'] }}</strong></div>
+                        <div><strong>Salary Month: {{ $slip['month'] }}</strong></div>
+                        <div>Designation: {{ $slip['designation'] ?? 'Permanent Daily Wager' }}</div>
+                        <div>Pan Card No.: {{ $slip['pan_card_no'] ?? '-' }}</div>
+                        <div>Range: {{ $slip['range'] }}</div>
+                        <div>Bank: {{ $slip['bank_name'] ?? '-' }}</div>
+                        <div>NPS / GPF No.: {{ $slip['nps_no'] ?? '-' }}</div>
+                        <div>A/C No.: {{ $slip['account_no'] ?? '-' }}</div>
+                    </div>
+
+                    <table class="payslip-table">
+                        <thead>
+                            <tr>
+                                <th colspan="2" style="width: 50%; font-size: 11.5pt;">Salary</th>
+                                <th colspan="2" style="width: 50%; font-size: 11.5pt;">Deductions</th>
+                            </tr>
+                            <tr>
+                                <th style="width: 34%">Description</th>
+                                <th style="width: 16%">Amount</th>
+                                <th style="width: 34%">Description</th>
+                                <th style="width: 16%">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if($slip['basic_pay'] !== null)
+                                <tr><td>Basic Pay</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['basic_pay'], 0) }}</td><td>T.D.S.</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['tds'] ?? 0, 0) }}</td></tr>
+                                <tr><td>Grade Pay</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['grade_pay'] ?? 0, 0) }}</td><td>P. Tax</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['pt'] ?? 0, 0) }}</td></tr>
+                                <tr><td>D.A.</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['da'] ?? 0, 0) }}</td><td>Group Insurance</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['group_insurance'] ?? 0, 0) }}</td></tr>
+                                <tr><td>Medical</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['medical'] ?? 0, 0) }}</td><td>GPF / NPS</td><td style="text-align: right">{{ \App\Support\Format::inr(($slip['gpf'] ?? 0) + ($slip['nps'] ?? 0), 0) }}</td></tr>
+                                <tr><td>H.R.A.</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['hra'] ?? 0, 0) }}</td><td>&nbsp;</td><td></td></tr>
+                                <tr><td>C.L.A.</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['cla'] ?? 0, 0) }}</td><td>&nbsp;</td><td></td></tr>
+                            @else
+                                <tr><td>Gross Wage</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['gross_wage'], 0) }}</td><td>T.D.S.</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['tds'] ?? 0, 0) }}</td></tr>
+                                <tr><td>&nbsp;</td><td></td><td>P. Tax</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['pt'] ?? 0, 0) }}</td></tr>
+                                <tr><td>&nbsp;</td><td></td><td>Group Insurance</td><td style="text-align: right">{{ \App\Support\Format::inr($slip['group_insurance'] ?? 0, 0) }}</td></tr>
+                                <tr><td>&nbsp;</td><td></td><td>GPF / NPS</td><td style="text-align: right">{{ \App\Support\Format::inr(($slip['gpf'] ?? 0) + ($slip['nps'] ?? 0), 0) }}</td></tr>
+                            @endif
+                            <tr style="font-weight: 700;">
+                                <td>Total Salary:-</td>
+                                <td style="text-align: right">{{ \App\Support\Format::inr($slip['gross_wage'], 0) }}</td>
+                                <td>Total Deduction:-</td>
+                                <td style="text-align: right">{{ \App\Support\Format::inr($slip['total_deductions'], 0) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <table class="payslip-net">
+                        <tr><td>Net Amount: {{ \App\Support\Format::inr($slip['net_payable'], 0) }}</td></tr>
+                        <tr><td>Rupees {{ \App\Support\AmountInWords::number((int) round($slip['net_payable'])) }} Only</td></tr>
+                    </table>
+
+                    <div style="margin-top: 38mm; text-align: right; font-weight: 700; font-size: 10.5pt; line-height: 1.45;">
+                        <div>{{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}</div>
+                        <div>{{ $data['division_name'] }}</div>
+                    </div>
                 </div>
-            </div>
+            @empty
+                <div class="d36-empty rounded-lg border border-slate-300 bg-white p-6 text-center">
+                    <h2 class="font-bold">Pay Slips - {{ $data['month'] }}-{{ $data['month_year'] }}</h2>
+                    <p class="mt-2">No salary vouchers found for this month.</p>
+                </div>
+            @endforelse
 
         @else
             <!-- ========================================== -->

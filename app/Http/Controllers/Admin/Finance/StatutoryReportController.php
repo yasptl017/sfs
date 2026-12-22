@@ -45,6 +45,7 @@ class StatutoryReportController extends Controller
         'tds' => ['TDS Report', '9510 Income Tax recovered, party by party'],
         'labour-cess' => ['Labour Cess Report', '0230 Labour cess recovered, party by party'],
         'ptax' => ['P.Tax Report', '9570 Professional tax of the daily wagers'],
+        'dbt' => ['DBT Report', 'Beneficiary-wise DBT schemes detail (with district and taluka codes)'],
     ];
 
     private const BILL_TYPES = ['Contingency', 'Simple Receipt'];
@@ -191,7 +192,7 @@ class StatutoryReportController extends Controller
         abort_unless($u?->isDivision() && isset(self::PERIOD_KINDS[$kind]), $u?->isDivision() ? 404 : 403);
         [$v, $p] = $this->periodVouchers($request);
         $unit = fn ($r) => $r->range_id === $u->id ? 'Division' : (string) $r->range_name;
-        $spec = ['kind' => $kind, 'filename' => str_replace(' ', '', self::PERIOD_KINDS[$kind][0]).'_'.$p['file'], 'back' => [route('reports.centre'), 'All reports'], 'filters' => $p['lines']];
+        $spec = ['kind' => $kind, 'filename' => str_replace(' ', '', self::PERIOD_KINDS[$kind][0]).'_'.$p['file'], 'back' => [route('reports.centre'), 'All reports'], 'filters' => $p['lines'], 'blue' => true];
         $isIfms = ($request->query('payment_mode', 'IFMS')) !== 'SNA';
 
         switch ($kind) {
@@ -234,6 +235,78 @@ class StatutoryReportController extends Controller
                     'columns' => $this->tdsCols($isTds ? 'The recovered income tax (T.D.S.)' : 'The recovered Labour Cess'), 'rows' => $rows, 'after' => ['Rs.'.Format::inr($total, 0).'/-  In Words: '.$this->words($total)]];
                 break;
 
+            case 'dbt':
+                $distRows = DB::table('districts')->get(['id', 'name', 'district_code']);
+                $distCode = [];
+                $distNameById = [];
+                foreach ($distRows as $d) {
+                    $distCode[mb_strtolower(trim($d->name))] = $d->district_code;
+                    $distNameById[$d->id] = mb_strtolower(trim($d->name));
+                }
+                $talCode = [];
+                foreach (DB::table('talukas')->get(['district_id', 'name', 'taluka_code']) as $t) {
+                    $dKey = $distNameById[$t->district_id] ?? '';
+                    $talCode[$dKey.'|'.mb_strtolower(trim($t->name))] = $t->taluka_code;
+                }
+                $beneRows = $v->filter(fn ($r) => in_array($r->entry_type, ['Bene. Entry', 'WL Bene. Entry'], true))->values();
+                $rows = [];
+                $total = 0.0;
+                foreach ($beneRows as $i => $r) {
+                    $dKey = mb_strtolower(trim((string) $r->district));
+                    $tKey = $dKey.'|'.mb_strtolower(trim((string) $r->taluka));
+                    $amt = (float) $r->net_amount;
+                    $total += $amt;
+                    $mLabel = $r->treasury_approval_date ? Carbon::parse($r->treasury_approval_date)->format('M-Y') : ($r->treasury_approval_month ? $r->treasury_approval_month.'-'.Carbon::parse(ExpenditureReport::window(CurrentFinancialYear::id(), $r->treasury_approval_month)['start'])->format('Y') : '');
+                    $rows[] = [
+                        'sr' => $i + 1,
+                        'scheme' => $r->scheme,
+                        'model' => $r->sf_model_year ?: $r->model,
+                        'month_year' => $mLabel,
+                        'bene_name' => $r->bene_full_name ?: $r->party_name,
+                        'mobile' => $r->mobile_no,
+                        'address' => $r->address ?: $r->village,
+                        'district' => $r->district,
+                        'district_code' => $distCode[$dKey] ?? '',
+                        'taluka' => $r->taluka,
+                        'taluka_code' => $talCode[$tKey] ?? '',
+                        'amount' => $amt,
+                        'transfer_date' => $r->treasury_approval_date,
+                        'app_date' => $r->bene_application_date,
+                        'sanction_date' => $r->bene_application_sanctioned_date,
+                    ];
+                }
+                $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 11, 'amount' => $total];
+                $spec += [
+                    'title' => 'Beneficiary wise DBT Schemes Detail for '.($p['year'] ? 'Year : '.$p['yearCode'] : 'the month of '.$p['label']),
+                    'landscape' => true,
+                    'blue' => true,
+                    'compact' => true,
+                    'sign' => 'dcf',
+                    'nowrap' => ['sr', 'month_year', 'mobile', 'district_code', 'taluka_code', 'transfer_date', 'app_date', 'sanction_date'],
+                    'widths' => ['scheme' => '26mm', 'model' => '22mm', 'district' => '18mm', 'taluka' => '18mm'],
+                    'rows' => $rows,
+                    'columns' => [
+                        ['Sr. No.', 'sr', 'number'],
+                        ['DBT Scheme Name', 'scheme'],
+                        ['Model', 'model'],
+                        ['Month & Year', 'month_year'],
+                        ['Beneficiary Name', 'bene_name'],
+                        ['Contact / Mobile No.', 'mobile'],
+                        ['Address', 'address'],
+                        ['District', 'district'],
+                        ['District Code', 'district_code', 'number'],
+                        ['Taluka', 'taluka'],
+                        ['Taluka Code', 'taluka_code', 'number'],
+                        ['Fund Transferred (in. Rs.)', 'amount', 'rupee'],
+                        ['Benefit given date (fund Transfer)', 'transfer_date', 'date'],
+                        ['Application Date', 'app_date', 'date'],
+                        ['Application Sanctioned Date', 'sanction_date', 'date'],
+                    ],
+                    'after' => ['Rs. '.Format::inr($total, 0).'/-  In Words: '.$this->words($total)],
+                    'note' => 'Includes treasury-approved SF and WL beneficiary vouchers. District and Taluka codes come from Office Setup -> Districts & talukas.',
+                ];
+                break;
+
             default: // ptax
                 $lines = $this->salaryLines($v->where('entry_type', 'D.Wagers Salary'), $unit);
                 $lines = array_values(array_filter($lines, fn ($l) => $l['p_tax'] > 0));
@@ -241,9 +314,11 @@ class StatutoryReportController extends Controller
                 foreach ($lines as $i => $l) {
                     $rows[] = ['sr' => $i + 1, 'range' => $l['range'], 'name' => $l['name'], 'month' => $l['month'], 'gross' => $l['gross'], 'deducted' => $l['p_tax'], 'recovered' => $l['p_tax'], 'voucher' => $l['voucher'], 'remarks' => ''];
                 }
-                $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 4, 'gross' => (float) array_sum(array_column($rows, 'gross')), 'deducted' => (float) array_sum(array_column($rows, 'deducted')), 'recovered' => (float) array_sum(array_column($rows, 'recovered'))];
+                $ptTotal = (float) array_sum(array_column($rows, 'recovered'));
+                $rows[] = ['_class' => 'grand-total-row', '_label' => 'Total:', '_span' => 4, 'gross' => (float) array_sum(array_column($rows, 'gross')), 'deducted' => (float) array_sum(array_column($rows, 'deducted')), 'recovered' => $ptTotal];
                 $spec += ['title' => self::head('ptax')[0], 'subtitle' => 'Statement Showing the details of Prof. Tax for '.($p['year'] ? 'Year : '.$p['yearCode'] : 'the month of '.$p['label']).'   '.self::head('ptax')[1],
-                    'columns' => [['Sr. No.', 'sr', 'number'], ['Range', 'range'], ['Daily Wagers Name', 'name'], ['Salary Month', 'month'], ['Gross Total of Salary', 'gross', 'money'], ['Deducted Pro. Tax', 'deducted', 'money'], ['Recovered Professional Tax', 'recovered', 'money'], ['Voucher No.', 'voucher'], ['Remarks', 'remarks']], 'rows' => $rows];
+                    'columns' => [['Sr. No.', 'sr', 'number'], ['Range', 'range'], ['Daily Wagers Name', 'name'], ['Salary Month', 'month'], ['Gross Total of Salary', 'gross', 'money'], ['Deducted Pro. Tax', 'deducted', 'money'], ['Recovered Professional Tax', 'recovered', 'money'], ['Voucher No.', 'voucher'], ['Remarks', 'remarks']], 'rows' => $rows,
+                    'after' => ['Rs. '.Format::inr($ptTotal, 0).'/-  In Words: '.$this->words($ptTotal)]];
         }
 
         return $this->respond($request, $spec);
@@ -275,8 +350,10 @@ class StatutoryReportController extends Controller
         $bill = $this->billTypes($request);
         $mode = $this->mode($request);
         $head = ['Year: '.$fyCode, 'Account of month: '.Carbon::parse($w['start'])->format('m/Y'), 'Bill type: '.($mode === 'IFMS' && $bill ? implode(', ', $bill) : $mode)];
-        $spec = ['kind' => 'recon-'.$kind, 'filename' => ($kind === 'exp' ? 'ReconciliationExp' : 'ReconciliationReceipt').'_'.$month.'_'.str_replace('-', '', $fyCode), 'back' => [route('reports.centre'), 'All reports'], 'landscape' => true, 'head' => [], 'sign' => 'dcf', 'compact' => true,
-            'filters' => $head, 'nowrap' => ['sr', 'division', 'div_no', 'demand', 'rc', 'code'], 'widths' => array_fill_keys(array_map(fn ($i) => 'm'.$i, range(0, 11)), '11mm') + ['scheme' => '30mm', 'object' => '24mm']];
+        $profEmail = OfficeProfile::where('user_id', $u->id)->value('email');
+        $spec = ['kind' => 'recon-'.$kind, 'filename' => ($kind === 'exp' ? 'ReconciliationExp' : 'ReconciliationReceipt').'_'.$month.'_'.str_replace('-', '', $fyCode), 'back' => [route('reports.centre'), 'All reports'], 'landscape' => true, 'head' => [], 'sign' => 'dcf', 'compact' => true, 'blue' => true,
+            'filters' => $head, 'nowrap' => ['sr', 'division', 'div_no', 'demand', 'rc', 'code'], 'widths' => array_fill_keys(array_map(fn ($i) => 'm'.$i, range(0, 11)), '11mm') + ['scheme' => '30mm', 'object' => '24mm'],
+            'after' => [$kind === 'exp' ? 'Notes:' : 'Note:']];
 
         $monthCols = [];
         foreach ($labels as $i => $l) {
@@ -366,7 +443,7 @@ class StatutoryReportController extends Controller
         $cols = array_merge([['Sr. No.', 'sr', 'number'], ['Name of Division', 'division'], ['Division No.', 'div_no'], ['Major Head / Demand No.', 'demand'], ['REVENUE / CAPITAL', 'rc'], ['Name of Scheme', 'scheme'], ['Code', 'code'], ['Object Head', 'object']],
             $monthCols, [[ExpenditureReport::MONTHS[11].'-'.substr((string) ($startYear + 1), -2).' (s)', 'supp', 'rupee'], ['Total', 'grand', 'rupee']]);
 
-        return $this->respond($request, $spec + ['title' => 'Departmental Expenditure', 'subtitle' => 'Year: '.$fyCode.'   Account of month: '.Carbon::parse($w['start'])->format('m/Y'), 'columns' => $cols, 'rows' => $rows,
+        return $this->respond($request, $spec + ['title' => 'Departmental Expenditure', 'subtitle' => 'Year: '.$fyCode.'   Account of month: '.Carbon::parse($w['start'])->format('m/Y').($profEmail ? '   Email.: '.$profEmail : '').'   D-36', 'columns' => $cols, 'rows' => $rows,
             'note' => 'Expenditure = payable amount of treasury-approved vouchers in each month. The supplementary-March column is not recorded separately and shows nil.']);
     }
 
@@ -438,14 +515,14 @@ class StatutoryReportController extends Controller
         $cheques = $expenditure - array_sum($rec);
         $ob = 0.0;
         $receipts = [['Cash Balance brought forward  O.B.', $ob, ''], ['Forest Revenue', $revenue, '0406 01 800 05 00 F2 00'], ['Labour Cess', $rec['lc'], '0230 00 106 04 00 00 00'], ['Professional Tax', $rec['pt'], '0028 00 107 01'],
-            ['General Providant Fund (class-iv) PF Rozamdar Employee', $rec['gpf'], '9533'], ['Insurance Fund', $rec['ins'], '9581 8011 00 00 100 12 4 00'], ['Income Tax', $rec['it'], '8658 00 112 00 0'], ['Forest Deposit', $deposit, '8443 00 109 00'],
+            ['General Provident Fund (class-iv) PF Rozamdar Employee', $rec['gpf'], '9533'], ['Insurance Fund', $rec['ins'], '9581 8011 00 00 100 12 4 00'], ['Income Tax', $rec['it'], '8658 00 112 00 0'], ['Forest Deposit', $deposit, '8443 00 109 00'],
             ['Forest Advance Recovered', 0.0, '8550 00 101 00'], ['Forest Cheques Issued (New- E-Payment)', $cheques, '8782 00 103 12'], ['Inter Departmental Transfer (New- 0406)', 0.0, '8782 00 103 13'], ['Inter Divisional Transfer (New- 0406)', 0.0, '8782 00 103 14']];
         $receiptTotal = (float) array_sum(array_column($receipts, 1));
         $debits = [];
         foreach ([26, 96, 95] as $d) {
             $rows = array_filter(['4406' => $byDemand[$d]['4406'] ?? 0, '2406' => $byDemand[$d]['2406'] ?? 0], fn ($a) => $a > 0);
             foreach ($rows as $major => $a) {
-                $debits[] = ['kind' => 'line', 'text' => $d.' Demand No. '.$major, 'amount' => $a, 'head' => ''];
+                $debits[] = ['kind' => 'subline', 'text' => $d.' Demand No. '.$major, 'amount' => $a, 'head' => ''];
             }
             if ($rows) {
                 $debits[] = ['kind' => 'total', 'text' => 'Total of :'.$d, 'amount' => (float) array_sum($rows), 'head' => ''];
@@ -453,20 +530,44 @@ class StatutoryReportController extends Controller
         }
         $remit = $revenue + $deposit;
         $closing = $receiptTotal - $expenditure - $remit;
-        array_push($debits, ['kind' => 'line', 'text' => 'Refund of Forest Deposite', 'amount' => 0.0, 'head' => '8443 00 109 00'], ['kind' => 'line', 'text' => 'Forest Advance', 'amount' => 0.0, 'head' => '8550 00 101 00'],
+        array_push($debits, ['kind' => 'line', 'text' => 'Refund of Forest Deposit', 'amount' => 0.0, 'head' => '8443 00 109 00'], ['kind' => 'line', 'text' => 'Forest Advance', 'amount' => 0.0, 'head' => '8550 00 101 00'],
             ['kind' => 'line', 'text' => 'Remittance into Treasury', 'amount' => $remit, 'head' => '0406 01 800 05 00 F2 00'], ['kind' => 'line', 'text' => 'Cheque Cancelled', 'amount' => 0.0, 'head' => '8782 00 103 12'],
             ['kind' => 'line', 'text' => 'Inter Departmental Transfer (New- 0406)', 'amount' => 0.0, 'head' => '8782 00 103 13'], ['kind' => 'line', 'text' => 'Inter Divisional Transfer (New- 0406)', 'amount' => 0.0, 'head' => '8782 00 103 14'],
             ['kind' => 'line', 'text' => 'Cash Balance', 'amount' => $closing, 'head' => '']);
         $no = 0;
         foreach ($debits as &$d) {
-            $d['no'] = $d['kind'] === 'line' ? ++$no : '';
+            $d['no'] = in_array($d['kind'], ['line', 'subline'], true) ? ++$no : '';
         }
         unset($d);
+        $debitTotal = $expenditure + $remit + $closing;
+        if ($format = ListTools::exportFormat($request)) {
+            $exportRows = [['side' => 'RECEIPT SIDE', 'no' => '', 'particular' => 'FORM No. 53 (Receipt Side)', 'inner' => '', 'amount' => '', '_class' => 'total']];
+            foreach ($receipts as $i => [$text, $amount, $head]) {
+                $exportRows[] = ['side' => 'Receipt', 'no' => $i + 1, 'particular' => trim($head.' '.$text), 'inner' => '', 'amount' => (float) $amount];
+            }
+            $exportRows[] = ['side' => 'Receipt', 'no' => '', 'particular' => 'TOTAL...', 'inner' => '', 'amount' => $receiptTotal, '_class' => 'total'];
+            $exportRows[] = ['side' => 'DEBIT SIDE', 'no' => '', 'particular' => 'FORM No. 53 (Debit Side)', 'inner' => '', 'amount' => '', '_class' => 'total'];
+            foreach ($debits as $row) {
+                $exportRows[] = [
+                    'side' => 'Debit',
+                    'no' => $row['no'],
+                    'particular' => trim($row['head'].' '.$row['text']),
+                    'inner' => $row['kind'] === 'subline' ? (float) $row['amount'] : ($row['kind'] === 'total' ? (float) $row['amount'] : ''),
+                    'amount' => $row['kind'] === 'subline' ? '' : (float) $row['amount'],
+                    '_class' => $row['kind'] === 'total' ? 'subtotal' : null,
+                ];
+            }
+            $exportRows[] = ['side' => 'Debit', 'no' => '', 'particular' => 'TOTAL...', 'inner' => '', 'amount' => $debitTotal, '_class' => 'total'];
+
+            return ListTools::export($format, 'Form No. 53 Cash Account', [
+                ['Side', 'side'], ['No.', 'no', 'number'], ['Particular', 'particular'], ['Sub-Amount Rs.', 'inner', 'money'], ['Amount Rs.', 'amount', 'money'],
+            ], $exportRows, ["Month: ".Carbon::parse($w['start'])->format('F-Y')." | FY ".CurrentFinancialYear::model()->code." | Mode: $mode"], "Form-53_CashAccount_{$month}_".CurrentFinancialYear::model()->code);
+        }
         $set = DivisionSetting::forUser($u);
         $prof = OfficeProfile::where('user_id', $u->id)->first();
 
         return response()->view('admin.finance.statutory.cash-account', ['month' => Carbon::parse($w['start'])->format('F-Y'), 'last' => Carbon::parse($w['end'])->format('d/m/Y'), 'fy' => CurrentFinancialYear::model()->code, 'receipts' => $receipts, 'receiptTotal' => $receiptTotal,
-            'debits' => $debits, 'debitTotal' => $expenditure + $remit + $closing, 'office' => $this->office($request), 'district' => $set->district_name ?: ($prof?->district ?: ''), 'circle' => $set->circle_name, 'phone' => $set->phone_no ?: $prof?->phone, 'fax' => $set->fax_no,
+            'debits' => $debits, 'debitTotal' => $debitTotal, 'office' => $this->office($request), 'district' => $set->district_name ?: ($prof?->district ?: ''), 'circle' => $set->circle_name, 'phone' => $set->phone_no ?: $prof?->phone, 'fax' => $set->fax_no,
             'back' => route('reports.centre'), 'short' => config('statutory.recon_division_name'), 'note' => 'The opening balance is not recorded in the data (nil). Forest revenue and deposits are the challan entries of the Cash Account for the month.']);
     }
 

@@ -139,6 +139,73 @@ class MonthlyReportController extends Controller
         $data = $this->compileReportData($request->user(), $month, $paymentMode, $selected, $reportType);
 
         $part = (string) $request->query('part', '');
+        $fy = CurrentFinancialYear::model()->code;
+        $who = $paymentMode === 'IFMS' ? ($selected ? implode('', array_map(fn ($t) => preg_replace('/\s+/', '', $t), $selected)) : 'IFMS') : $paymentMode;
+        $format = ListTools::exportFormat($request) ?? 'xlsx';
+
+        if ($reportType === 'form_53_abstract' && $part === '') {
+            $rows = [];
+            foreach ($data['d36_sections']['demands'] ?? [] as $demand) {
+                $rows[] = ['sr' => '', 'sub' => 'ABSTRACT: '.$demand['demand_title'], 'obj' => $demand['major_head'], 'last' => '', 'during' => '', 'prog' => '', '_class' => 'total'];
+                foreach ($demand['minor_heads'] as $minor) {
+                    $rows[] = ['sr' => '', 'sub' => $minor['name'], 'obj' => '', 'last' => '', 'during' => '', 'prog' => '', '_class' => 'subtotal'];
+                    foreach ($minor['sub_heads'] as $sub) {
+                        foreach ($sub['objects'] as $oIdx => $obj) {
+                            $rows[] = [
+                                'sr' => $oIdx === 0 ? $sub['sr_no'] : '',
+                                'sub' => $oIdx === 0 ? $sub['name'] : '',
+                                'obj' => $obj['name'],
+                                'last' => (float) $obj['last_month'],
+                                'during' => (float) $obj['during_month'],
+                                'prog' => (float) $obj['progressive'],
+                            ];
+                        }
+                        $rows[] = [
+                            'sr' => '',
+                            'sub' => 'Total of Sub-Head: '.$sub['name'],
+                            'obj' => $sub['code'],
+                            'last' => (float) $sub['total_last_month'],
+                            'during' => (float) $sub['total_during_month'],
+                            'prog' => (float) $sub['total_progressive'],
+                            '_class' => 'subtotal',
+                        ];
+                    }
+                    $rows[] = [
+                        'sr' => '',
+                        'sub' => 'Total of '.$minor['name'],
+                        'obj' => $minor['code'],
+                        'last' => (float) $minor['total_last_month'],
+                        'during' => (float) $minor['total_during_month'],
+                        'prog' => (float) $minor['total_progressive'],
+                        '_class' => 'subtotal',
+                    ];
+                }
+                $rows[] = [
+                    'sr' => '',
+                    'sub' => 'Total of '.$demand['demand_title'],
+                    'obj' => '',
+                    'last' => (float) $demand['total_last_month'],
+                    'during' => (float) $demand['total_during_month'],
+                    'prog' => (float) $demand['total_progressive'],
+                    '_class' => 'total',
+                ];
+            }
+
+            $columns = [
+                ['Sr. No.', 'sr', 'number'],
+                ['Sub Head', 'sub'],
+                ['Object Head', 'obj'],
+                ['Up to the Last Month', 'last', 'money'],
+                ['During the Month', 'during', 'money'],
+                ['Progressive Total', 'prog', 'money'],
+            ];
+
+            return ListTools::export($format, 'Form-53 Abstract (D-36)', $columns, $rows, [
+                "Month: $month-{$data['month_year']} ($fy) | Mode: $paymentMode | ".($selected ? 'Selected: '.implode(', ', $selected) : 'All'),
+                'Grand Total Progressive: '.\App\Support\Format::inr((float) ($data['d36_sections']['grand_total_progressive'] ?? 0)),
+            ], "Form-53_Abstract_D-36_{$who}_{$month}_{$fy}");
+        }
+
         $set = match (true) {
             $reportType === 'epayment_report' => ['E-payment', 'epayment_items'],
             $reportType === 'challan_report' => ['Challan', 'challan_items'],
@@ -165,9 +232,6 @@ class MonthlyReportController extends Controller
         if (! $columns) {
             $columns = [['Nothing to report', fn ($r) => '']];
         }
-        $fy = CurrentFinancialYear::model()->code;
-        $who = $paymentMode === 'IFMS' ? ($selected ? implode('', array_map(fn ($t) => preg_replace('/\s+/', '', $t), $selected)) : 'IFMS') : $paymentMode;
-        $format = ListTools::exportFormat($request) ?? 'xlsx';
         $total = $first ? array_sum(array_map(fn ($r) => (float) ($r['net_amount'] ?? $r['amount'] ?? 0), $items)) : 0;
 
         return ListTools::export($format, $data['report_title'], $columns, $items, [
@@ -201,6 +265,7 @@ class MonthlyReportController extends Controller
             'selected_items' => ! empty($selectedItems) ? implode(', ', $selectedItems) : 'All Selected',
             'generated_at' => now()->format('d M Y, h:i A'),
             'month_year' => \Illuminate\Support\Carbon::parse(\App\Support\ExpenditureReport::window(CurrentFinancialYear::id(), $month)['start'])->format('Y'),   // Jan-Mar belong to the next calendar year
+            'month_end_date' => \Illuminate\Support\Carbon::parse(\App\Support\ExpenditureReport::window(CurrentFinancialYear::id(), $month)['end'])->format('d/m/Y'),
         ];
     }
 

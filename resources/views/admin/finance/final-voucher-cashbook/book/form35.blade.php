@@ -24,7 +24,7 @@
     @else
         @if($sorted)
             <div class="cover">
-                <div style="font-size:19pt; font-weight:700">Final Vocher Numbers Sorted as per Form No. 35</div>
+                <div style="font-size:19pt; font-weight:700">Final Voucher Numbers Sorted as per Form No. 35</div>
                 <div style="font-size:14pt; font-weight:700">Do not send this report to A.G. Office</div>
                 <div style="font-size:13pt; font-weight:700; font-style:italic">It is only to help you in arranging / sorting vouchers as per the order of Form No. 35.</div>
                 <div style="font-size:11.5pt; font-weight:700">A. G. ઓફિસમાં વાઉચર્સ ને હેડ પ્રમાણે, જે ક્રમમાં મોકલવાના હોય, તેમાં મદદ મળે તેના માટે જ આ રિપોર્ટ છે. વાઉચર નો ફાઇનલ નંબર મેળવવા માટે મોબાઈલ અપલીકેશન નો ઉપયોગ કરવો જોઈએ, અને તે નંબર દરેક વાઉચર પર લખવો જોઈએ.</div>

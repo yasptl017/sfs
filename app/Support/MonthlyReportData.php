@@ -52,14 +52,30 @@ class MonthlyReportData
             'labour_cess_items' => self::partyDeductions($v, 'deduction_labour_cess', 'taxable_amount', 'cess_amount', 'LABOUR CESS ON FORESTRY WORKS'),
             'ptax_items' => self::salaryList($salary, 'p_tax', fn ($r, $n) => ['sr_no' => $n, 'range' => $r->range_name, 'name' => $r->party_name, 'salary_month' => $r->first_label ?: $label,
                 'gross_salary' => (float) $r->payable_total_amount, 'pt_recovered' => (float) $r->p_tax, 'voucher_no' => $r->voucher_no_final]),
-            'gpf_items' => self::salaryList($salary, 'gpf', fn ($r, $n) => ['sr_no' => $n, 'name' => $r->party_name, 'amount' => (float) $r->gpf, 'period' => $r->first_label ?: $label, 'voucher_no' => $r->voucher_no_final, 'scheme' => $r->scheme]),
-            'nps_items' => self::salaryList($salary, 'cpf', fn ($r, $n) => ['sr_no' => $n, 'name' => $r->party_name, 'amount' => (float) $r->cpf, 'period' => $r->first_label ?: $label, 'voucher_no' => $r->voucher_no_final, 'scheme' => $r->scheme]),
-            'pay_slips_list' => $salary->values()->map(fn ($r, $i) => [
-                'sr_no' => $i + 1, 'employee_name' => $r->party_name, 'range' => $r->range_name, 'designation' => 'Daily Wager', 'days_worked' => ($sheet = self::salarySheetRow($fy, $r))?->working_days === null ? null : (float) $sheet->working_days, 'daily_rate' => null,
-                'leaves' => $sheet?->no_of_leaves === null ? null : (float) $sheet->no_of_leaves, 'basic_pay' => $sheet?->basic_pay === null ? null : (float) $sheet->basic_pay, 'pay_scale' => $sheet?->pay_scale,
-                'gross_wage' => (float) $r->payable_total_amount, 'gpf' => (float) $r->gpf, 'nps' => (float) $r->cpf, 'pt' => (float) $r->p_tax, 'total_deductions' => (float) $r->total_deduction,
-                'net_payable' => (float) $r->net_amount, 'voucher_no' => $r->voucher_no_final, 'month' => $r->first_label ?: $label,
-            ])->all(),
+            'gpf_items' => self::salaryList($salary, 'gpf', fn ($r, $n) => ['sr_no' => $n, 'name' => $r->party_name, 'amount' => (float) $r->gpf, 'deduction_month' => $label, 'period' => $r->first_label ?: $label, 'voucher_no' => $r->voucher_no_final, 'gross_amount' => (float) $r->payable_total_amount, 'scheme' => $r->scheme]),
+            'nps_items' => self::salaryList($salary, 'cpf', fn ($r, $n) => ['sr_no' => $n, 'name' => $r->party_name, 'amount' => (float) $r->cpf, 'deduction_month' => $label, 'period' => $r->first_label ?: $label, 'voucher_no' => $r->voucher_no_final, 'gross_amount' => (float) $r->payable_total_amount, 'scheme' => $r->scheme]),
+            'pay_slips_list' => $salary->values()->map(function ($r, $i) use ($fy, $label) {
+                $sheet = self::salarySheetRow($fy, $r);
+                $dw = DB::table('d_wagers')->where('range_id', $r->range_id)->where('d_wager_code', $r->party_code)->first(['cpf_no', 'gpf_no']);
+
+                return [
+                    'sr_no' => $i + 1, 'employee_name' => $r->party_name, 'range' => $r->range_name, 'designation' => 'Permanent Daily Wager',
+                    'pan_card_no' => $r->pan_card_no, 'bank_name' => $r->bank_name, 'account_no' => $r->account_no,
+                    'nps_no' => $dw?->cpf_no ?: $dw?->gpf_no,
+                    'days_worked' => $sheet?->working_days === null ? null : (float) $sheet->working_days, 'daily_rate' => null,
+                    'leaves' => $sheet?->no_of_leaves === null ? null : (float) $sheet->no_of_leaves,
+                    'basic_pay' => $sheet?->basic_pay === null ? null : (float) $sheet->basic_pay,
+                    'grade_pay' => $sheet?->grade_pay === null ? null : (float) $sheet->grade_pay,
+                    'da' => $sheet?->d_a === null ? null : (float) $sheet->d_a,
+                    'medical' => $sheet?->medical_allowance === null ? null : (float) $sheet->medical_allowance,
+                    'hra' => $sheet?->hra === null ? null : (float) $sheet->hra,
+                    'cla' => $sheet?->cla === null ? null : (float) $sheet->cla,
+                    'pay_scale' => $sheet?->pay_scale,
+                    'gross_wage' => (float) $r->payable_total_amount, 'tds' => (float) $r->tds, 'group_insurance' => (float) $r->group_insurance,
+                    'gpf' => (float) $r->gpf, 'nps' => (float) $r->cpf, 'pt' => (float) $r->p_tax, 'total_deductions' => (float) $r->total_deduction,
+                    'net_payable' => (float) $r->net_amount, 'voucher_no' => $r->voucher_no_final, 'month' => $r->first_label ?: $label,
+                ];
+            })->all(),
             'challan_items' => self::challans($fy, $month),
         ];
     }

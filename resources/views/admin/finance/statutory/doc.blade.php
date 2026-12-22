@@ -34,13 +34,13 @@
         @if($spec['compact']) th, td { padding: 1pt 2pt !important; line-height: 1.18; } .sign { margin-top: 4mm !important; break-inside: avoid; } @endif
         tr { page-break-inside: avoid; }
         th, td { border: 0.5pt solid #333; padding: 2pt 3pt; vertical-align: middle; overflow-wrap: break-word; }
-        th { background: #e8eef5; text-align: center; font-weight: 700; }
-        tbody tr:nth-child(even) td { background: #fafbfc; }
+        th { background: {{ !empty($spec['blue']) ? '#5B95F9' : '#e8eef5' }}; text-align: center; font-weight: 700; color: #000; }
+        tbody tr:nth-child(even) td { background: {{ !empty($spec['blue']) ? '#E8F0FE' : '#fafbfc' }}; }
         .num { text-align: right; white-space: nowrap; }
         .ctr { text-align: center; }
         .colno td { text-align: center; font-size: .85em; background: #f3f6fa !important; }
-        tr.subtotal-row td { background: #eef3f8 !important; font-weight: 700; }
-        tr.grand-total-row td { background: #dce6f1 !important; font-weight: 700; border-top: 1.5pt solid #000; }
+        tr.subtotal-row td { background: {{ !empty($spec['blue']) ? '#E8F0FE' : '#eef3f8' }} !important; font-weight: 700; }
+        tr.grand-total-row td { background: {{ !empty($spec['blue']) ? '#AFC9F8' : '#dce6f1' }} !important; font-weight: 700; border-top: 1.5pt solid #000; }
         .lbl { text-align: right; }
         .after { margin-top: 8px; font-size: 9pt; font-weight: 600; }
         .sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16mm; font-size: 9pt; }
@@ -49,7 +49,7 @@
         .note { margin-top: 6px; font-size: 8pt; color: #555; }
         .bar { background: #fffbe6; border-bottom: 1px solid #e0c96b; padding: 8px 12px; font-family: Arial, sans-serif; font-size: 13px; }
         .warn { background: #fff4e5; border-bottom: 1px solid #f0c27b; padding: 6px 12px; font-family: Arial, sans-serif; font-size: 12px; }
-        @media print { body { background: #fff; } .sheet { margin: 0; padding: 0; width: auto; } .no-print { display: none !important; } }
+        @media print { body { background: #fff; @if($spec['compact']) font-size: 6pt; @endif } .sheet { margin: 0; padding: 0; width: auto; } @if($spec['compact']) th, td { padding: 1pt 1.5pt !important; border-color: #000 !important; } @endif @if(!empty($spec['blue'])) th { background: #5B95F9 !important; } tbody tr:nth-child(even) td, tr.subtotal-row td { background: #E8F0FE !important; } tr.grand-total-row td { background: #AFC9F8 !important; } @endif .no-print { display: none !important; } }
     </style>
 </head>
 <body>

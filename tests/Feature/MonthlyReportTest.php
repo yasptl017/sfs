@@ -259,7 +259,16 @@ class MonthlyReportTest extends TestCase
             'payment_mode' => 'IFMS',
             'bill_types' => ['Simple Receipt'],
             'report_type' => 'form_53_abstract',
-        ]))->assertOk()->assertSee('Jan-2027');
+        ]))->assertOk()->assertSee('Jan-2027')
+            ->assertSee('Approved bills exist for this period, but no D-36 rows were found. Check the budget codes and operating heads with Division.');
+
+        $xlsx = $this->actingAs($div)->get(route('division.monthly-reports.export', [
+            'month' => 'Jan',
+            'payment_mode' => 'IFMS',
+            'report_type' => 'form_53_abstract',
+            'export' => 'xlsx',
+        ]))->assertOk();
+        $this->assertStringContainsString('Form-53_Abstract_D-36_IFMS_Jan_', $xlsx->headers->get('content-disposition'));
 
         $this->actingAs($div)->get(route('division.monthly-reports.index'))
             ->assertOk()
@@ -267,5 +276,86 @@ class MonthlyReportTest extends TestCase
             ->assertSee('id="previewStatus"', false)
             ->assertSee('data.month_year', false)
             ->assertSee('Approved bills exist but no D-36 rows were found. Check the budget codes and operating heads with Division.');
+    }
+
+    public function test_challan_report_uses_portrait_eight_columns_words_and_single_total(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        \Illuminate\Support\Facades\DB::table('cash_accounts')->insert([
+            'financial_year_id' => CurrentFinancialYear::id(), 'division_id' => $div->id, 'range_id' => $div->id, 'serial_number' => 1,
+            'cash_account_month' => 'Jul-26', 'recovery_date' => '2026-07-10', 'bank_deposit_date' => '2026-07-12',
+            'challan_no' => 'CH-1', 'bank_name_branch' => 'SBI Himmatnagar', 'designation_of_recoverer' => 'R.F.O., Idar',
+            'recovery_type' => 'Tender Fee', 'details_of_recovery' => 'Form fee', 'amount' => 9600,
+        ]);
+
+        $html = $this->actingAs($div)->get(route('division.monthly-reports.print', [
+            'month' => 'Jul', 'payment_mode' => 'IFMS', 'report_type' => 'challan_report',
+        ]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('By Whom<br>Remitted', $html);
+        $this->assertStringContainsString('Vr. No. &amp;<br>Month', $html);
+        $this->assertStringContainsString('9,600', $html);
+        $this->assertStringContainsString('Rupees Nine Thousand Six Hundred Only', $html);
+        $this->assertStringContainsString('31/07/2026', $html);
+        $this->assertStringContainsString('size: A4 portrait;', $html);
+        $this->assertStringNotContainsString('<tfoot', $html);
+    }
+
+    public function test_gpf_and_nps_monthly_reports_render_separate_statements_with_totals_and_words(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        $range = User::factory()->create(['role' => 'range', 'division_id' => $div->id]);
+        Voucher::create([
+            'financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $range->id, 'entry_type' => 'D.Wagers Salary', 'serial_number' => 1,
+            'budget_code' => 'S1', 'scheme' => '17- Gujarat Community Forestry Scheme NT', 'party_name' => 'Ramesh Daily Wager',
+            'payable_total_amount' => 42160, 'gpf' => 10000, 'cpf' => 3000, 'total_deduction' => 13000, 'net_amount' => 29160,
+            'payment_mode' => 'IFMS', 'ifms_bill_type' => 'Contingency', 'advice_no' => 21, 'advice_date' => '2026-07-10',
+            'bill_register_no' => '21/2026-27', 'treasury_status' => 'Approved', 'treasury_approval_date' => '2026-07-15',
+            'treasury_approval_month' => 'Jul', 'voucher_no_final' => 'CONT-40',
+        ]);
+
+        $html = $this->actingAs($div)->get(route('division.monthly-reports.print', [
+            'month' => 'Jul', 'payment_mode' => 'IFMS', 'report_type' => 'gpf_nps_reports',
+        ]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('GPF Report', $html);
+        $this->assertStringContainsString('NPS Report', $html);
+        $this->assertStringContainsString('JUL:2026', $html);
+        $this->assertStringContainsString('Ramesh Daily Wager', $html);
+        $this->assertStringContainsString('CONT-40', $html);
+        $this->assertStringContainsString('10,000', $html);
+        $this->assertStringContainsString('3,000', $html);
+        $this->assertStringContainsString('42,160', $html);
+        $this->assertStringContainsString('Rupees Ten Thousand Only', $html);
+        $this->assertStringContainsString('Rupees Three Thousand Only', $html);
+        $this->assertStringNotContainsString('<tfoot', $html);
+    }
+
+    public function test_pay_slips_render_one_per_page_a4_portrait_with_salary_deduction_table_and_words(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        $range = User::factory()->create(['role' => 'range', 'division_id' => $div->id]);
+        Voucher::create([
+            'financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $range->id, 'entry_type' => 'D.Wagers Salary', 'serial_number' => 1,
+            'budget_code' => 'S1', 'scheme' => '17- Gujarat Community Forestry Scheme NT', 'party_name' => 'Valand Dilipkumar',
+            'pan_card_no' => 'AGIPV1977D', 'bank_name' => 'State Bank of India', 'account_no' => '39882610718',
+            'payable_total_amount' => 47368, 'p_tax' => 200, 'cpf' => 4416, 'total_deduction' => 4616, 'net_amount' => 42752,
+            'payment_mode' => 'IFMS', 'ifms_bill_type' => 'Contingency', 'advice_no' => 22, 'advice_date' => '2026-07-10',
+            'bill_register_no' => '22/2026-27', 'treasury_status' => 'Approved', 'treasury_approval_date' => '2026-07-15',
+            'treasury_approval_month' => 'Jul', 'voucher_no_final' => 'CONT-22',
+        ]);
+
+        $html = $this->actingAs($div)->get(route('division.monthly-reports.print', [
+            'month' => 'Jul', 'payment_mode' => 'IFMS', 'report_type' => 'pay_slips',
+        ]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Valand Dilipkumar', $html);
+        $this->assertStringContainsString('AGIPV1977D', $html);
+        $this->assertStringContainsString('39882610718', $html);
+        $this->assertStringContainsString('Total Salary:-', $html);
+        $this->assertStringContainsString('Total Deduction:-', $html);
+        $this->assertStringContainsString('Net Amount: 42,752', $html);
+        $this->assertStringContainsString('Rupees Forty Two Thousand Seven Hundred Fifty Two Only', $html);
+        $this->assertStringContainsString('size: A4 portrait;', $html);
     }
 }

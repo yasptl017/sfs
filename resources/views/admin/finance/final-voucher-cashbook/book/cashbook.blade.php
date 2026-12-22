@@ -66,7 +66,7 @@
                 @endforeach
                 @if($cash['receipts'])
                     <tr class="title"><td colspan="6">{{ $receiptHeading }}</td></tr>
-                    <tr class="sub"><td></td><td></td><td></td><td>Name / Villege</td><td>Rs.</td><td></td></tr>
+                    <tr class="sub"><td></td><td></td><td></td><td>Name / Village</td><td>Rs.</td><td></td></tr>
                     @foreach($cash['receipts'] as $r)
                         <tr data-amount="{{ round($r['amount'], 2) }}" class="entry">
                             <td><div class="v">{{ $r['date'] }}</div></td><td class="c">{{ $r['no'] }}</td><td class="c">{{ $r['ref'] }}</td>
@@ -80,7 +80,7 @@
     @php $total = $credit ? $cash['total'] : (float) $vouchers->sum('payable_total_amount') + array_sum(array_column($cash['receipts'], 'amount')); @endphp
     <div id="closing">
         <table class="cb">
-            <colgroup><col><col style="width:{{ $credit ? '11' : '12' }}%"><col style="width:{{ $credit ? '11' : '10' }}%"></colgroup>
+            <colgroup><col><col style="width:{{ $credit ? '11' : '10' }}%"><col style="width:{{ $credit ? '10' : '9' }}%"></colgroup>
             <tr class="carry"><td><span class="folio"></span>કુલ...</td><td>{{ $inr($total) }}</td><td></td></tr>
             @unless($credit)
                 <tr class="carry"><td>હાથ પરની રોકડ સીલક...</td><td>0</td><td></td></tr>
