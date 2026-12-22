@@ -196,6 +196,9 @@ Route::middleware('auth')->group(function () {
     Route::post('admin/divisions', [DivisionController::class, 'store'])->name('admin.divisions.store');
     Route::put('admin/divisions/{division}', [DivisionController::class, 'update'])->name('admin.divisions.update');
     Route::delete('admin/divisions/{division}', [DivisionController::class, 'destroy'])->name('admin.divisions.destroy');
+    Route::get('admin/initial-logins', [\App\Http\Controllers\Admin\InitialLoginController::class, 'index'])->name('admin.initial-logins.index');
+    Route::post('admin/initial-logins/import', [\App\Http\Controllers\Admin\InitialLoginController::class, 'import'])->name('admin.initial-logins.import');
+    Route::put('admin/initial-logins/{user}', [\App\Http\Controllers\Admin\InitialLoginController::class, 'update'])->whereNumber('user')->name('admin.initial-logins.update');
     Route::get('admin/budget-codes', [BudgetCodeController::class, 'index'])->name('admin.budget-codes.index');
     Route::get('admin/budget-codes/create', [BudgetCodeController::class, 'create'])->name('admin.budget-codes.create');
     Route::post('admin/budget-codes', [BudgetCodeController::class, 'store'])->name('admin.budget-codes.store');

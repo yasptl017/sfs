@@ -136,7 +136,7 @@
 
                 @if(auth()->user()->isAdmin())
                     <h2 class="nav-section-title">System administration</h2>
-                    <details class="nav-group" {{ request()->routeIs('admin.divisions.*', 'admin.budget-codes.*', 'admin.years.*', 'admin.role-switches.*') ? 'open' : '' }}>
+                    <details class="nav-group" {{ request()->routeIs('admin.divisions.*', 'admin.initial-logins.*', 'admin.budget-codes.*', 'admin.years.*', 'admin.role-switches.*') ? 'open' : '' }}>
                         <summary class="nav-link" title="System administration">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 7v5c0 5 3.4 8 8 9 4.6-1 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
                             <span>Administration</span>
@@ -144,6 +144,7 @@
                         </summary>
                         <div class="nav-submenu">
                             <a class="{{ request()->routeIs('admin.divisions.*') ? 'active' : '' }}" href="{{ route('admin.divisions.index') }}" @if(request()->routeIs('admin.divisions.*')) aria-current="page" @endif>Divisions</a>
+                            <a class="{{ request()->routeIs('admin.initial-logins.*') ? 'active' : '' }}" href="{{ route('admin.initial-logins.index') }}" @if(request()->routeIs('admin.initial-logins.*')) aria-current="page" @endif>Initial Logins</a>
                             <a class="{{ request()->routeIs('admin.budget-codes.*') ? 'active' : '' }}" href="{{ route('admin.budget-codes.index') }}" @if(request()->routeIs('admin.budget-codes.*')) aria-current="page" @endif>Budget Codes</a>
                             <a class="{{ request()->routeIs('admin.years.*') ? 'active' : '' }}" href="{{ route('admin.years.index') }}" @if(request()->routeIs('admin.years.*')) aria-current="page" @endif>Years &amp; Subscriptions</a>
                             <a class="{{ request()->routeIs('admin.role-switches.*') ? 'active' : '' }}" href="{{ route('admin.role-switches.index') }}" @if(request()->routeIs('admin.role-switches.*')) aria-current="page" @endif>Role Switch Log</a>
