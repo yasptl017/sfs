@@ -84,6 +84,7 @@ if (partyForm) {
     const editToggle = partyForm.querySelector('[data-edit-copied-entry]');
     const fields = [...partyForm.querySelectorAll('[data-party-field]')];
     const serialField = document.getElementById('party_sr_no');
+    const editing = !!partyForm.querySelector('input[name="_method"][value="PUT"]');
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
     let copiedMode = false;
 
@@ -92,6 +93,7 @@ if (partyForm) {
         alert.className = type === 'success'
             ? 'rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800'
             : 'rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800';
+        alert.focus();
     };
 
     const setValue = (field, value) => {
@@ -126,14 +128,17 @@ if (partyForm) {
             field.value = '';
         });
 
+        partyForm.querySelectorAll('input[type="file"]').forEach(input => input.value = '');
+        copyInput.value = '';
+        partyForm.elements.bank_name.dispatchEvent(new Event('change'));
         serialField.value = nextSerial;
         copiedMode = false;
         editToggle.checked = false;
     };
 
-    editToggle.addEventListener('change', setCopiedFieldState);
+    editToggle?.addEventListener('change', setCopiedFieldState);
 
-    copyButton.addEventListener('click', async () => {
+    copyButton?.addEventListener('click', async () => {
         const copyId = copyInput.value.trim();
 
         if (!copyId) {
@@ -159,6 +164,7 @@ if (partyForm) {
                 setValue(field, party[field.name]);
             });
 
+            partyForm.elements.bank_name.dispatchEvent(new Event('change'));
             copiedMode = true;
             setCopiedFieldState();
             showAlert('Copied entry loaded from database. Turn on Edit copied entry to modify fields.');
@@ -168,14 +174,19 @@ if (partyForm) {
     });
 
     partyForm.addEventListener('reset', (event) => {
-        event.preventDefault();
-        clearForm();
+        if (!editing) {
+            event.preventDefault();
+            clearForm();
+        }
         alert.className = 'hidden rounded-lg border px-4 py-3 text-sm font-semibold';
         alert.textContent = '';
     });
 
     partyForm.addEventListener('submit', async (event) => {
         event.preventDefault();
+        const submit = partyForm.querySelector('button[type="submit"]');
+        if (submit.disabled) return;
+        submit.disabled = true;
         fields.forEach((field) => field.disabled = false);
 
         try {
@@ -196,10 +207,19 @@ if (partyForm) {
                 return;
             }
 
-            clearForm(result.next_serial);
-            showAlert(`Success: Notification - ${result.message}`);
+            const code = partyForm.elements.party_code.value;
+            if (!editing) clearForm(result.next_serial);
+            showAlert(editing ? result.message : `Party ${code} saved. Check the registration before starting a voucher.`);
+            const link = document.createElement('a');
+            link.href = partyForm.dataset.redirectUrl + '?q=' + encodeURIComponent(code);
+            link.className = 'underline';
+            link.textContent = 'Find this party';
+            alert.append(' ', link);
         } catch (error) {
-            showAlert('Submit failed. Please try again.', 'error');
+            showAlert('Could not confirm the save. Check the party list before trying again.', 'error');
+        } finally {
+            submit.disabled = false;
+            setCopiedFieldState();
         }
     });
 }

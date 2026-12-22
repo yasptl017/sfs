@@ -1,4 +1,4 @@
-<x-layouts.admin title="Dashboard | Forest Inventory" heading="Forest Department Dashboard" subheading="Management and financial reporting control">
+<x-layouts.admin title="Dashboard | Forest Inventory" heading="Forest Department Dashboard" subheading="{{ $user->isAdmin() ? 'Administration and reports' : 'Vouchers, registrations and reports' }}">
     <div class="space-y-6">
 
         @if($overLimit->isNotEmpty())
@@ -9,10 +9,107 @@
             </div>
         @endif
 
-        <!-- 1. Global Omni-Search Component -->
+        @if($user->isRange() || $user->isDivision())
+            <section class="space-y-3 rounded-xl border border-emerald-200 bg-white p-4 shadow-sm" aria-label="Daily work">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-slate-950">Find a voucher</h2>
+                    <span class="text-sm text-slate-600">{{ $user->name }} &middot; {{ \App\Support\CurrentFinancialYear::model()->code }}</span>
+                </div>
+                <form action="{{ route('vouchers.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
+                    <input class="form-input w-full sm:flex-1" type="search" name="q" aria-label="Voucher serial number, party, bill or advice" placeholder="Sr. no., party, bill or advice">
+                    <button class="primary-button" type="submit">Find voucher</button>
+                    <a class="secondary-button" href="{{ route('vouchers.index') }}">All Vouchers</a>
+                </form>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a class="secondary-button" href="#startEntry">New voucher</a>
+                    @if($user->isDivision())
+                        <a class="secondary-button" href="{{ route('division.advices.pending', ['received' => 0]) }}">Receive vouchers</a>
+                        <a class="secondary-button" href="{{ route('division.advices.pending') }}">Process bill</a>
+                        <a class="secondary-button" href="{{ route('division.advices.index') }}">Find advice or record treasury result</a>
+                    @endif
+                    <a class="secondary-button" href="{{ route('reports.index') }}">Reports &amp; printouts</a>
+                </div>
+            </section>
+        @endif
         <x-dashboard-search :user="$user" />
 
-        <!-- 2. Office Profile & Official Letterhead Banner Card -->
+        @if($user->isDivision() || $user->isRange())
+            <section id="startEntry" class="scroll-mt-20 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                <div class="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex items-start gap-3">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 13h6M10 17h6"/></svg>
+                        </span>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-950">Start an entry</h2>
+                            <p class="mt-1 text-sm text-slate-600">New vouchers are saved for {{ $user->name }}. Check the financial year above before starting.</p>
+                        </div>
+                    </div>
+                    @if($user->isDivision())
+                        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                            <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                            {{ $rangeCount }} {{ \Illuminate\Support\Str::plural('range', $rangeCount) }} under this Division
+                        </span>
+                    @endif
+                </div>
+
+                <div class="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
+                    <section class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                        <div class="mb-3 flex items-start gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-800">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Voucher Entry</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Choose the entry type on your paperwork.</p>
+                            </div>
+                        </div>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <a class="dashboard-entry-link" href="{{ route('finance.tender-entries.create') }}">Tender Entry</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.free-entries.create') }}">Free Entry</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.d-wager-salary-entries.create') }}">D. Wagers Salary</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.d-wager-arrears-entries.create') }}">D. Wagers Arrears</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.wl-beneficiary-entries.create') }}">WL Beneficiary Entry</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.sf-beneficiary-entries.create') }}">SF Beneficiary Entry</a>
+                            <a class="dashboard-entry-link sm:col-span-2" href="{{ route('finance.bt-bill-entries.create') }}">B.T. Bill Entry</a>
+                        </div>
+                    </section>
+
+                    <section class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                        <div class="mb-3 flex items-start gap-3">
+                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-800">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">Registration Entry</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Check for an existing code before registering a new payee.</p>
+                            </div>
+                        </div>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <a class="dashboard-entry-link" href="{{ route('finance.registration.parties.index') }}">Party Registration</a>
+                            <a class="dashboard-entry-link" href="{{ route('finance.registration.wl-beneficiaries.index') }}">WL Beneficiary Registration</a>
+                            <a class="dashboard-entry-link sm:col-span-2" href="{{ route('finance.registration.sf-beneficiaries.index') }}">SF Beneficiary Registration</a>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        @elseif($user->isAdmin())
+            <section class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-slate-950">Division administration</h2>
+                    <p class="mt-1 text-sm text-slate-600">Manage the division accounts that use this system.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-sm text-slate-600"><strong class="text-slate-950">{{ $divisionCount }}</strong> {{ \Illuminate\Support\Str::plural('division', $divisionCount) }}</span>
+                    <a href="{{ route('admin.divisions.index') }}" class="primary-button inline-flex items-center gap-2">
+                        Manage divisions
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
+                </div>
+            </section>
+        @endif
+
+        <!-- Office profile and letterhead -->
         <div class="rounded-xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-white to-stone-50 p-5 shadow-sm">
             <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div class="flex items-center gap-4">
@@ -57,82 +154,6 @@
                 </div>
             </div>
         </div>
-
-        @if($user->isDivision() || $user->isRange())
-            <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div class="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-emerald-50/80 via-white to-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="flex items-start gap-3">
-                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 13h6M10 17h6"/></svg>
-                        </span>
-                        <div>
-                            <h2 class="text-base font-bold text-slate-950">Start an entry</h2>
-                            <p class="mt-1 text-sm text-slate-600">Jump straight to voucher entry or registration tasks for this workspace.</p>
-                        </div>
-                    </div>
-                    @if($user->isDivision())
-                        <span class="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
-                            <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
-                            {{ $rangeCount }} {{ \Illuminate\Support\Str::plural('range', $rangeCount) }} under this Division
-                        </span>
-                    @endif
-                </div>
-
-                <div class="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
-                    <section class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-                        <div class="mb-3 flex items-start gap-3">
-                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-800">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
-                            </span>
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-900">Voucher Entry</h3>
-                                <p class="mt-0.5 text-xs text-slate-500">Choose the voucher category to record.</p>
-                            </div>
-                        </div>
-                        <div class="grid gap-2 sm:grid-cols-2">
-                            <a class="dashboard-entry-link" href="{{ route('finance.tender-entries.index') }}">Tender Entry</a>
-                            <a class="dashboard-entry-link" href="{{ route('finance.free-entries.index') }}">Free Entry</a>
-                            <a class="dashboard-entry-link" href="{{ route('finance.d-wager-salary-entries.index') }}">D. Wagers Salary</a>
-                            <a class="dashboard-entry-link" href="{{ route('finance.d-wager-arrears-entries.index') }}">D. Wagers Arrears</a>
-                            <a class="dashboard-entry-link" href="{{ route('finance.wl-beneficiary-entries.index') }}">WL Beneficiary Entry</a>
-                            <a class="dashboard-entry-link" href="{{ route('finance.sf-beneficiary-entries.index') }}">SF Beneficiary Entry</a>
-                            <a class="dashboard-entry-link sm:col-span-2" href="{{ route('finance.bt-bill-entries.index') }}">B.T. Bill Entry</a>
-                        </div>
-                    </section>
-
-                    <section class="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-                        <div class="mb-3 flex items-start gap-3">
-                            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-800">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-                            </span>
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-900">Registration Entry</h3>
-                                <p class="mt-0.5 text-xs text-slate-500">Open party or beneficiary registrations.</p>
-                            </div>
-                        </div>
-                        <div class="grid gap-2 sm:grid-cols-2">
-                            <a class="dashboard-entry-link" href="{{ route('finance.registration.parties.index') }}">Party Registration</a>
-                            <a class="dashboard-entry-link" href="{{ route('finance.registration.wl-beneficiaries.index') }}">WL Beneficiary Registration</a>
-                            <a class="dashboard-entry-link sm:col-span-2" href="{{ route('finance.registration.sf-beneficiaries.index') }}">SF Beneficiary Registration</a>
-                        </div>
-                    </section>
-                </div>
-            </section>
-        @elseif($user->isAdmin())
-            <section class="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h2 class="text-base font-bold text-slate-950">Division administration</h2>
-                    <p class="mt-1 text-sm text-slate-600">Manage the division accounts that use this system.</p>
-                </div>
-                <div class="flex items-center gap-3">
-                    <span class="text-sm text-slate-600"><strong class="text-slate-950">{{ $divisionCount }}</strong> {{ \Illuminate\Support\Str::plural('division', $divisionCount) }}</span>
-                    <a href="{{ route('admin.divisions.index') }}" class="primary-button inline-flex items-center gap-2">
-                        Manage divisions
-                        <span aria-hidden="true">&rarr;</span>
-                    </a>
-                </div>
-            </section>
-        @endif
 
         @if($user->isDivision() || $user->isRange())
         <!-- Report and operations workspaces -->
@@ -284,12 +305,12 @@
             @endif
 
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-                <h3 class="font-bold text-slate-900 text-sm">System Help &amp; Standards</h3>
+                <h3 class="font-bold text-slate-900 text-sm">Office help</h3>
                 <div class="space-y-2.5 text-xs">
                     <div class="rounded-lg bg-emerald-50 p-3 text-emerald-900 space-y-1">
-                        <p class="font-bold">Gujarat Forest Accounts Standard</p>
+                        <p class="font-bold">Before printing</p>
                         <p class="text-emerald-800 leading-relaxed">
-                            All statutory Form 53, D-36, Summary, Cash Book, and Vavetar printouts strictly adhere to Gujarat State Forest Department accounting rules.
+                            Check the office, financial year and reporting month. For monthly expenditure, use the treasury approval month.
                         </p>
                     </div>
                     <div class="rounded-lg bg-slate-50 p-3 text-slate-800 space-y-1">

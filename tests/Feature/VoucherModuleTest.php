@@ -58,6 +58,45 @@ class VoucherModuleTest extends TestCase
     }
 
     // ---------------------------------------------------------------- browser
+    public function test_range_clerk_can_start_save_and_find_a_voucher_from_the_dashboard(): void
+    {
+        $this->actingAs($this->rangeA)->get(route('dashboard'))->assertOk()
+            ->assertSee('action="'.route('vouchers.index').'"', false)
+            ->assertSee('href="'.route('finance.free-entries.create').'"', false)
+            ->assertDontSee('Receive vouchers');
+
+        $this->get(route('finance.free-entries.create'))->assertOk()
+            ->assertSee('Budget code *')->assertSee('Party code *')->assertSee('Save voucher');
+        $this->post(route('finance.free-entries.store'), $this->payload(['bill_no' => 'OFF-109']))
+            ->assertSessionHas('status', 'Free Entry Sr. 1 saved.');
+        $voucher = Voucher::where('bill_no', 'OFF-109')->sole();
+        $list = route('vouchers.index', ['q' => 'OFF-109']);
+        $this->get($list)->assertOk()->assertSee('Awaiting Division receipt')
+            ->assertSee('href="'.route('vouchers.show', $voucher).'"', false);
+        $this->from($list)->get(route('vouchers.show', $voucher))->assertOk()
+            ->assertSee('href="'.$list.'"', false)
+            ->assertSee('href="'.route('finance.free-entries.edit', $voucher).'"', false);
+    }
+
+    public function test_received_voucher_actions_follow_the_edit_lock_and_recalculation_exception(): void
+    {
+        $voucher = $this->voucher($this->rangeA);
+        $url = route('vouchers.show', $voucher);
+        $edit = route('finance.tender-entries.edit', $voucher);
+        $this->actingAs($this->rangeA)->get($url)->assertOk()->assertSee('Received at Division')
+            ->assertDontSee($edit, false)->assertDontSee('>Delete</button>', false);
+        $this->get($edit)->assertForbidden();
+
+        $voucher->update(['needs_recalculation' => true]);
+        $this->get($url)->assertSee('Needs recalculation')->assertSee($edit, false);
+        $this->get($edit)->assertOk();
+
+        $voucher->update(['advice_no' => 22, 'treasury_status' => 'Query', 'treasury_return_reason' => 'Check bill number']);
+        $this->get($url)->assertSee('Treasury query')->assertSee('Check bill number')
+            ->assertDontSee($edit, false)->assertDontSee('Open advice 22');
+        $this->actingAs($this->division)->get($url)->assertSee('Open advice 22');
+    }
+
     public function test_each_role_sees_only_its_own_scope(): void
     {
         $this->voucher($this->rangeA);

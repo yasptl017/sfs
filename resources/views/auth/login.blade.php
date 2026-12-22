@@ -23,8 +23,8 @@
                     </div>
                 </div>
                 <div class="max-w-xl pb-8">
-                    <h1 class="text-5xl font-semibold leading-tight">Secure stock records for divisions and ranges.</h1>
-                    <p class="mt-4 text-lg text-emerald-50">A professional light admin workspace for managing range access, inventory records, and operational reporting.</p>
+                    <h1 class="text-5xl font-semibold leading-tight">Forest accounts and office records.</h1>
+                    <p class="mt-4 text-lg text-emerald-50">Enter vouchers, check their progress and prepare reports for your office.</p>
                 </div>
             </div>
         </section>
@@ -41,7 +41,7 @@
                 <div class="rounded-lg border border-emerald-100 bg-white p-6 shadow-sm">
                     <div class="mb-6">
                         <h2 class="text-xl font-semibold text-slate-950">Sign in</h2>
-                        <p class="mt-1 text-sm text-slate-500">Use your administrator, division, or range login credentials.</p>
+                        <p class="mt-1 text-sm text-slate-500">Use the username and password issued for your office role.</p>
                     </div>
 
                     <form class="space-y-4" method="POST" action="{{ route('login.store') }}">
@@ -67,7 +67,7 @@
                     </form>
 
                     <p class="mt-5 rounded-lg bg-stone-50 px-3 py-2 text-sm text-slate-600">
-                        Default administrator login: <span class="font-semibold">admin</span> / <span class="font-semibold">admin</span>
+                        If a temporary password fails, check the latest login details for your office or contact your administrator.
                     </p>
                 </div>
             </div>

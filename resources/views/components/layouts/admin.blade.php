@@ -43,7 +43,7 @@
                     <span>Dashboard</span>
                 </a>
 
-                <h2 class="nav-section-title">Workspace</h2>
+                <h2 class="nav-section-title">{{ auth()->user()->isRange() ? 'Range finance' : (auth()->user()->isDivision() ? 'Daily work' : 'Workspace') }}</h2>
                 <a class="nav-link {{ request()->routeIs('vouchers.*') ? 'active' : '' }}" href="{{ route('vouchers.index') }}" title="All Vouchers" @if(request()->routeIs('vouchers.*')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/></svg>
                     <span>All Vouchers</span>
@@ -55,6 +55,67 @@
                 </a>
                 @endif
 
+                @if(auth()->user()->isDivision() || auth()->user()->isRange())
+                    @php($voucherEntryOpen = request()->routeIs('finance.tender-entries.*', 'finance.free-entries.*', 'finance.d-wager-salary-entries.*', 'finance.d-wager-arrears-entries.*', 'finance.wl-beneficiary-entries.*', 'finance.sf-beneficiary-entries.*', 'finance.bt-bill-entries.*'))
+                    <details class="nav-group" id="{{ auth()->user()->role }}VoucherEntryNavigation" @if($voucherEntryOpen) open @endif>
+                        <summary class="nav-link {{ $voucherEntryOpen ? 'active' : '' }}" title="Voucher Entry" aria-controls="{{ auth()->user()->role }}VoucherEntryNavigationLinks">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+                            <span>Voucher Entry</span>
+                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </summary>
+                        <div class="nav-submenu" id="{{ auth()->user()->role }}VoucherEntryNavigationLinks">
+                            <h3 class="nav-submenu-heading">New voucher</h3>
+                            <a class="{{ request()->routeIs('finance.tender-entries.*') ? 'active' : '' }}" href="{{ route('finance.tender-entries.create') }}" @if(request()->routeIs('finance.tender-entries.*')) aria-current="page" @endif>Tender Entry</a>
+                            <a class="{{ request()->routeIs('finance.free-entries.*') ? 'active' : '' }}" href="{{ route('finance.free-entries.create') }}" @if(request()->routeIs('finance.free-entries.*')) aria-current="page" @endif>Free Entry</a>
+                            <a class="{{ request()->routeIs('finance.d-wager-salary-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-salary-entries.create') }}" @if(request()->routeIs('finance.d-wager-salary-entries.*')) aria-current="page" @endif>D. Wagers Salary</a>
+                            <a class="{{ request()->routeIs('finance.d-wager-arrears-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-arrears-entries.create') }}" @if(request()->routeIs('finance.d-wager-arrears-entries.*')) aria-current="page" @endif>D. Wagers Arrears</a>
+                            <a class="{{ request()->routeIs('finance.wl-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.wl-beneficiary-entries.create') }}" @if(request()->routeIs('finance.wl-beneficiary-entries.*')) aria-current="page" @endif>WL Beneficiary Entry</a>
+                            <a class="{{ request()->routeIs('finance.sf-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.sf-beneficiary-entries.create') }}" @if(request()->routeIs('finance.sf-beneficiary-entries.*')) aria-current="page" @endif>SF Beneficiary Entry</a>
+                            <a class="{{ request()->routeIs('finance.bt-bill-entries.*') ? 'active' : '' }}" href="{{ route('finance.bt-bill-entries.create') }}" @if(request()->routeIs('finance.bt-bill-entries.*')) aria-current="page" @endif>B.T. Bill Entry</a>
+                        </div>
+                    </details>
+
+                    @php($registrationOpen = request()->routeIs('finance.registration.parties.*', 'finance.registration.party*', 'finance.registration.wl-beneficiaries.*', 'finance.registration.sf-beneficiaries.*'))
+                    <details class="nav-group" id="{{ auth()->user()->role }}RegistrationNavigation" @if($registrationOpen) open @endif>
+                        <summary class="nav-link {{ $registrationOpen ? 'active' : '' }}" title="Registration Entry" aria-controls="{{ auth()->user()->role }}RegistrationNavigationLinks">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+                            <span>Registration Entry</span>
+                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </summary>
+                        <div class="nav-submenu" id="{{ auth()->user()->role }}RegistrationNavigationLinks">
+                            <a class="{{ request()->routeIs('finance.registration.parties.*', 'finance.registration.party*') ? 'active' : '' }}" href="{{ route('finance.registration.parties.index') }}" @if(request()->routeIs('finance.registration.parties.*', 'finance.registration.party*')) aria-current="page" @endif>Party Registration</a>
+                            <a class="{{ request()->routeIs('finance.registration.wl-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.wl-beneficiaries.index') }}" @if(request()->routeIs('finance.registration.wl-beneficiaries.*')) aria-current="page" @endif>WL Beneficiary Registration</a>
+                            <a class="{{ request()->routeIs('finance.registration.sf-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.sf-beneficiaries.index') }}" @if(request()->routeIs('finance.registration.sf-beneficiaries.*')) aria-current="page" @endif>SF Beneficiary Registration</a>
+                        </div>
+                    </details>
+                @endif
+                @if(auth()->user()->isDivision())
+                    <a class="nav-link {{ request()->routeIs('scan.*') ? 'active' : '' }}" href="{{ route('scan.index') }}" title="Scan voucher" @if(request()->routeIs('scan.*')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
+                        <span>Scan voucher</span>
+                    </a>
+                    @php($billAdviceOpen = request()->routeIs('division.advices.*', 'division.process-bill.*', 'division.gst-challan.*', 'division.bill-advice-reports.*', 'division.treasury-details.*', 'division.change-bill-order-no.*', 'division.delete-advice.*'))
+                    <details class="nav-group" id="billAdviceNavigation" @if($billAdviceOpen) open @endif>
+                        <summary class="nav-link {{ $billAdviceOpen ? 'active' : '' }}" title="Bill &amp; Advice" aria-controls="billAdviceNavigationLinks">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+                            <span>Bill &amp; Advice</span>
+                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                        </summary>
+                        <div class="nav-submenu" id="billAdviceNavigationLinks">
+                            <h3 class="nav-submenu-heading">Payment workflow</h3>
+                            <a href="{{ route('division.advices.pending', ['received' => 0]) }}" @if(request()->routeIs('division.advices.pending') && request('received') === '0') aria-current="page" class="active" @endif>Receive vouchers</a>
+                            <a class="{{ request()->routeIs('division.advices.pending') && request('received') !== '0' ? 'active' : '' }}" href="{{ route('division.process-bill.index') }}" @if(request()->routeIs('division.advices.pending') && request('received') !== '0') aria-current="page" @endif>Process Bill (Advice)</a>
+                            <a href="{{ route('division.advices.index') }}" @if(request()->routeIs('division.advices.index', 'division.advices.show')) aria-current="page" class="active" @endif>Find an advice</a>
+                            <a class="{{ request()->routeIs('division.treasury-details.*') ? 'active' : '' }}" href="{{ route('division.treasury-details.index') }}" @if(request()->routeIs('division.treasury-details.*')) aria-current="page" @endif>Add Treasury Details</a>
+                            <a class="{{ request()->routeIs('division.gst-challan.*') ? 'active' : '' }}" href="{{ route('division.gst-challan.index') }}" @if(request()->routeIs('division.gst-challan.*')) aria-current="page" @endif>Update GST Challan No.</a>
+                            <h3 class="nav-submenu-heading">Advice maintenance &amp; reports</h3>
+                            <a class="{{ request()->routeIs('division.change-bill-order-no.*') ? 'active' : '' }}" href="{{ route('division.change-bill-order-no.index') }}" @if(request()->routeIs('division.change-bill-order-no.*')) aria-current="page" @endif>Change Bill No. and Order No.</a>
+                            <a class="{{ request()->routeIs('division.delete-advice.*') ? 'active' : '' }}" href="{{ route('division.delete-advice.index') }}" @if(request()->routeIs('division.delete-advice.*')) aria-current="page" @endif>Delete Advice</a>
+                            <a class="{{ request()->routeIs('division.bill-advice-reports.*') ? 'active' : '' }}" href="{{ route('division.bill-advice-reports.index') }}" @if(request()->routeIs('division.bill-advice-reports.*')) aria-current="page" @endif>Bill / Advice Reports</a>
+                        </div>
+                    </details>
+                @endif
+                <h2 class="nav-section-title">Registers &amp; reports</h2>
                 @php($regMenu = collect(config('registers'))->filter(fn ($d) => in_array(auth()->user()->role, $d['roles'], true))->groupBy('group', true))
                 <details class="nav-group" id="registersNavigation" @if(request()->routeIs('registers.*')) open @endif>
                     <summary class="nav-link {{ request()->routeIs('registers.*') ? 'active' : '' }}" title="Registers & Rates" aria-controls="registersNavigationLinks">
@@ -100,6 +161,10 @@
                         </summary>
                         <div class="nav-submenu" id="reportsNavigationLinks">
                             <a class="{{ request()->routeIs('reports.index', 'reports.live.*') ? 'active' : '' }}" href="{{ route('reports.index') }}" @if(request()->routeIs('reports.index', 'reports.live.*')) aria-current="page" @endif>All Reports (one page)</a>
+                            @if(auth()->user()->isDivision())
+                                <a href="{{ route('division.monthly-reports.index') }}" @if(request()->routeIs('division.monthly-reports.*')) class="active" aria-current="page" @endif>Monthly Reports</a>
+                                <a href="{{ route('division.summary-reports.index') }}" @if(request()->routeIs('division.summary-reports.*')) class="active" aria-current="page" @endif>Summary Reports</a>
+                            @endif
                             <h3 class="nav-submenu-heading">By theme</h3>
                             @if(auth()->user()->isDivision())
                                 <a href="{{ route('reports.index') }}#accounts">Monthly accounts (D-36)</a>
@@ -129,7 +194,7 @@
                 @endif
                 @if(auth()->user()->isDivision())
                     <h2 class="nav-section-title">Division management</h2>
-                    @php($divisionSetupOpen = request()->routeIs('ranges.*', 'banks.*', 'scan.*', 'division-settings.*', 'districts.*', 'scheme-groups.*', 'party-limits.*', 'scanner-logins.*', 'range-locations.*'))
+                    @php($divisionSetupOpen = request()->routeIs('ranges.*', 'banks.*', 'division-settings.*', 'districts.*', 'scheme-groups.*', 'party-limits.*', 'scanner-logins.*', 'range-locations.*'))
                     <details class="nav-group" id="divisionSetupNavigation" @if($divisionSetupOpen) open @endif>
                     <summary class="nav-link {{ $divisionSetupOpen ? 'active' : '' }}" title="Division setup &amp; reference data" aria-controls="divisionSetupNavigationLinks">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
@@ -144,10 +209,6 @@
                     <a class="nav-link {{ request()->routeIs('banks.*') ? 'active' : '' }}" href="{{ route('banks.index') }}" title="Banks" @if(request()->routeIs('banks.*')) aria-current="page" @endif>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>
                         <span>Banks</span>
-                    </a>
-                    <a class="nav-link {{ request()->routeIs('scan.*') ? 'active' : '' }}" href="{{ route('scan.index') }}" title="Scan voucher" @if(request()->routeIs('scan.*')) aria-current="page" @endif>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/></svg>
-                        <span>Scan voucher</span>
                     </a>
                     <a class="nav-link {{ request()->routeIs('division-settings.*') ? 'active' : '' }}" href="{{ route('division-settings.index') }}" title="Division settings" @if(request()->routeIs('division-settings.*')) aria-current="page" @endif>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
@@ -180,25 +241,6 @@
                 @if(auth()->user()->isDivision())
                     <h2 class="nav-section-title">Division finance</h2>
 
-                    @php($billAdviceOpen = request()->routeIs('division.process-bill.*', 'division.gst-challan.*', 'division.bill-advice-reports.*', 'division.treasury-details.*', 'division.change-bill-order-no.*', 'division.delete-advice.*'))
-                    <details class="nav-group" id="billAdviceNavigation" @if($billAdviceOpen) open @endif>
-                        <summary class="nav-link {{ $billAdviceOpen ? 'active' : '' }}" title="Bill &amp; Advice" aria-controls="billAdviceNavigationLinks">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
-                            <span>Bill &amp; Advice</span>
-                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                        </summary>
-                        <div class="nav-submenu" id="billAdviceNavigationLinks">
-                            <h3 class="nav-submenu-heading">Payment workflow</h3>
-                            <a class="{{ request()->routeIs('division.process-bill.*') ? 'active' : '' }}" href="{{ route('division.process-bill.index') }}" @if(request()->routeIs('division.process-bill.*')) aria-current="page" @endif>Process Bill (Advice)</a>
-                            <a class="{{ request()->routeIs('division.treasury-details.*') ? 'active' : '' }}" href="{{ route('division.treasury-details.index') }}" @if(request()->routeIs('division.treasury-details.*')) aria-current="page" @endif>Add Treasury Details</a>
-                            <a class="{{ request()->routeIs('division.gst-challan.*') ? 'active' : '' }}" href="{{ route('division.gst-challan.index') }}" @if(request()->routeIs('division.gst-challan.*')) aria-current="page" @endif>Update GST Challan No.</a>
-                            <h3 class="nav-submenu-heading">Advice maintenance &amp; reports</h3>
-                            <a class="{{ request()->routeIs('division.change-bill-order-no.*') ? 'active' : '' }}" href="{{ route('division.change-bill-order-no.index') }}" @if(request()->routeIs('division.change-bill-order-no.*')) aria-current="page" @endif>Change Bill No. and Order No.</a>
-                            <a class="{{ request()->routeIs('division.delete-advice.*') ? 'active' : '' }}" href="{{ route('division.delete-advice.index') }}" @if(request()->routeIs('division.delete-advice.*')) aria-current="page" @endif>Delete Advice</a>
-                            <a class="{{ request()->routeIs('division.bill-advice-reports.*') ? 'active' : '' }}" href="{{ route('division.bill-advice-reports.index') }}" @if(request()->routeIs('division.bill-advice-reports.*')) aria-current="page" @endif>Bill / Advice Reports</a>
-                        </div>
-                    </details>
-
                     @php($divisionAllocationOpen = request()->routeIs('division.allotments-from-circle.*', 'division.allotments-to-range.*', 'division.allotment-adjustments.*', 'division.lc-entries.*'))
                     <details class="nav-group" id="divisionAllocationNavigation" @if($divisionAllocationOpen) open @endif>
                         <summary class="nav-link {{ $divisionAllocationOpen ? 'active' : '' }}" title="Allotments &amp; LC" aria-controls="divisionAllocationNavigationLinks">
@@ -224,73 +266,6 @@
                         <div class="nav-submenu" id="divisionAccountsNavigationLinks">
                             <a class="{{ request()->routeIs('division.parties.*') ? 'active' : '' }}" href="{{ route('division.parties.index') }}" @if(request()->routeIs('division.parties.*')) aria-current="page" @endif>Tender Party Registration</a>
                             <a class="{{ request()->routeIs('division.cash-accounts.*') ? 'active' : '' }}" href="{{ route('division.cash-accounts.index') }}" @if(request()->routeIs('division.cash-accounts.*')) aria-current="page" @endif>Cash Account</a>
-                        </div>
-                    </details>
-
-                    @php($divisionVoucherEntryOpen = request()->routeIs('finance.tender-entries.*', 'finance.free-entries.*', 'finance.d-wager-salary-entries.*', 'finance.d-wager-arrears-entries.*', 'finance.wl-beneficiary-entries.*', 'finance.sf-beneficiary-entries.*', 'finance.bt-bill-entries.*'))
-                    <details class="nav-group" id="divisionVoucherEntryNavigation" @if($divisionVoucherEntryOpen) open @endif>
-                        <summary class="nav-link {{ $divisionVoucherEntryOpen ? 'active' : '' }}" title="Voucher Entry" aria-controls="divisionVoucherEntryNavigationLinks">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
-                            <span>Voucher Entry</span>
-                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                        </summary>
-                        <div class="nav-submenu" id="divisionVoucherEntryNavigationLinks">
-                            <a class="{{ request()->routeIs('finance.tender-entries.*') ? 'active' : '' }}" href="{{ route('finance.tender-entries.index') }}" @if(request()->routeIs('finance.tender-entries.*')) aria-current="page" @endif>Tender Entry</a>
-                            <a class="{{ request()->routeIs('finance.free-entries.*') ? 'active' : '' }}" href="{{ route('finance.free-entries.index') }}" @if(request()->routeIs('finance.free-entries.*')) aria-current="page" @endif>Free Entry</a>
-                            <a class="{{ request()->routeIs('finance.d-wager-salary-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-salary-entries.index') }}" @if(request()->routeIs('finance.d-wager-salary-entries.*')) aria-current="page" @endif>D. Wagers Salary</a>
-                            <a class="{{ request()->routeIs('finance.d-wager-arrears-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-arrears-entries.index') }}" @if(request()->routeIs('finance.d-wager-arrears-entries.*')) aria-current="page" @endif>D. Wagers Arrears</a>
-                            <a class="{{ request()->routeIs('finance.wl-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.wl-beneficiary-entries.index') }}" @if(request()->routeIs('finance.wl-beneficiary-entries.*')) aria-current="page" @endif>WL Beneficiary Entry</a>
-                            <a class="{{ request()->routeIs('finance.sf-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.sf-beneficiary-entries.index') }}" @if(request()->routeIs('finance.sf-beneficiary-entries.*')) aria-current="page" @endif>SF Beneficiary Entry</a>
-                            <a class="{{ request()->routeIs('finance.bt-bill-entries.*') ? 'active' : '' }}" href="{{ route('finance.bt-bill-entries.index') }}" @if(request()->routeIs('finance.bt-bill-entries.*')) aria-current="page" @endif>B.T. Bill Entry</a>
-                        </div>
-                    </details>
-
-                    @php($divisionRegistrationOpen = request()->routeIs('finance.registration.parties.*', 'finance.registration.party*', 'finance.registration.wl-beneficiaries.*', 'finance.registration.sf-beneficiaries.*'))
-                    <details class="nav-group" id="divisionRegistrationNavigation" @if($divisionRegistrationOpen) open @endif>
-                        <summary class="nav-link {{ $divisionRegistrationOpen ? 'active' : '' }}" title="Registration Entry" aria-controls="divisionRegistrationNavigationLinks">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-                            <span>Registration Entry</span>
-                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                        </summary>
-                        <div class="nav-submenu" id="divisionRegistrationNavigationLinks">
-                            <a class="{{ request()->routeIs('finance.registration.parties.*', 'finance.registration.party*') ? 'active' : '' }}" href="{{ route('finance.registration.parties.index') }}" @if(request()->routeIs('finance.registration.parties.*', 'finance.registration.party*')) aria-current="page" @endif>Party Registration</a>
-                            <a class="{{ request()->routeIs('finance.registration.wl-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.wl-beneficiaries.index') }}" @if(request()->routeIs('finance.registration.wl-beneficiaries.*')) aria-current="page" @endif>WL Beneficiary Registration</a>
-                            <a class="{{ request()->routeIs('finance.registration.sf-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.sf-beneficiaries.index') }}" @if(request()->routeIs('finance.registration.sf-beneficiaries.*')) aria-current="page" @endif>SF Beneficiary Registration</a>
-                        </div>
-                    </details>
-                @endif
-
-                @if(auth()->user()->isRange())
-                    <h2 class="nav-section-title">Range finance</h2>
-
-                    @php($rangeVoucherEntryOpen = request()->routeIs('finance.tender-entries.*', 'finance.free-entries.*', 'finance.d-wager-salary-entries.*', 'finance.d-wager-arrears-entries.*', 'finance.wl-beneficiary-entries.*', 'finance.sf-beneficiary-entries.*', 'finance.bt-bill-entries.*'))
-                    <details class="nav-group" id="rangeVoucherEntryNavigation" @if($rangeVoucherEntryOpen) open @endif>
-                        <summary class="nav-link {{ $rangeVoucherEntryOpen ? 'active' : '' }}" title="Voucher Entry" aria-controls="rangeVoucherEntryNavigationLinks">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
-                            <span>Voucher Entry</span>
-                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-                        </summary>
-                        <div class="nav-submenu" id="rangeVoucherEntryNavigationLinks">
-                            <a class="{{ request()->routeIs('finance.tender-entries.*') ? 'active' : '' }}" href="{{ route('finance.tender-entries.index') }}" title="Tender Entry" @if(request()->routeIs('finance.tender-entries.*')) aria-current="page" @endif>Tender Entry</a>
-                            <a class="{{ request()->routeIs('finance.free-entries.*') ? 'active' : '' }}" href="{{ route('finance.free-entries.index') }}" title="Free Entry" @if(request()->routeIs('finance.free-entries.*')) aria-current="page" @endif>Free Entry</a>
-                            <a class="{{ request()->routeIs('finance.d-wager-salary-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-salary-entries.index') }}" title="D. Wagers Salary" @if(request()->routeIs('finance.d-wager-salary-entries.*')) aria-current="page" @endif>D. Wagers Salary</a>
-                            <a class="{{ request()->routeIs('finance.d-wager-arrears-entries.*') ? 'active' : '' }}" href="{{ route('finance.d-wager-arrears-entries.index') }}" title="D. Wagers Arrears" @if(request()->routeIs('finance.d-wager-arrears-entries.*')) aria-current="page" @endif>D. Wagers Arrears</a>
-                            <a class="{{ request()->routeIs('finance.wl-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.wl-beneficiary-entries.index') }}" title="WL Beneficiary Entry" @if(request()->routeIs('finance.wl-beneficiary-entries.*')) aria-current="page" @endif>WL Beneficiary Entry</a>
-                            <a class="{{ request()->routeIs('finance.sf-beneficiary-entries.*') ? 'active' : '' }}" href="{{ route('finance.sf-beneficiary-entries.index') }}" title="SF Beneficiary Entry" @if(request()->routeIs('finance.sf-beneficiary-entries.*')) aria-current="page" @endif>SF Beneficiary Entry</a>
-                            <a class="{{ request()->routeIs('finance.bt-bill-entries.*') ? 'active' : '' }}" href="{{ route('finance.bt-bill-entries.index') }}" title="B.T. Bill Entry" @if(request()->routeIs('finance.bt-bill-entries.*')) aria-current="page" @endif>B.T. Bill Entry</a>
-                        </div>
-                    </details>
-
-                    <details class="nav-group" id="rangeRegistrationNavigation" @if(request()->routeIs('finance.registration.*')) open @endif>
-                        <summary class="nav-link {{ request()->routeIs('finance.registration.*') ? 'active' : '' }}" title="Registration Entry" aria-controls="rangeRegistrationNavigationLinks">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-                            <span>Registration Entry</span>
-                            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
-                        </summary>
-                        <div class="nav-submenu" id="rangeRegistrationNavigationLinks">
-                            <a class="{{ request()->routeIs('finance.registration.parties.*', 'finance.registration.party*') ? 'active' : '' }}" href="{{ route('finance.registration.parties.index') }}" title="Party Registration" @if(request()->routeIs('finance.registration.parties.*', 'finance.registration.party*')) aria-current="page" @endif>Party Registration</a>
-                            <a class="{{ request()->routeIs('finance.registration.wl-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.wl-beneficiaries.index') }}" title="WL Bene. Registration" @if(request()->routeIs('finance.registration.wl-beneficiaries.*')) aria-current="page" @endif>WL Bene. Registration</a>
-                            <a class="{{ request()->routeIs('finance.registration.sf-beneficiaries.*') ? 'active' : '' }}" href="{{ route('finance.registration.sf-beneficiaries.index') }}" title="SF Bene. Registration" @if(request()->routeIs('finance.registration.sf-beneficiaries.*')) aria-current="page" @endif>SF Bene. Registration</a>
                         </div>
                     </details>
 
@@ -361,15 +336,19 @@
                         <p class="truncate text-xs text-slate-500">{{ $subheading ?? 'Forest stock and administrative access control' }}</p>
                     </div>
                 </div>
-                <form method="POST" action="{{ route('financial-year.switch') }}" class="ml-auto mr-3 flex items-center gap-2">
-                    @csrf
-                    <label class="hidden text-xs font-semibold text-slate-500 sm:block" for="fySwitch">Financial year</label>
-                    <select id="fySwitch" name="financial_year_id" class="form-select min-h-9 py-1 text-sm" onchange="this.form.submit()">
-                        @foreach(\App\Models\FinancialYear::orderBy('code')->get() as $fyOpt)
-                            <option value="{{ $fyOpt->id }}" @selected($fyOpt->id === \App\Support\CurrentFinancialYear::id())>{{ $fyOpt->code }}</option>
-                        @endforeach
-                    </select>
-                </form>
+                @if(auth()->user()->isAcf() || auth()->user()->isScanner())
+                    <span class="ml-auto shrink-0 text-sm font-semibold">FY {{ \App\Support\CurrentFinancialYear::model()->code }}</span>
+                @else
+                    <form method="POST" action="{{ route('financial-year.switch') }}" class="ml-auto flex shrink-0 items-center gap-2 sm:mr-3">
+                        @csrf
+                        <label class="hidden text-xs font-semibold text-slate-500 sm:block" for="fySwitch">Financial year</label>
+                        <select id="fySwitch" aria-label="Financial year" name="financial_year_id" class="form-select min-h-9 py-1 text-sm" onchange="this.form.submit()">
+                            @foreach(\App\Models\FinancialYear::orderBy('code')->get() as $fyOpt)
+                                <option value="{{ $fyOpt->id }}" @selected($fyOpt->id === \App\Support\CurrentFinancialYear::id())>{{ $fyOpt->code }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
                 <div class="hidden items-center gap-2 rounded-lg border border-emerald-100 bg-white px-3 py-2 text-sm text-slate-600 sm:flex">
                     <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
                     {{ now()->format('d M Y') }}
@@ -378,7 +357,7 @@
 
             <section class="p-4 md:p-6">
                 @if(session('status'))
-                    <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                    <div role="status" class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                         {{ session('status') }}
                     </div>
                 @endif

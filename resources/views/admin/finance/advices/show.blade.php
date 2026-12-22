@@ -15,7 +15,7 @@
             <a class="secondary-button" target="_blank" href="{{ route('division.advices.treasury-payment', [$adviceNo, 'by' => 'range']) }}">Range-wise treasury payment</a>
             @if($vouchers->every(fn ($v) => $v->payment_mode === 'SNA'))<a class="secondary-button" href="{{ route('division.advices.bank-schedule', $adviceNo) }}">Bank schedules (cheque / NEFT)</a>@endif
         </div>
-        @if($errors->any())<div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
+        @if($errors->any())<div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 
         <div class="grid gap-3 sm:grid-cols-4">
             @foreach([['Vouchers', $vouchers->count()], ['Payable', Format::inr($vouchers->sum('payable_total_amount'))], ['Deduction', Format::inr($vouchers->sum('total_deduction'))], ['Net', Format::inr($vouchers->sum('net_amount'))]] as [$l, $v])
@@ -31,36 +31,62 @@
         </div>
 
         <div class="grid gap-5 lg:grid-cols-2">
-            <form method="POST" action="{{ route('division.advices.treasury', $adviceNo) }}" class="space-y-3 rounded-lg border border-emerald-100 bg-white p-5">
+            <form id="treasuryResult" method="POST" action="{{ route('division.advices.treasury', $adviceNo) }}" class="space-y-3 rounded-lg border border-emerald-100 bg-white p-5">
                 @csrf @method('PUT')
                 <h2 class="text-base font-semibold text-slate-950">Treasury details (applies to all vouchers)</h2>
+                <p class="text-sm text-slate-600">Record the result received from the treasury. This updates every voucher in advice {{ $adviceNo }}.</p>
+
+                <div><label class="form-label" for="treasury_status">Treasury status *</label><select id="treasury_status" name="treasury_status" required class="form-select">@foreach(['Approved', 'Query', 'Pending'] as $s)<option @selected(old('treasury_status', $first->treasury_status ?? 'Pending') === $s)>{{ $s }}</option>@endforeach</select></div>
+                <p id="treasuryHint" class="text-sm font-semibold text-amber-800" aria-live="polite"></p>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <div><label class="form-label">Treasury voucher no.</label><input name="treasury_voucher_no" class="form-input" value="{{ old('treasury_voucher_no', $first->treasury_voucher_no) }}"></div>
-                    <div><label class="form-label">Approval date</label><input type="date" name="treasury_approval_date" class="form-input" value="{{ old('treasury_approval_date', $d($first->treasury_approval_date)) }}"></div>
-                    <div><label class="form-label">Status</label><select name="treasury_status" class="form-select">@foreach(['Approved', 'Query', 'Pending'] as $s)<option @selected(old('treasury_status', $first->treasury_status ?? 'Pending') === $s)>{{ $s }}</option>@endforeach</select></div>
-                    <div><label class="form-label">Returned on (Query)</label><input type="date" name="treasury_return_date" class="form-input" value="{{ old('treasury_return_date', $d($first->treasury_return_date)) }}"></div>
-                    <div><label class="form-label">Reason of return (Query)</label><input name="treasury_return_reason" class="form-input" value="{{ old('treasury_return_reason', $first->treasury_return_reason) }}"></div>
-                    <div><label class="form-label">ePayment code</label><input name="epayment_code" class="form-input" value="{{ old('epayment_code', $first->epayment_code) }}"></div>
-                    <div class="sm:col-span-2"><label class="form-label">UTR no.</label><input name="utr_no" class="form-input" value="{{ old('utr_no', $first->utr_no) }}"></div>
+                    <div><label class="form-label" for="treasury_voucher_no">Treasury voucher no.</label><input id="treasury_voucher_no" name="treasury_voucher_no" class="form-input" value="{{ old('treasury_voucher_no', $first->treasury_voucher_no) }}"></div>
+                    <div><label class="form-label" for="treasury_approval_date">Approval date</label><input type="date" id="treasury_approval_date" name="treasury_approval_date" class="form-input" value="{{ old('treasury_approval_date', $d($first->treasury_approval_date)) }}"></div>
+                    <div><label class="form-label" for="treasury_return_date">Returned on (Query)</label><input type="date" id="treasury_return_date" name="treasury_return_date" class="form-input" value="{{ old('treasury_return_date', $d($first->treasury_return_date)) }}"></div>
+                    <div><label class="form-label" for="treasury_return_reason">Reason of return (Query)</label><input id="treasury_return_reason" name="treasury_return_reason" class="form-input" value="{{ old('treasury_return_reason', $first->treasury_return_reason) }}"></div>
+                    <div><label class="form-label" for="epayment_code">ePayment code</label><input id="epayment_code" name="epayment_code" class="form-input" value="{{ old('epayment_code', $first->epayment_code) }}"></div>
+                    <div class="sm:col-span-2"><label class="form-label" for="utr_no">UTR no.</label><input id="utr_no" name="utr_no" class="form-input" value="{{ old('utr_no', $first->utr_no) }}"></div>
                 </div>
                 <button class="primary-button" type="submit">Save treasury details</button>
             </form>
+            <script>
+                (() => {
+                    const form = document.getElementById('treasuryResult');
+                    const status = form.elements.treasury_status;
+                    const updateResult = () => {
+                        const approved = status.value === 'Approved';
+                        const query = status.value === 'Query';
+                        for (const name of ['treasury_voucher_no', 'treasury_approval_date', 'epayment_code', 'utr_no', 'treasury_return_date', 'treasury_return_reason']) {
+                            const field = form.elements[name];
+                            const relevant = name.startsWith('treasury_return_') ? query : approved;
+                            field.parentElement.hidden = !relevant;
+                            field.disabled = !relevant;
+                            field.required = relevant && name.startsWith('treasury_');
+                        }
+                        document.getElementById('treasuryHint').textContent = approved
+                            ? 'Enter the treasury voucher number and approval date. This clears any previous query.'
+                            : query ? 'Enter the return date and reason. This clears approval and payment details.'
+                            : 'Saving Pending clears previous approval, payment and return details.';
+                    };
+                    status.addEventListener('change', updateResult);
+                    updateResult();
+                })();
+            </script>
 
             <div class="space-y-5">
                 <form method="POST" action="{{ route('division.advices.gst', $adviceNo) }}" class="space-y-3 rounded-lg border border-emerald-100 bg-white p-5">
                     @csrf @method('PUT')
                     <h2 class="text-base font-semibold text-slate-950">GST challan no.</h2>
-                    <input name="gst_challan_no" class="form-input" value="{{ old('gst_challan_no', $first->gst_challan_no) }}"><button class="primary-button" type="submit">Save</button>
+                    <input aria-label="GST challan number" name="gst_challan_no" class="form-input" value="{{ old('gst_challan_no', $first->gst_challan_no) }}"><button class="primary-button" type="submit">Save GST challan</button>
                 </form>
                 <form method="POST" action="{{ route('division.advices.numbers', $adviceNo) }}" class="space-y-3 rounded-lg border border-emerald-100 bg-white p-5">
                     @csrf @method('PUT')
                     <h2 class="text-base font-semibold text-slate-950">Change date / bill register / order no.</h2>
                     <div class="grid gap-3 sm:grid-cols-3">
-                        <div><label class="form-label">Advice date</label><input type="date" name="advice_date" class="form-input" value="{{ $d($first->advice_date) }}" required></div>
-                        <div><label class="form-label">Bill register no.</label><input name="bill_register_no" class="form-input" value="{{ $first->bill_register_no }}" required></div>
-                        <div><label class="form-label">Order outward no.</label><input name="bill_order_outward_no" class="form-input" value="{{ $first->bill_order_outward_no }}"></div>
+                        <div><label class="form-label" for="advice_date">Advice date *</label><input type="date" id="advice_date" name="advice_date" class="form-input" value="{{ old('advice_date', $d($first->advice_date)) }}" required></div>
+                        <div><label class="form-label" for="bill_register_no">Bill register no. *</label><input id="bill_register_no" name="bill_register_no" class="form-input" value="{{ old('bill_register_no', $first->bill_register_no) }}" required></div>
+                        <div><label class="form-label" for="bill_order_outward_no">Order outward no.</label><input id="bill_order_outward_no" name="bill_order_outward_no" class="form-input" value="{{ old('bill_order_outward_no', $first->bill_order_outward_no) }}"></div>
                     </div>
-                    <button class="primary-button" type="submit">Save</button>
+                    <button class="primary-button" type="submit">Save advice details</button>
                 </form>
                 <div class="flex flex-wrap gap-3 rounded-lg border border-emerald-100 bg-white p-5">
                     <form method="POST" action="{{ route('division.advices.final', $adviceNo) }}">@csrf<button class="secondary-button" type="submit">Assign final voucher nos. for the month ({{ $vouchers->whereNull('voucher_no_final')->count() }} missing here)</button></form>

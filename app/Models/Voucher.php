@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One voucher (any of the six entry types). Columns mirror the spreadsheet's Master All header;
+ * One voucher (any of the seven entry types). Columns mirror the spreadsheet's Master All header;
  * see config/voucher_columns.php for header => column. Amounts are the stored (computed) amounts.
  */
 class Voucher extends Model
@@ -33,6 +33,20 @@ class Voucher extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(VoucherVersion::class)->orderByDesc('id');
+    }
+
+    /** Display the recorded stage without implying an extra submission or approval. */
+    public function progressLabel(): string
+    {
+        return match (true) {
+            $this->rejected_reason !== null => 'Rejected',
+            $this->treasury_status === 'Approved' => 'Treasury approved',
+            $this->treasury_status === 'Query' => 'Treasury query',
+            $this->advice_no !== null => 'In advice '.$this->advice_no,
+            (bool) $this->needs_recalculation => 'Needs recalculation',
+            $this->received_at_division === 'Received' => 'Received at Division',
+            default => 'Awaiting Division receipt',
+        };
     }
 
     /** Vouchers a user may see: a range sees its own; a division sees its ranges + itself; admin sees all. */

@@ -6,6 +6,9 @@
     $d = fn ($v) => $v ? substr((string) $v, 0, 10) : '';
     $num = fn ($v) => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float) $v, 6, '.', ''), '0'), '.');
     $field = function (string $col, string $label, string $kind = 'text', string $extra = '', string $wrap = '') use ($value, $d, $num, $errors) {
+        if ($extra === 'required') {
+            $label .= ' *';
+        }
         $v = $value($col);
         $v = in_array($kind, ['date']) ? $d($v) : (in_array($kind, ['number']) ? $num($v) : $v);
         $type = $kind === 'number' ? 'number' : ($kind === 'date' ? 'date' : 'text');
@@ -13,9 +16,8 @@
         return new \Illuminate\Support\HtmlString('<div class="'.$wrap.'"><label class="form-label" for="v_'.$col.'">'.e($label).'</label><input id="v_'.$col.'" class="form-input" type="'.$type.'" '.$step.' name="v['.$col.']" value="'.e($v).'" data-f="'.$col.'" '.$extra.'>'.($errors->has("v.$col") ? '<p class="form-error">'.e($errors->first("v.$col")).'</p>' : '').'</div>');
     };
     $title = ($isEdit ? 'Edit ' : 'New ').$label;
-    $action = $isEdit ? route('finance.'.['tender' => 'tender-entries', 'free' => 'free-entries', 'dw-salary' => 'd-wager-salary-entries', 'dw-arrears' => 'd-wager-arrears-entries', 'sf-bene' => 'sf-beneficiary-entries', 'wl-bene' => 'wl-beneficiary-entries', 'bt' => 'bt-bill-entries'][$type].'.update', $voucher)
-                       : route('finance.'.['tender' => 'tender-entries', 'free' => 'free-entries', 'dw-salary' => 'd-wager-salary-entries', 'dw-arrears' => 'd-wager-arrears-entries', 'sf-bene' => 'sf-beneficiary-entries', 'wl-bene' => 'wl-beneficiary-entries', 'bt' => 'bt-bill-entries'][$type].'.store');
     $plural = ['tender' => 'tender-entries', 'free' => 'free-entries', 'dw-salary' => 'd-wager-salary-entries', 'dw-arrears' => 'd-wager-arrears-entries', 'sf-bene' => 'sf-beneficiary-entries', 'wl-bene' => 'wl-beneficiary-entries', 'bt' => 'bt-bill-entries'][$type];
+    $action = $isEdit ? route('finance.'.$plural.'.update', $voucher) : route('finance.'.$plural.'.store');
     $items = $items ?: [[]];
     $jsBudget = $budgetCodes->map(function ($b) { return [$b->scheme, $b->object_class, $b->model, $b->scheme_year]; })->all();
     $jsTender = $tenderParties->map(function ($p) { return ['code' => $p->party_code, 'name' => $p->party_name, 'pan' => $p->pan_card_no, 'gst' => $p->gst_no, 'acc' => $p->account_no, 'bank' => $p->bank_name, 'ifsc' => $p->ifsc, 'branch' => $p->branch, 'pct' => $p->approved_percent, 'tender' => $p->tender_code,
@@ -38,14 +40,28 @@
         @csrf
         @if($isEdit) @method('PUT') @endif
 
+        <div class="space-y-2 rounded-lg border border-emerald-200 bg-white p-4 text-sm">
+            <p><strong>{{ auth()->user()->name }}</strong> &middot; Fields marked * are required. Saving records this voucher for Division review.</p>
+            <nav aria-label="Voucher sections" class="flex flex-wrap gap-3 font-semibold text-emerald-800 underline">
+                <a href="{{ route('finance.'.$plural.'.index') }}">View {{ $label }} list</a>
+                <a href="#voucherBudget">Budget</a>
+                <a href="#voucherBill">Bill</a>
+                <a href="#voucherPayee">Payee &amp; bank</a>
+                <a href="#voucherLines">Line items</a>
+                <a href="#voucherTotals">Amounts &amp; save</a>
+            </nav>
+        </div>
         @if($voucher?->needs_recalculation)
             <div class="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><strong>Needs recalculation.</strong> The party's percentages were changed after this voucher was entered. Re-select the party (this refreshes the approved %), check the tax and deduction amounts, and save. It cannot go into an advice until then.</div>
         @endif
         @if($errors->any())
-            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 <div class="font-semibold">Please correct the following:</div>
                 <ul class="mt-1 list-disc pl-5">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
             </div>
+        @endif
+        @if(! $isEdit && request()->filled('copy') && ! $isCopy)
+            <p class="form-error" role="alert">No matching serial number for this office and entry type. Nothing was copied.</p>
         @endif
         @if($isEdit)
             <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Editing keeps the previous version under "Earlier versions". If you do not change any amount-related field, the stored amounts stay exactly as they are.</div>
@@ -58,23 +74,24 @@
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                 <div><label class="form-label">Sr. No.</label><input class="form-input bg-slate-50" value="{{ $next }}" readonly></div>
                 <div><label class="form-label">Entry type</label><input class="form-input bg-slate-50" value="{{ $label }}" readonly></div>
-                <div><label class="form-label" for="v_entry_month">Entry month</label>
+                <div><label class="form-label" for="v_entry_month">Entry month *</label>
                     <select id="v_entry_month" name="v[entry_month]" class="form-select" required><option value="">Choose...</option>@foreach($months as $m)<option @selected($value('entry_month') === $m)>{{ $m }}</option>@endforeach</select></div>
                 {!! $field('docket_no', 'Docket No.', 'number') !!}
                 @unless($isEdit)
                     <div class="md:col-span-2 xl:col-span-4 flex flex-wrap items-end gap-3 rounded-lg bg-stone-50 p-3">
                         <div><label class="form-label" for="copySr">Copy an earlier voucher (Sr. No.)</label><input id="copySr" class="form-input w-40" type="number" min="1" placeholder="e.g. 12"></div>
-                        <a id="copyBtn" class="secondary-button" href="#">Copy entry</a>
+                        <button type="button" id="copyBtn" class="secondary-button">Copy entry</button>
                     </div>
                 @endunless
             </div>
         </section>
 
-        <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
+        <section id="voucherBudget" class="scroll-mt-20 rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">Budget &amp; scheme</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
-                <div><label class="form-label" for="v_budget_code">Budget code</label>
+                <div><label class="form-label" for="v_budget_code">Budget code *</label>
                     <select id="v_budget_code" name="v[budget_code]" class="form-select" required data-f="budget_code"><option value="">Choose...</option>@foreach($budgetCodes as $code => $b)<option @selected($value('budget_code') === $code)>{{ $code }}</option>@endforeach</select>
+                    @if($budgetCodes->isEmpty())<p class="form-error">No budget codes for this year. Check the year or contact the administrator.</p>@endif
                     <p id="allotHint" class="mt-1 text-xs text-slate-500"></p></div>
                 @if($type === 'tender')
                     <div><label class="form-label" for="v_tender_code">Tender code</label>
@@ -98,7 +115,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
+        <section id="voucherBill" class="scroll-mt-20 rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">Bill</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                 {!! $field('bill_no', 'Bill No.') !!} {!! $field('bill_date', 'Bill date', 'date') !!} {!! $field('register_name', 'Register name') !!} {!! $field('register_page_no', 'Register page no.', 'number') !!}
@@ -107,7 +124,7 @@
             </div>
         </section>
 
-        <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
+        <section id="voucherPayee" class="scroll-mt-20 rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">{{ $isBene ? 'Beneficiary &amp; bank' : ($isDw ? 'D.Wager &amp; bank' : 'Party &amp; bank') }}</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                 <div class="md:col-span-2 xl:col-span-4"><label class="form-label" for="picker">Pick from the register (fills the fields below)</label>
@@ -160,13 +177,14 @@
             </section>
         @endif
 
-        <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
+        <section id="voucherLines" class="scroll-mt-20 rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="flex items-center justify-between border-b border-emerald-100 px-5 py-3">
                 <h2 class="text-base font-semibold text-slate-950">{{ $isDw ? 'Salary components / line items' : 'Work items' }}</h2>
                 <button type="button" class="secondary-button" id="addItem">+ Add line</button>
             </div>
+            <p class="px-5 py-3 text-sm text-slate-600">Describe each line. Enter quantity and rate to calculate the amount, or enter an amount directly. Scroll right for the amount columns.</p>
             <div class="overflow-x-auto"><table class="data-table compact-data-table min-w-[80rem]">
-                <thead><tr><th>SOR code / label</th><th>Description</th><th>Work order no.</th><th>W.O. date</th><th>Start</th><th>End</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th><th></th></tr></thead>
+                <thead><tr><th>SOR code / label</th><th>Description *</th><th>Work order no.</th><th>W.O. date</th><th>Start</th><th>End</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th><th></th></tr></thead>
                 <tbody id="itemRows">
                     @foreach($items as $i => $it)
                         @php($it = (array) $it)
@@ -188,7 +206,7 @@
             </table></div>
         </section>
 
-        <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
+        <section id="voucherTotals" class="scroll-mt-20 rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">Amounts &amp; deductions</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                 {!! $field('approved_percent', 'Approved %', 'number', 'data-calc') !!}
@@ -401,7 +419,21 @@
 
         // copy
         const copyBtn = $('#copyBtn');
-        if (copyBtn) copyBtn.addEventListener('click', (e) => { e.preventDefault(); const v = $('#copySr').value; if (v) location.href = location.pathname + '?copy=' + encodeURIComponent(v); });
+        if (copyBtn) {
+            const serial = $('#copySr');
+            const copy = () => {
+                serial.setCustomValidity(serial.value ? '' : 'Enter the serial number to copy.');
+                if (!serial.reportValidity()) return;
+                if (confirm('Replace the current entries with a copy of Sr. ' + serial.value + '? Unsaved changes will be lost.')) {
+                    location.href = location.pathname + '?copy=' + encodeURIComponent(serial.value);
+                }
+            };
+            serial.addEventListener('input', () => serial.setCustomValidity(''));
+            serial.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') { event.preventDefault(); copy(); }
+            });
+            copyBtn.addEventListener('click', copy);
+        }
     })();
     </script>
 </x-layouts.admin>

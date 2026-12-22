@@ -126,7 +126,11 @@ class AdviceController extends Controller
             return $vouchers->count();
         });
 
-        return redirect()->route('division.advices.pending', ['received' => '0'])->with('status', "$n voucher(s) marked as received. They can now be processed into an advice.");
+        $queue = ['received' => '0'] + $request->only(['range_id', 'payment_mode', 'entry_type']);
+
+        return redirect()->route('division.advices.pending', $queue)->with('status', $n
+            ? "$n voucher(s) marked as received. Open Ready to process to create an advice."
+            : 'No vouchers changed. Check the receipt list and try again.');
     }
 
     /**

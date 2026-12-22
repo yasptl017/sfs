@@ -11,8 +11,8 @@
 
         <form method="GET" class="grid gap-3 rounded-lg border border-emerald-100 bg-white p-4 md:grid-cols-3 xl:grid-cols-6">
             <div class="xl:col-span-2">
-                <label class="form-label" for="q">Search</label>
-                <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Party, bill no., description, advice no., voucher no...  (press / to jump here)">
+                <label class="form-label" for="q">Find a voucher</label>
+                <input id="q" name="q" value="{{ $filters['q'] ?? '' }}" class="form-input" placeholder="Sr. no., party, bill, advice or voucher no.">
             </div>
             <div>
                 <label class="form-label" for="entry_type">Entry type</label>
@@ -45,12 +45,12 @@
                 <label class="form-label" for="treasury_status">Treasury status</label>
                 <select id="treasury_status" name="treasury_status" class="form-select">
                     <option value="">All</option>
-                    <option value="__none" @selected(($filters['treasury_status'] ?? '') === '__none')>Not yet at treasury</option>
+                    <option value="__none" @selected(($filters['treasury_status'] ?? '') === '__none')>Pending or no treasury status</option>
                     @foreach($statuses as $s)<option @selected(($filters['treasury_status'] ?? '') === $s)>{{ $s }}</option>@endforeach
                 </select>
             </div>
             <div class="flex items-end gap-3 md:col-span-3 xl:col-span-2">
-                <button class="primary-button" type="submit">Apply</button>
+                <button class="primary-button" type="submit">Find vouchers</button>
                 <a class="secondary-button" href="{{ route('vouchers.index') }}">Reset</a>
                 @if($olderCount)
                     <label class="flex items-center gap-2 text-sm text-slate-700">
@@ -74,15 +74,20 @@
             <table class="data-table compact-data-table min-w-[90rem]">
                 <thead>
                     <tr>
+                        <th>Voucher status</th>
                         @if($ranges->isNotEmpty())<x-sort-th key="office" label="Office" />@endif
                         <x-sort-th key="type" label="Type" /><x-sort-th key="sr" label="Sr." /><x-sort-th key="month" label="Month" /><x-sort-th key="budget" label="Budget" />
                         <x-sort-th key="bill_no" label="Bill no." /><x-sort-th key="bill_date" label="Bill date" /><x-sort-th key="party" label="Party" />
-                        <x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><x-sort-th key="advice" label="Advice" /><x-sort-th key="treasury" label="Treasury" /><th></th>
+                        <x-sort-th key="payable" label="Payable" right /><x-sort-th key="net" label="Net" right /><x-sort-th key="advice" label="Advice" /><x-sort-th key="treasury" label="Treasury" />
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($vouchers as $v)
                         <tr>
+                            <td>
+                                <a class="font-semibold text-emerald-800 underline" href="{{ route('vouchers.show', $v) }}">View Sr. {{ $v->serial_number }}</a>
+                                <span class="block text-xs text-slate-600">{{ $v->progressLabel() }}</span>
+                            </td>
                             @if($ranges->isNotEmpty())<td>{{ $v->range?->name }}</td>@endif
                             <td>{{ $v->entry_type }}@if($v->only_in_older_export) <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800" title="Present in an older export, not in the latest register">older export only</span>@endif</td>
                             <td>{{ $v->serial_number }}</td>
@@ -95,10 +100,10 @@
                             <td class="text-right">{{ Format::inr($v->net_amount) }}</td>
                             <td>{{ $v->advice_no ?? '-' }}</td>
                             <td>{{ $v->treasury_status ?? '-' }}</td>
-                            <td><a class="secondary-button min-h-7 px-2 py-0.5 text-[11px]" href="{{ route('vouchers.show', $v) }}">View</a></td>
+
                         </tr>
                     @empty
-                        <tr><td colspan="13" class="text-center">No vouchers match these filters.</td></tr>
+                        <tr><td colspan="{{ $ranges->isNotEmpty() ? 13 : 12 }}" class="text-center">No vouchers match these filters. Check the financial year or <a class="underline" href="{{ route('vouchers.index') }}">clear filters</a>.</td></tr>
                     @endforelse
                 </tbody>
             </table>

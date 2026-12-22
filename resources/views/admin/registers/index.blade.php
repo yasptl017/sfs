@@ -56,17 +56,20 @@
         <x-list-bar :paginator="$rows" />
         <div class="overflow-x-auto rounded-lg border border-emerald-100 bg-white">
             <table class="data-table compact-data-table min-w-[70rem]">
-                <thead><tr>@foreach($def['columns'] as $col)<x-sort-th :key="$col[1]" :label="e($col[0])" :right="in_array($col[2] ?? '', ['money'])" />@endforeach @if(($def['detail'] ?? true) !== false || $canEdit)<th></th>@endif</tr></thead>
+                <thead><tr>
+                    @if(($def['detail'] ?? true) !== false || $canEdit)<th>Actions</th>@endif
+                    @foreach($def['columns'] as $col)<x-sort-th :key="$col[1]" :label="e($col[0])" :right="in_array($col[2] ?? '', ['money'])" />@endforeach
+                </tr></thead>
                 <tbody>
                     @forelse($rows as $row)
                         <tr>
-                            @foreach($def['columns'] as $col)
-                                <td class="{{ in_array($col[2] ?? '', ['money']) ? 'text-right' : '' }} max-w-[22rem] truncate" title="{{ $row->{$col[1]} ?? '' }}">{{ $cell($row, $col) }}</td>
-                            @endforeach
                             @if(($def['detail'] ?? true) !== false || $canEdit)<td class="whitespace-nowrap">
                                 @if(($def['detail'] ?? true) !== false)<a class="secondary-button min-h-7 px-2 py-0.5 text-[11px]" href="{{ route('registers.show', [$key, $row->id]) }}">View</a>@endif
                                 @if($canEdit && (! $officeRows || ! auth()->user()->isRange() || (int) ($row->range_id ?? 0) === auth()->id()))<a class="secondary-button min-h-7 px-2 py-0.5 text-[11px]" href="{{ route('registers.edit', [$key, $row->id]) }}">Edit</a>@endif
                             </td>@endif
+                            @foreach($def['columns'] as $col)
+                                <td class="{{ in_array($col[2] ?? '', ['money']) ? 'text-right' : '' }} max-w-[22rem] truncate" title="{{ $row->{$col[1]} ?? '' }}">{{ $cell($row, $col) }}</td>
+                            @endforeach
                         </tr>
                     @empty
                         <tr><td colspan="{{ count($def['columns']) + 1 }}" class="text-center">{{ ($totals['_count'] ?? 0) === 0 && ! collect($filters)->except(['page', 'per_page', 'sort', 'dir'])->filter()->isNotEmpty() ? 'No records yet for '.\App\Support\CurrentFinancialYear::model()->code.'.' : 'No records match.' }}@if($canEdit && ($totals['_count'] ?? 0) === 0) <a class="text-emerald-700 underline" href="{{ route('registers.create', $key) }}">Add one</a>@endif</td></tr>

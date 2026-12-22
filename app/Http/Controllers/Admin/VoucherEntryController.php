@@ -276,7 +276,15 @@ class VoucherEntryController extends Controller
                 'dec', 'int' => ['nullable', 'numeric'], 'date' => ['nullable', 'date'], 'datetime' => ['nullable', 'date'], default => ['nullable', 'string', 'max:5000'],
             };
         }
-        $validator = validator($request->all(), $rules, ['items.required' => 'Add at least one line item.', 'items.*.description.required' => 'Every line item needs a description.']);
+        $validator = validator($request->all(), $rules, [
+            'v.entry_month.required' => 'Choose the entry month.',
+            'v.budget_code.required' => 'Choose a budget code.',
+            'v.budget_code.exists' => 'Choose a budget code for the selected financial year.',
+            'v.party_code.required' => 'Select a payee from the register or enter the code.',
+            'v.party_name.required' => 'Enter the payee name.',
+            'items.required' => 'Add at least one line item.',
+            'items.*.description.required' => 'Enter a description for line :position.',
+        ]);
         $validator->after(function ($v) use ($request) {
             $seen = [];
             foreach ((array) $request->input('items', []) as $i => $it) {

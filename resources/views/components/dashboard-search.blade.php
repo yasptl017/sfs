@@ -102,7 +102,7 @@
                 'keywords' => 'delete advice cancel advice remove bill discard advice',
             ],
             [
-                'title' => 'Party Registration (Division)',
+                'title' => 'Tender Party Registration (Division)',
                 'title_gu' => 'પાર્ટી રજીસ્ટ્રેશન (વિભાગ)',
                 'category' => 'Masters & Entries',
                 'badge_color' => 'bg-amber-100 text-amber-800',
@@ -258,100 +258,6 @@
                 'keywords' => 'vavetar register plantation register date wise work wise model achievement plants',
             ],
 
-            // Range Entries
-            [
-                'title' => 'Tender Entry',
-                'title_gu' => 'ટેન્ડર એન્ટ્રી',
-                'category' => 'Voucher Entries',
-                'badge_color' => 'bg-blue-100 text-blue-800',
-                'icon' => 'document-check',
-                'url' => route('finance.tender-entries.index'),
-                'description' => 'Record tender-based contractor vouchers, deductions, and items',
-                'keywords' => 'tender entry voucher contractor items tender work',
-            ],
-            [
-                'title' => 'Free Entry',
-                'title_gu' => 'ફ્રી એન્ટ્રી (સામાન્ય ખર્ચ)',
-                'category' => 'Voucher Entries',
-                'badge_color' => 'bg-blue-100 text-blue-800',
-                'icon' => 'pencil-square',
-                'url' => route('finance.free-entries.index'),
-                'description' => 'General petty expenses, purchase vouchers, and miscellaneous entries',
-                'keywords' => 'free entry general expense petty cash purchases voucher',
-            ],
-            [
-                'title' => 'Daily Wagers Salary Entry',
-                'title_gu' => 'રોજમદાર પગાર એન્ટ્રી',
-                'category' => 'Voucher Entries',
-                'badge_color' => 'bg-blue-100 text-blue-800',
-                'icon' => 'currency-rupee',
-                'url' => route('finance.d-wager-salary-entries.index'),
-                'description' => 'Muster roll attendance, daily wage salary sheets, and bank credits',
-                'keywords' => 'daily wager salary muster roll rojamdar pagar wages labour',
-            ],
-            [
-                'title' => 'Daily Wagers Arrears Entry',
-                'title_gu' => 'રોજમદાર એરિયર્સ એન્ટ્રી',
-                'category' => 'Voucher Entries',
-                'badge_color' => 'bg-blue-100 text-blue-800',
-                'icon' => 'clock',
-                'url' => route('finance.d-wager-arrears-entries.index'),
-                'description' => 'Arrears calculation and wage revision disbursals for daily wagers',
-                'keywords' => 'daily wager arrears rojamdar arrears wage revision pay difference',
-            ],
-            [
-                'title' => 'WL Beneficiary Entry (Wildlife)',
-                'title_gu' => 'ડબલ્યુ.એલ. લાભાર્થી એન્ટ્રી (વન્યજીવ)',
-                'category' => 'Voucher Entries',
-                'badge_color' => 'bg-blue-100 text-blue-800',
-                'icon' => 'user-plus',
-                'url' => route('finance.wl-beneficiary-entries.index'),
-                'description' => 'Wildlife scheme beneficiary payment entries and subsidies',
-                'keywords' => 'wl beneficiary entry wildlife animal damage crop compensation',
-            ],
-            [
-                'title' => 'SF Beneficiary Entry (Social Forestry)',
-                'title_gu' => 'એસ.એફ. લાભાર્થી એન્ટ્રી (સામાજિક વનીકરણ)',
-                'category' => 'Voucher Entries',
-                'badge_color' => 'bg-blue-100 text-blue-800',
-                'icon' => 'user-plus',
-                'url' => route('finance.sf-beneficiary-entries.index'),
-                'description' => 'Social forestry scheme beneficiaries, saplings, and farmer subsidies',
-                'keywords' => 'sf beneficiary entry social forestry kisan nursery plantation subsidy',
-            ],
-
-            // Registrations
-            [
-                'title' => 'Party Registration (Range)',
-                'title_gu' => 'પાર્ટી રજીસ્ટ્રેશન (રેન્જ)',
-                'category' => 'Registrations',
-                'badge_color' => 'bg-amber-100 text-amber-800',
-                'icon' => 'user-group',
-                'url' => route('finance.registration.parties.index'),
-                'description' => 'Register local contractors, suppliers, and labor groups with bank details',
-                'keywords' => 'party registration range contractor vendor ifsc bank pan',
-            ],
-            [
-                'title' => 'WL Beneficiary Registration',
-                'title_gu' => 'ડબલ્યુ.એલ. લાભાર્થી રજીસ્ટ્રેશન',
-                'category' => 'Registrations',
-                'badge_color' => 'bg-amber-100 text-amber-800',
-                'icon' => 'identification',
-                'url' => route('finance.registration.wl-beneficiaries.index'),
-                'description' => 'Maintain registry of wildlife beneficiaries, Aadhaar, bank accounts, and photos',
-                'keywords' => 'wl beneficiary registration wildlife master list',
-            ],
-            [
-                'title' => 'SF Beneficiary Registration',
-                'title_gu' => 'એસ.એફ. લાભાર્થી રજીસ્ટ્રેશન',
-                'category' => 'Registrations',
-                'badge_color' => 'bg-amber-100 text-amber-800',
-                'icon' => 'identification',
-                'url' => route('finance.registration.sf-beneficiaries.index'),
-                'description' => 'Register social forestry farmers, nursery holders, and land survey details',
-                'keywords' => 'sf beneficiary registration farmer master list survey number',
-            ],
-
             // Settings
             [
                 'title' => 'Range Office Profile, Officer Details & Logo',
@@ -419,6 +325,129 @@
             ],
         ];
     }
+    if ($user->isDivision() || $user->isRange()) {
+        $catalog = array_merge($catalog, [
+            [
+                'title' => 'All Vouchers',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'url' => route('vouchers.index'),
+                'description' => 'Find a saved voucher, check status, correct or print it.',
+                'keywords' => 'search view edit receipt serial bill party advice',
+            ],
+            [
+                'title' => 'B.T. Bill Entry',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'url' => route('finance.bt-bill-entries.create'),
+                'description' => 'Start a B.T. bill voucher.',
+                'keywords' => 'bt bill voucher',
+            ],
+            // Entry and registration forms for the signed-in office
+            [
+                'title' => 'Tender Entry',
+                'title_gu' => 'ટેન્ડર એન્ટ્રી',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'icon' => 'document-check',
+                'url' => route('finance.tender-entries.create'),
+                'description' => 'Record tender-based contractor vouchers, deductions, and items',
+                'keywords' => 'tender entry voucher contractor items tender work',
+            ],
+            [
+                'title' => 'Free Entry',
+                'title_gu' => 'ફ્રી એન્ટ્રી (સામાન્ય ખર્ચ)',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'icon' => 'pencil-square',
+                'url' => route('finance.free-entries.create'),
+                'description' => 'General petty expenses, purchase vouchers, and miscellaneous entries',
+                'keywords' => 'free entry general expense petty cash purchases voucher',
+            ],
+            [
+                'title' => 'Daily Wagers Salary Entry',
+                'title_gu' => 'રોજમદાર પગાર એન્ટ્રી',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'icon' => 'currency-rupee',
+                'url' => route('finance.d-wager-salary-entries.create'),
+                'description' => 'Muster roll attendance, daily wage salary sheets, and bank credits',
+                'keywords' => 'daily wager salary muster roll rojamdar pagar wages labour',
+            ],
+            [
+                'title' => 'Daily Wagers Arrears Entry',
+                'title_gu' => 'રોજમદાર એરિયર્સ એન્ટ્રી',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'icon' => 'clock',
+                'url' => route('finance.d-wager-arrears-entries.create'),
+                'description' => 'Arrears calculation and wage revision disbursals for daily wagers',
+                'keywords' => 'daily wager arrears rojamdar arrears wage revision pay difference',
+            ],
+            [
+                'title' => 'WL Beneficiary Entry (Wildlife)',
+                'title_gu' => 'ડબલ્યુ.એલ. લાભાર્થી એન્ટ્રી (વન્યજીવ)',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'icon' => 'user-plus',
+                'url' => route('finance.wl-beneficiary-entries.create'),
+                'description' => 'Wildlife scheme beneficiary payment entries and subsidies',
+                'keywords' => 'wl beneficiary entry wildlife animal damage crop compensation',
+            ],
+            [
+                'title' => 'SF Beneficiary Entry (Social Forestry)',
+                'title_gu' => 'એસ.એફ. લાભાર્થી એન્ટ્રી (સામાજિક વનીકરણ)',
+                'category' => 'Voucher Entries',
+                'badge_color' => 'bg-blue-100 text-blue-800',
+                'icon' => 'user-plus',
+                'url' => route('finance.sf-beneficiary-entries.create'),
+                'description' => 'Social forestry scheme beneficiaries, saplings, and farmer subsidies',
+                'keywords' => 'sf beneficiary entry social forestry kisan nursery plantation subsidy',
+            ],
+
+            // Registrations
+            [
+                'title' => 'Party Registration (this office)',
+                'title_gu' => 'પાર્ટી રજીસ્ટ્રેશન',
+                'category' => 'Registrations',
+                'badge_color' => 'bg-amber-100 text-amber-800',
+                'icon' => 'user-group',
+                'url' => route('finance.registration.parties.index'),
+                'description' => 'Register local contractors, suppliers, and labor groups with bank details',
+                'keywords' => 'party registration range contractor vendor ifsc bank pan',
+            ],
+            [
+                'title' => 'WL Beneficiary Registration',
+                'title_gu' => 'ડબલ્યુ.એલ. લાભાર્થી રજીસ્ટ્રેશન',
+                'category' => 'Registrations',
+                'badge_color' => 'bg-amber-100 text-amber-800',
+                'icon' => 'identification',
+                'url' => route('finance.registration.wl-beneficiaries.index'),
+                'description' => 'Maintain registry of wildlife beneficiaries, Aadhaar, bank accounts, and photos',
+                'keywords' => 'wl beneficiary registration wildlife master list',
+            ],
+            [
+                'title' => 'SF Beneficiary Registration',
+                'title_gu' => 'એસ.એફ. લાભાર્થી રજીસ્ટ્રેશન',
+                'category' => 'Registrations',
+                'badge_color' => 'bg-amber-100 text-amber-800',
+                'icon' => 'identification',
+                'url' => route('finance.registration.sf-beneficiaries.index'),
+                'description' => 'Register social forestry farmers, nursery holders, and land survey details',
+                'keywords' => 'sf beneficiary registration farmer master list survey number',
+            ],
+        ]);
+    }
+    if ($user->isDivision()) {
+        $catalog[] = [
+            'title' => 'Receive vouchers',
+            'category' => 'Finance Operations',
+            'badge_color' => 'bg-blue-100 text-blue-800',
+            'url' => route('division.advices.pending', ['received' => 0]),
+            'description' => 'Check vouchers and mark receipt before processing a bill.',
+            'keywords' => 'not received division pending',
+        ];
+    }
 @endphp
 
 <div id="omniSearchWrapper" class="space-y-4" data-catalog='@json($catalog)'>
@@ -437,7 +466,7 @@
                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </span>
             <input type="text" id="omniSearchInput" autocomplete="off"
-                placeholder="Search a form, report, register, party or setting"
+                placeholder="Find a form or menu"
                 class="h-12 w-full rounded-lg border border-slate-300 bg-slate-50 pl-11 pr-28 text-[0.95rem] text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-600/15">
             <div class="absolute inset-y-0 right-0 flex items-center gap-2 pr-3">
                 <span id="searchResultCount" class="hidden rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">0 found</span>
@@ -454,10 +483,12 @@
                 <button type="button" class="quick-chip" data-filter="Masters & Entries">Masters</button>
             @elseif($role === 'range')
                 <button type="button" class="quick-chip" data-filter="Range Reports">Prints &amp; reports</button>
+            @endif
+            @if($role === 'division' || $role === 'range')
                 <button type="button" class="quick-chip" data-filter="Voucher Entries">Voucher entries</button>
                 <button type="button" class="quick-chip" data-filter="Registrations">Registrations</button>
             @endif
-            <button type="button" class="quick-chip" data-filter="Administrative Settings">Settings &amp; logo</button>
+            <button type="button" class="quick-chip" data-filter="{{ $role === 'admin' ? 'Admin Controls' : 'Administrative Settings' }}">Settings &amp; logo</button>
         </div>
     </div>
 
@@ -527,6 +558,20 @@
         if (!wrapper) return;
 
         const catalog = JSON.parse(wrapper.dataset.catalog || '[]');
+        // Include registers and occasional tools from the menu already filtered for this login.
+        const known = new Set(catalog.map(item => item.url));
+        document.querySelectorAll('.sidebar-nav a[href]').forEach(link => {
+            if (known.has(link.href) || link.getAttribute('aria-current') === 'page') return;
+            const group = link.closest('details')?.querySelector('summary span')?.textContent.trim();
+            catalog.push({
+                title: link.textContent.trim(),
+                url: link.href,
+                category: 'Menu',
+                description: group || 'Primary navigation',
+                badge_color: 'bg-emerald-100 text-emerald-800',
+            });
+            known.add(link.href);
+        });
         const searchInput = document.getElementById('omniSearchInput');
         const clearBtn = document.getElementById('omniClearBtn');
         const resultsCard = document.getElementById('searchResultsCard');
@@ -607,13 +652,9 @@
 
         function highlightText(text, query) {
             if (!query) return text;
-            const terms = query.split(' ').filter(Boolean);
-            let result = text;
-            terms.forEach(term => {
-                const regex = new RegExp(`(${term})`, 'gi');
-                result = result.replace(regex, '<mark class="bg-yellow-200 text-slate-900 font-bold px-0.5 rounded">$1</mark>');
-            });
-            return result;
+            const terms = query.split(/\s+/).map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            return text.replace(new RegExp('(' + terms.join('|') + ')', 'gi'),
+                '<mark class="bg-yellow-200 text-slate-900 font-bold px-0.5 rounded">$1</mark>');
         }
 
         searchInput.addEventListener('input', function () {
@@ -623,6 +664,8 @@
 
         clearBtn.addEventListener('click', function () {
             searchInput.value = '';
+            activeCategory = 'all';
+            chips.forEach(chip => chip.classList.toggle('active', chip.dataset.filter === 'all'));
             selectedIndex = -1;
             renderResults();
             searchInput.focus();

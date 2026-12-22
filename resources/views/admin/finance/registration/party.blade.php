@@ -10,7 +10,11 @@
         @if($isEdit)
             @method('PUT')
         @endif
-        <div id="partyFormAlert" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span>Fields marked * are required. Use the party code from your office register.</span>
+            <a class="secondary-button" href="{{ route('finance.registration.parties.index') }}">Find a registered party</a>
+        </div>
+        <div id="partyFormAlert" role="status" tabindex="-1" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold"></div>
 
         @unless($isEdit)
             <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
@@ -48,18 +52,22 @@
                     <input id="party_sr_no" class="form-input" name="party_sr_no" value="{{ $isEdit ? $party->serial_number : $nextSerial }}" readonly required data-party-field>
                 </div>
                 <div>
-                    <label class="form-label" for="party_code">Party Code (of this party)</label>
+                    <label class="form-label" for="party_code">Party Code *</label>
                     <input id="party_code" class="form-input" name="party_code" value="{{ $field('party_code') }}" required data-party-field>
                 </div>
+                <div class="md:col-span-2">
+                    <label class="form-label" for="party_name">Party Name *</label>
+                    <input id="party_name" class="form-input" name="party_name" value="{{ $field('party_name') }}" required data-party-field>
+                </div>
                 <div>
-                    <label class="form-label" for="round">Round</label>
+                    <label class="form-label" for="round">Round *</label>
                     <select id="round" class="form-select" name="round" required data-party-field>
                         <option value="" @selected(blank($field('round'))) disabled>Choose...</option>
                         @foreach($rounds as $round)
                             <option value="{{ $round }}" @selected($field('round') === $round)>{{ $round }}</option>
                         @endforeach
                     </select>
-                    @if($rounds === [])<p class="form-error">No rounds are configured for this entry office yet.</p>@endif
+                    @if($rounds === [])<p class="form-error">Ask Division to add a round in Office Setup &amp; Reference Data &rarr; Range Locations.</p>@endif
                 </div>
                 <div>
                     <label class="form-label" for="approved_percent">Approved %</label>
@@ -69,16 +77,12 @@
                     <label class="form-label" for="small_description">Small Description</label>
                     <input id="small_description" class="form-input" name="small_description" value="{{ $field('small_description') }}" data-party-field>
                 </div>
-                <div class="md:col-span-2">
-                    <label class="form-label" for="party_name">Party Name</label>
-                    <input id="party_name" class="form-input" name="party_name" value="{{ $field('party_name') }}" required data-party-field>
-                </div>
                 <div>
                     <label class="form-label" for="pan_card_no">Pan Card No.</label>
                     <input id="pan_card_no" class="form-input" name="pan_card_no" value="{{ $field('pan_card_no') }}" data-party-field>
                 </div>
                 <div>
-                    <label class="form-label" for="gst_no">GST No.</label>
+                    <label class="form-label" for="gst_no">GST No. (required for SGST / CGST deductions)</label>
                     <input id="gst_no" class="form-input" name="gst_no" value="{{ $field('gst_no') }}" data-party-field>
                 </div>
             </div>
@@ -90,7 +94,7 @@
             </div>
             <div class="grid gap-4 p-5 md:grid-cols-2">
                 <div>
-                    <label class="form-label" for="BankName">Bank Name</label>
+                    <label class="form-label" for="BankName">Bank Name *</label>
                     <select class="form-select" aria-label="BankName" id="BankName" name="bank_name" required data-party-field>
                         <option value="" @selected(blank($field('bank_name'))) disabled>Choose...</option>
                         @foreach($banks as $bank)
@@ -194,7 +198,7 @@
         <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="grid gap-4 p-5 lg:grid-cols-[1fr_auto] lg:items-center">
                 <div>
-                    <label class="form-label">Party Status</label>
+                    <label class="form-label">Party Status *</label>
                     <p class="text-sm text-slate-500">Deactive એટલે હવે પેમેન્ટ નથી કરવાનું આ પાર્ટી ને.</p>
                     <div class="mt-3 flex flex-wrap gap-3">
                         <label class="radio-pill">
@@ -208,9 +212,9 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-3">
-                    <button class="secondary-button" type="reset">Clear</button>
-                    <a class="secondary-button" href="{{ route('finance.registration.parties.index') }}">View Details</a>
-                    <button class="primary-button" type="submit">{{ $isEdit ? 'Update' : 'Submit' }}</button>
+                    <button class="secondary-button" type="reset">{{ $isEdit ? 'Reset changes' : 'Clear' }}</button>
+                    <a class="secondary-button" href="{{ route('finance.registration.parties.index') }}">Party list</a>
+                    <button class="primary-button" type="submit">{{ $isEdit ? 'Save changes' : 'Save party' }}</button>
                 </div>
             </div>
         </section>

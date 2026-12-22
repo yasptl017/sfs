@@ -84,7 +84,7 @@
                     </div>
                     <div>
                         <label for="payment_mode" class="form-label">Payment Mode</label>
-                        <select id="payment_mode" name="payment_mode" class="form-select">
+                        <select id="payment_mode" name="payment_mode" class="form-select" required>
                             <option value="" @selected(empty($selectedPaymentMode))>Select...</option>
                             <option value="IFMS" @selected($selectedPaymentMode === 'IFMS')>IFMS</option>
                             <option value="SNA" @selected($selectedPaymentMode === 'SNA')>SNA</option>
@@ -97,7 +97,9 @@
                     </div>
                     <div class="flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/70 px-3 py-2 text-xs leading-5 text-emerald-900 md:col-span-2">
                         <svg class="h-4 w-4 shrink-0 text-emerald-700" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm.75-11a.75.75 0 0 0-1.5 0v.5a.75.75 0 0 0 1.5 0V7Zm-1.5 3a.75.75 0 0 1 1.5 0v3a.75.75 0 0 1-1.5 0v-3Z" clip-rule="evenodd"/></svg>
-                        Select multiple bill types or schemes to combine them in one report.
+                        <span>Use Ctrl or Command to select several options. Clearing the selection includes all options.
+                            <strong id="snaScope" hidden>Form-53 Abstract (D-36) always includes all SNA schemes.</strong>
+                        </span>
                     </div>
                 </div>
 
@@ -172,7 +174,7 @@
             </form>
         </section>
 
-        <!-- Section 2: Online Live Monthly Report Preview Section -->
+        <p id="previewStatus" role="status" class="text-sm font-semibold text-slate-700"></p>
         <section id="monthlyPreviewSection" class="hidden rounded-xl border border-emerald-100 bg-white shadow-sm overflow-hidden mt-8">
             <div class="flex flex-wrap items-center justify-between border-b border-emerald-100 px-5 py-4 bg-emerald-50/40 gap-3">
                 <div class="flex items-center gap-3">
@@ -188,7 +190,7 @@
                         </svg>
                         <span>Print Full Report</span>
                     </button>
-                    <button type="button" id="btnClosePreview" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">
+                    <button type="button" id="btnClosePreview" aria-label="Close preview" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">
                         &times;
                     </button>
                 </div>
@@ -324,6 +326,7 @@
                 } else {
                     dynamicFieldLabel.textContent = 'Bill Type:';
                 }
+                document.getElementById('snaScope').hidden = mode !== 'SNA';
                 useInitialSelections = false;
             }
 
@@ -332,6 +335,7 @@
                 loadPreviewData(reportTypeInput.value);
             });
 
+            dynamicSelect.addEventListener('change', () => loadPreviewData(reportTypeInput.value));
             monthSelect.addEventListener('change', function () {
                 loadPreviewData(reportTypeInput.value);
             });
@@ -341,22 +345,34 @@
             });
 
             btnPrintCurrentPreview.addEventListener('click', function () {
-                form.submit();
+                form.requestSubmit();
             });
 
             // Action Trigger for 10 report types
             window.triggerReportDownload = function (type) {
                 reportTypeInput.value = type;
-                form.submit();
+                form.requestSubmit();
+                loadPreviewData(type);
             };
 
-            // AJAX Preview Fetcher
+            const previewStatus = document.getElementById('previewStatus');
+            let activePreview;
             async function loadPreviewData(type = 'form_53_abstract') {
+                activePreview?.abort();
+                previewSection.classList.add('hidden');
+                if (!paymentModeSelect.value) {
+                    previewStatus.textContent = 'Choose a payment mode to preview a report.';
+                    return;
+                }
+                activePreview = new AbortController();
+                const { signal } = activePreview;
+                previewStatus.textContent = 'Loading preview…';
                 const previewUrl = document.getElementById('monthlyReportModule').dataset.previewUrl;
                 const selectedItems = Array.from(dynamicSelect.selectedOptions).map(o => o.value);
 
                 try {
                     const response = await fetch(previewUrl, {
+                        signal,
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -374,20 +390,29 @@
 
                     if (!response.ok) throw new Error('Preview request failed');
                     const json = await response.json();
-                    if (json.success) {
-                        renderPreviewSheet(json.data);
-                    }
+                    if (signal.aborted) return;
+                    if (!json.success) throw new Error('No preview');
+                    previewStatus.textContent = '';
+                    renderPreviewSheet(json.data);
                 } catch (e) {
-                    console.error(e);
+                    if (signal.aborted) return;
+                    previewSection.classList.add('hidden');
+                    previewStatus.textContent = 'Preview unavailable. Check the filters and reopen the report.';
                 }
             }
 
             function renderPreviewSheet(data) {
                 previewSection.classList.remove('hidden');
                 previewReportBadge.textContent = data.report_title;
-                previewTitle.textContent = `${data.report_title} (${data.month} - ${data.payment_mode})`;
+                previewTitle.textContent = `${data.report_title} (${data.month}-${data.month_year} - ${data.payment_mode})`;
 
-                if (data.report_type === 'form_53_abstract' && data.d36_sections && data.d36_sections.demands) {
+                if (data.report_type === 'form_53_abstract') {
+                    if (!data.d36_sections?.demands?.length) {
+                        previewSheetContainer.textContent = data.totals?.count
+                            ? 'Approved bills exist but no D-36 rows were found. Check the budget codes and operating heads with Division.'
+                            : 'No expenditure data for this period. Check the financial year, month and payment mode.';
+                        return;
+                    }
                     let d36Html = '';
                     data.d36_sections.demands.forEach((demand) => {
                         let rows = '';
@@ -449,10 +474,10 @@
                                     <div class="flex justify-between items-center text-xs font-black text-slate-800">
                                         <span class="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono font-bold text-[11px]">D-36</span>
                                         <span class="uppercase tracking-wide text-xs sm:text-sm font-extrabold text-slate-900">ABSTRACT: ${demand.demand_title}</span>
-                                        <span class="text-[11px] font-mono font-semibold">${data.month}-${new Date().getFullYear()}</span>
+                                        <span class="text-[11px] font-mono font-semibold">${data.month}-${data.month_year}</span>
                                     </div>
                                     <h2 class="text-xs sm:text-sm font-bold text-slate-800 pt-0.5">
-                                        Statement showing the abstract of expenditure figures for the month ${data.month}-${new Date().getFullYear()}
+                                        Statement showing the abstract of expenditure figures for the month ${data.month}-${data.month_year}
                                     </h2>
                                     <h3 class="text-xs font-bold text-emerald-950">
                                         Office of Dy. Conservator of Forests, ${data.division_name}

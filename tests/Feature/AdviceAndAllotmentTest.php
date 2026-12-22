@@ -230,6 +230,24 @@ class AdviceAndAllotmentTest extends TestCase
         $this->assertSame('Received', $v->fresh()->received_at_division);
     }
 
+    public function test_receipt_filters_keep_the_clerk_in_the_right_queue(): void
+    {
+        $waiting = $this->voucher($this->rangeA, ['received_at_division' => null, 'party_name' => 'Waiting party']);
+        $this->voucher($this->rangeA, ['party_name' => 'Received party']);
+        $filters = ['payment_mode' => 'IFMS'];
+        $queue = route('division.advices.pending', ['received' => 0] + $filters);
+        $this->actingAs($this->division)->get(route('dashboard'))
+            ->assertSee('href="'.route('division.advices.pending', ['received' => 0]).'"', false);
+        $this->get($queue)->assertOk()->assertSee('name="received" value="0"', false)
+            ->assertSee('Waiting party')->assertDontSee('Received party')
+            ->assertSee('action="'.route('division.advices.receive', $filters).'"', false);
+        $this->post(route('division.advices.receive', $filters), ['voucher_ids' => [$waiting->id]])
+            ->assertRedirect($queue)->assertSessionHas('status');
+        $this->get($queue)->assertDontSee('Waiting party');
+        $this->get(route('division.advices.pending', $filters))->assertOk()
+            ->assertSee('Waiting party')->assertSee('Received party')->assertSee('Choose bill type');
+    }
+
     public function test_treasury_gst_final_numbers_and_delete_guard(): void
     {
         $a = $this->voucher($this->rangeA, ['advice_no' => 7, 'ifms_bill_type' => 'Contingency', 'voucher_no_final' => 'CONT-9']);
