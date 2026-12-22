@@ -1,73 +1,72 @@
 <x-layouts.admin title="Summary Reports | Forest Inventory" heading="Summary Reports" subheading="Division Finance System - Scheme & Grant vs Expenditure Analysis">
     <style>
-        .summary-card {
-            background-color: #ffffff !important;
-            border: 1px solid #d1fae5 !important;
-            border-radius: 0.75rem !important;
-            box-shadow: 0 1px 3px rgb(15 23 42 / 0.08) !important;
+        .summary-action {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            width: 100%;
+            text-align: left;
+            padding: 0.9rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+            transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
         }
-        .summary-inner-card {
-            background-color: #f0fdf4 !important;
-            border: 1px solid #d1fae5 !important;
-            border-radius: 0.75rem !important;
+        .summary-action:hover {
+            border-color: #34d399;
+            box-shadow: 0 4px 12px rgb(16 185 129 / 0.15);
+            transform: translateY(-1px);
         }
-        .summary-label {
-            color: #334155 !important;
-            font-weight: 600 !important;
-            font-size: 0.875rem !important;
-            text-align: left !important;
-            display: block !important;
-            margin-bottom: 0.4rem !important;
+        .summary-action:focus-visible {
+            outline: 3px solid rgb(16 185 129 / 0.35);
+            outline-offset: 2px;
         }
-        .summary-input {
-            border: 1px solid #cbd5e1 !important;
-            border-radius: 0.5rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.65rem 0.8rem !important;
-            font-size: 0.9rem !important;
-            font-weight: 500 !important;
-            width: 100% !important;
-            text-align: left !important;
-            box-shadow: none !important;
+        .summary-action.is-active {
+            border-color: #059669;
+            background-color: #ecfdf5;
+            box-shadow: 0 4px 14px rgb(16 185 129 / 0.2);
         }
-        .btn-summary-blue {
-            background-color: #047857 !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            font-size: 0.875rem !important;
-            padding: 0.75rem 1rem !important;
-            border-radius: 0.5rem !important;
-            transition: background-color 0.15s ease-in-out !important;
-            box-shadow: 0 1px 2px rgb(15 23 42 / 0.12) !important;
-            width: 100% !important;
-            text-align: center !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
+        .summary-action .num {
+            display: grid;
+            place-items: center;
+            height: 2.1rem;
+            width: 2.1rem;
+            flex: 0 0 auto;
+            border-radius: 0.6rem;
+            font-weight: 800;
+            font-size: 0.95rem;
+            background-color: #f1f5f9;
+            color: #475569;
+            transition: background-color 150ms ease, color 150ms ease;
         }
-        .btn-summary-blue:hover {
-            background-color: #065f46 !important;
+        .summary-action.is-active .num {
+            background-color: #059669;
+            color: #ffffff;
         }
-        .btn-summary-dark {
-            background-color: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
-            color: #334155 !important;
-            font-weight: 700 !important;
-            font-size: 0.875rem !important;
-            padding: 0.75rem 1rem !important;
-            border-radius: 0.5rem !important;
-            transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out !important;
-            box-shadow: 0 1px 2px rgb(15 23 42 / 0.08) !important;
-            width: 100% !important;
-            text-align: center !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
+        .summary-action .title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #0f172a;
+            line-height: 1.2;
         }
-        .btn-summary-dark:hover {
-            background-color: #f8fafc !important;
-            border-color: #94a3b8 !important;
+        .summary-action .desc {
+            font-size: 0.72rem;
+            color: #64748b;
+            margin-top: 0.15rem;
+            line-height: 1.25;
+        }
+        .summary-action .chev {
+            margin-left: auto;
+            flex: 0 0 auto;
+            color: #cbd5e1;
+            transition: color 150ms ease, transform 150ms ease;
+        }
+        .summary-action:hover .chev { transform: translateX(2px); }
+        .summary-action.is-active .chev { color: #059669; }
+        @media (prefers-reduced-motion: reduce) {
+            .summary-action { transition: none; }
+            .summary-action:hover { transform: none; }
         }
     </style>
 
@@ -75,62 +74,89 @@
         data-preview-url="{{ route('division.summary-reports.preview') }}"
         data-print-url="{{ route('division.summary-reports.print') }}">
 
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                {{ $divisionUser->name }}
+            </span>
+        </div>
+
         <!-- Control Form Card -->
-        <section class="max-w-3xl lg:max-w-4xl mx-auto">
-            <div class="summary-card p-5 sm:p-6 text-slate-900 overflow-hidden">
-                <div class="flex items-center justify-between pb-3 border-b border-sky-300/60 mb-5">
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-snug">
-                        Generate and Download Summary Reports:
-                    </h2>
-                    <span class="px-3 py-1 bg-white/80 border border-white rounded-full text-xs font-bold text-slate-800">
-                        {{ $divisionUser->name }}
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 13h6M10 17h6"/></svg>
                     </span>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-950">Generate &amp; download summary reports</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-5 text-slate-600">Pick a month and payment mode, then choose a report to preview it live below. Use <span class="font-semibold text-slate-700">Print Full Report</span> to open the print / PDF view.</p>
+                    </div>
+                </div>
+            </div>
+
+            <form id="summaryReportForm" method="GET" action="{{ route('division.summary-reports.print') }}" target="_blank" class="space-y-6 p-5 sm:p-6">
+                <input type="hidden" name="report_type" id="reportTypeInput" value="{{ $selectedReportType }}">
+
+                <!-- Month and Payment Mode Filters -->
+                <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 md:grid-cols-2">
+                    <div>
+                        <label for="month" class="form-label">Month</label>
+                        <select id="month" name="month" class="form-select">
+                            @foreach($months as $m)
+                                <option value="{{ $m }}" @selected($selectedMonth === $m)>{{ $m }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="payment_mode" class="form-label">Payment Mode</label>
+                        <select id="payment_mode" name="payment_mode" class="form-select">
+                            @foreach($paymentModes as $pm)
+                                <option value="{{ $pm }}" @selected($selectedPaymentMode === $pm)>{{ $pm }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
-                <form id="summaryReportForm" method="GET" action="{{ route('division.summary-reports.print') }}" target="_blank" class="space-y-4">
-                    <input type="hidden" name="report_type" id="reportTypeInput" value="{{ $selectedReportType }}">
+                <!-- 3 Report action cards -->
+                <div>
+                    <h3 class="mb-3 text-sm font-semibold text-slate-700">Choose a report</h3>
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+                        <button type="button" class="summary-action" data-type="summary_abstract" onclick="triggerSummaryDownload('summary_abstract')">
+                            <span class="num">1</span>
+                            <span class="min-w-0">
+                                <span class="title block">Abstract of Summary Report</span>
+                                <span class="desc block">Scheme &amp; grant vs expenditure abstract</span>
+                            </span>
+                            <svg class="chev h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd"/></svg>
+                        </button>
 
-                    <!-- Month and Payment Mode Filters -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto mb-3">
-                        <div>
-                            <label for="month" class="summary-label">Month:</label>
-                            <select id="month" name="month" class="summary-input cursor-pointer text-center">
-                                @foreach($months as $m)
-                                    <option value="{{ $m }}" @selected($selectedMonth === $m)>{{ $m }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label for="payment_mode" class="summary-label">Payment Mode:</label>
-                            <select id="payment_mode" name="payment_mode" class="summary-input cursor-pointer text-center">
-                                @foreach($paymentModes as $pm)
-                                    <option value="{{ $pm }}" @selected($selectedPaymentMode === $pm)>{{ $pm }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <button type="button" class="summary-action" data-type="summary_merged_salary" onclick="triggerSummaryDownload('summary_merged_salary')">
+                            <span class="num">2</span>
+                            <span class="min-w-0">
+                                <span class="title block">Summary (Merged with Salary)</span>
+                                <span class="desc block">Full summary including salary heads</span>
+                            </span>
+                            <svg class="chev h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd"/></svg>
+                        </button>
+
+                        <button type="button" class="summary-action" data-type="summary_only_lc" onclick="triggerSummaryDownload('summary_only_lc')">
+                            <span class="num">3</span>
+                            <span class="min-w-0">
+                                <span class="title block">Summary (Only LC - Work)</span>
+                                <span class="desc block">Work (LC) items only, salary excluded</span>
+                            </span>
+                            <svg class="chev h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd"/></svg>
+                        </button>
                     </div>
-
-                    <!-- Inner Green Card with 3 Big Action Buttons -->
-                    <div class="summary-inner-card p-5 sm:p-6 shadow-sm border border-green-500/30">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                            <button type="button" class="btn-summary-blue" onclick="triggerSummaryDownload('summary_abstract')">
-                                <span class="text-center font-bold">1. Abstract of Summary Report</span>
-                            </button>
-
-                            <button type="button" class="btn-summary-blue" onclick="triggerSummaryDownload('summary_merged_salary')">
-                                <span class="text-center font-bold">2. Summary (Merged with Salary)</span>
-                            </button>
-
-                            <button type="button" class="btn-summary-dark" onclick="triggerSummaryDownload('summary_only_lc')">
-                                <span class="text-center font-bold">3. Summary (Only LC - Work)</span>
-                            </button>
-                        </div>
-                        <p class="text-center text-xs font-bold text-emerald-950 mt-4">
-                            ✨ ઉપરના કોઈપણ રિપોર્ટ પર ક્લિક કરીને ઓનલાઇન લાઈવ પ્રિવ્યુ જુઓ અથવા પ્રિન્ટ / પીડીએફ સેવ કરો.
-                        </p>
-                    </div>
-                </form>
-            </div>
+                    <p class="mt-3 text-xs font-medium text-emerald-900">
+                        ✨ ઉપરના કોઈપણ રિપોર્ટ પર ક્લિક કરીને ઓનલાઇન લાઈવ પ્રિવ્યુ જુઓ અથવા પ્રિન્ટ / પીડીએફ સેવ કરો.
+                    </p>
+                </div>
+            </form>
         </section>
 
         <!-- Live Preview Section -->
@@ -178,8 +204,18 @@
                 });
             };
 
+            const reportButtons = Array.from(document.querySelectorAll('.summary-action'));
+            const setActiveButton = (type) => {
+                reportButtons.forEach(btn => {
+                    const active = btn.dataset.type === type;
+                    btn.classList.toggle('is-active', active);
+                    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+            };
+
             window.triggerSummaryDownload = function (type) {
                 reportTypeInput.value = type;
+                setActiveButton(type);
                 loadPreviewData(type);
             };
 
@@ -378,7 +414,9 @@
             }
 
             // Initial preview load
-            loadPreviewData('summary_abstract');
+            const initialType = reportTypeInput.value || 'summary_abstract';
+            setActiveButton(initialType);
+            loadPreviewData(initialType);
         });
     </script>
 </x-layouts.admin>
