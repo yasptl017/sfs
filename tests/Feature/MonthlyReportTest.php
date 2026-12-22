@@ -36,7 +36,9 @@ class MonthlyReportTest extends TestCase
         $response->assertSee('Range Reports');
         $response->assertSee('Challan Report');
         $response->assertSee('Pay Slips');
-        $response->assertSee('Reports &amp; Statements', false);
+        $response->assertSee('Reports & Statements');
+        $response->assertSee('href="'.route('reports.index').'"', false);
+        $response->assertSee('href="'.route('reports.centre').'"', false);
     }
 
     public function test_range_user_cannot_access_division_monthly_reports_page(): void
@@ -152,9 +154,46 @@ class MonthlyReportTest extends TestCase
         $html = $this->actingAs($div)->get(route('division.monthly-reports.print', $q))->assertOk()->getContent();
         $this->assertStringContainsString('1,25,000', $html);           // Indian grouping, whole rupees
         $this->assertStringNotContainsString('1,25,000.00', $html);
-        $this->assertSame(1, substr_count($html, 'd36-grand bg-slate-200'));   // the demand total is a closing row, not a footer repeated on every page
+        $this->assertSame(1, substr_count($html, '<tr class="d36-grand">'));   // the demand total is a closing row, not a footer repeated on every page
         $this->assertStringNotContainsString('<tfoot', $html);
         $this->assertStringContainsString('counter(pages)', $html);      // "Page x of y" on the printed / PDF pages
+        $this->assertMatchesRegularExpression('/@page\s*\{\s*size: A4 portrait;\s*margin: 17mm 14mm 12mm 25mm;/', $html);
+        $this->assertMatchesRegularExpression('/\.d36-section\s*\{[^}]*min-height:\s*297mm;[^}]*padding:\s*17mm 14mm 12mm 25mm;/s', $html);
+        $this->assertMatchesRegularExpression('/\.d36-table thead th\s*\{[^}]*background:\s*#5B95F9;/s', $html);
+        $this->assertStringContainsString('background: #5B95F9 !important;', $html);
+        $this->assertStringContainsString('Payment Mode: IFMS', $html);
+        $this->assertStringContainsString('class="d36-subhead-group"', $html);
+        $this->assertStringNotContainsString('gujarat-forest-logo.svg', $html);
+        $this->assertStringContainsString('href="'.route('reports.centre').'"', $html);
+        $this->assertStringContainsString('href="'.route('division.monthly-reports.index').'"', $html);
+    }
+
+    public function test_empty_form_53_abstract_keeps_its_layout_and_shows_empty_state(): void
+    {
+        $divisionUser = User::factory()->create(['role' => 'division']);
+
+        $html = $this->actingAs($divisionUser)->get(route('division.monthly-reports.print', [
+            'month' => 'Jul',
+            'payment_mode' => 'IFMS',
+            'report_type' => 'form_53_abstract',
+        ]))->assertOk()->getContent();
+
+        $this->assertStringContainsString('size: A4 portrait;', $html);
+        $this->assertStringContainsString('Form-53 Abstract (D-36)', $html);
+        $this->assertStringContainsString('No expenditure data is available for this month', $html);
+    }
+
+    public function test_form_63_prints_in_portrait_with_its_own_margins(): void
+    {
+        $divisionUser = User::factory()->create(['role' => 'division']);
+
+        $html = $this->actingAs($divisionUser)->get(route('division.monthly-reports.print', [
+            'month' => 'Apr',
+            'payment_mode' => 'IFMS',
+            'report_type' => 'epayment_report',
+        ]))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/@page\s*\{\s*size: A4 portrait;\s*margin: 10mm 8mm 12mm 8mm;/', $html);
     }
 
     public function test_print_endpoint_renders_printable_page(): void
@@ -168,6 +207,7 @@ class MonthlyReportTest extends TestCase
         ]));
 
         $response->assertStatus(200);
+        $response->assertSee('size: A4 landscape;');
         $response->assertSee('GUJARAT STATE FOREST DEPARTMENT');
         $response->assertSee('FORM NO. 53 (NEW)');
         $response->assertSee('મુખ્ય હિસાબનીશ (Head Accountant)');

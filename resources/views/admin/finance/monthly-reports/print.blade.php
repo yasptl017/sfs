@@ -7,6 +7,40 @@
     @vite(['resources/css/app.css'])
     <link rel="stylesheet" href="{{ asset('css/print.css') }}?v={{ filemtime(public_path('css/print.css')) }}">
     <style>
+        .d36-section {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto 1rem;
+            padding: 17mm 14mm 12mm 25mm;
+            background: #fff;
+            color: #000;
+            font: 10pt/1.2 Arial, sans-serif;
+            box-shadow: 0 1px 5px rgba(15, 23, 42, .16);
+        }
+        .d36-header { margin-bottom: 20pt; }
+        .d36-page-code { margin-bottom: 2pt; font: bold 18pt/1.1 Verdana, sans-serif; text-align: right; }
+        .d36-title, .d36-subtitle, .d36-office { font: bold 12pt/1.25 Calibri, Arial, sans-serif; text-align: center; }
+        .d36-title { margin-bottom: 5pt; }
+        .d36-subtitle { margin-bottom: 5pt; }
+        .d36-classification { margin: 23pt 0 11.5pt; padding-left: 4.5pt; font: bold 11pt/1.78 "Times New Roman", serif; }
+        /* Let long rupee amounts borrow space from the wrapping description columns. */
+        .d36-table { width: 100%; table-layout: auto; font: 10pt/1.15 Arial, sans-serif; font-variant-numeric: tabular-nums; }
+        .d36-table th, .d36-table td { border: .5pt solid #000; padding: 3px 4px; vertical-align: middle; }
+        .d36-table thead th { background: #5B95F9; color: #000; padding: 14px 4px; font: bold 10pt/1.2 Calibri, Arial, sans-serif; text-align: center; }
+        .d36-table thead th:first-child { padding-left: 1px; padding-right: 1px; }
+        .d36-table .d36-minor-head { background: #fff; font-weight: bold; }
+        .d36-table .d36-entry-shaded { background: #E8F0FE; }
+        .d36-table .d36-subtotal { background: #fff; font-weight: bold; }
+        .d36-table .d36-minor-total { background: #E8F0FE; font-weight: bold; }
+        .d36-table .d36-grand { background: #AFC9F8; font-weight: bold; }
+        .d36-code { display: block; margin-top: 1pt; font-size: 10pt; font-weight: bold; }
+        .d36-signatures { position: relative; height: 105pt; margin-top: 20pt; }
+        .d36-date { position: absolute; left: 0; top: 0; }
+        .d36-officer { position: absolute; right: 20pt; bottom: 0; width: 180pt; text-align: center; }
+        .d36-empty { margin-top: 20pt; font: 11pt/1.4 Arial, sans-serif; }
+        .f63 table thead th { background: #6d9eeb !important; color: #000 !important; text-align: center !important; }
         @media print {
             html, body {
                 background: #ffffff !important;
@@ -49,36 +83,46 @@
             th, td {
                 padding: 3px 5px !important;
             }
+            .d36-table th, .d36-table td {
+                padding: 3px 4px !important;
+            }
+            .d36-table thead th {
+                background: #5B95F9 !important;
+                color: #000 !important;
+                padding: 14px 4px !important;
+                font: bold 10pt/1.2 Calibri, Arial, sans-serif !important;
+                text-align: center !important;
+            }
+            .d36-table thead th:first-child {
+                padding-left: 1px !important;
+                padding-right: 1px !important;
+            }
             .signatures-block {
                 break-inside: avoid !important;
                 page-break-inside: avoid !important;
                 margin-top: 1.25rem !important;
             }
-            @page {
-                size: A4 landscape;
-                margin: 8mm 8mm 12mm 8mm;
-                @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #334155; }
-            }
-            /* D-36 abstract: readable rows (the page default is 8pt), plain tabular numerals instead of a monospace face */
-            .d36-section table th, .d36-section table td { font-size: 9.5pt !important; }
-            .d36-section .d36-class, .d36-section .d36-class * { font-size: 9.5pt !important; }
-            .d36-section .font-mono { font-family: inherit !important; font-variant-numeric: tabular-nums; }
-            .d36-section .d36-code { font-size: 8.5pt !important; }
-            .d36-grand td { break-inside: avoid !important; }
-            .d36-section .signatures-block, .d36-section .signatures-block * { font-size: 10pt !important; }
-            @if(in_array($reportType, ['form_53_abstract', 'epayment_report'], true))
-            /* D-36 and Form 63 are portrait sheets with large type, as the office files them */
-            @page { size: A4 portrait; margin: 10mm 8mm 12mm 8mm; }
-            .d36-section table th, .d36-section table td { font-size: 10.5pt !important; }
-            .d36-section .d36-class, .d36-section .d36-class * { font-size: 12pt !important; }
-            .d36-section table thead th:nth-child(2), .d36-section table thead th:nth-child(3) { width: 24% !important; }
+            .d36-section { min-height: 0 !important; }
+            .d36-table { width: calc(100% - 2px) !important; } /* Keep the outer border inside the printable area. */
+            .d36-table .d36-subhead-group { break-inside: avoid !important; page-break-inside: avoid !important; }
+            .d36-signatures { break-inside: avoid !important; page-break-inside: avoid !important; }
             .f63 table tbody td:nth-child(2) { white-space: nowrap; font-size: 8pt !important; }
             .f63 table th, .f63 table td { font-size: 8.5pt !important; padding: 3px 2px !important; font-family: Arial, sans-serif !important; }
             .f63 .f63-words, .f63 .signatures-block, .f63 .signatures-block * { font-size: 10.5pt !important; }
-            @endif
+            @page {
+                @if($reportType === 'form_53_abstract')
+                size: A4 portrait;
+                margin: 17mm 14mm 12mm 25mm;
+                @elseif($reportType === 'epayment_report')
+                size: A4 portrait;
+                margin: 10mm 8mm 12mm 8mm;
+                @else
+                size: A4 landscape;
+                margin: 8mm 8mm 12mm 8mm;
+                @endif
+                @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #334155; }
+            }
         }
-        .d36-title { text-align: center; font-weight: 700; line-height: 1.7; }
-        .d36-section table thead th, .f63 table thead th { background: #6d9eeb !important; color: #000 !important; text-align: center !important; }
     </style>
 </head>
 <body class="bg-stone-100 text-slate-900 font-sans antialiased p-4 sm:p-6 print:p-0 print:bg-white">
@@ -92,9 +136,14 @@
                 </span>
                 <span class="text-xs sm:text-sm font-semibold text-slate-800">
                     Month: <strong>{{ $month }}</strong> | Mode: <strong>{{ $paymentMode }}</strong>
+                    @if($paymentMode === 'IFMS')
+                        | Bill types: <strong>{{ $selectedItems ? implode(' + ', $selectedItems) : 'All (Simple Receipt + Contingency)' }}</strong>
+                    @endif
                 </span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a class="secondary-button text-xs py-1 px-2" href="{{ route('reports.centre') }}">All Reports</a>
+                <a class="secondary-button text-xs py-1 px-2" href="{{ route('division.monthly-reports.index') }}">Monthly Reports</a>
                 @php $isDed = in_array($reportType, ['deduction_reports', 'deduction_reports_yearly'], true); @endphp
                 @foreach(($isDed ? ['' => 'Bills', 'tds' => 'TDS', 'labour_cess' => 'Labour cess', 'ptax' => 'P.Tax'] : ($reportType === 'gpf_nps_reports' ? ['' => 'GPF', 'nps' => 'NPS'] : ['' => ''])) as $part => $partLabel)
                     <span class="text-[11px] font-semibold text-slate-600">{{ $partLabel }}</span>
@@ -102,7 +151,7 @@
                     <a class="secondary-button text-xs py-1 px-2" href="{{ route('division.monthly-reports.export', array_merge(request()->query(), ['export' => 'csv', 'part' => $part])) }}">CSV</a>
                 @endforeach
                 @include('partials.pdf-link', ['styled' => true])
-                <button onclick="window.print()" class="primary-button text-xs py-1.5 px-4 bg-emerald-700 hover:bg-emerald-800 flex items-center gap-1.5 font-bold shadow-sm">
+                <button title="For a PDF without browser-added date and title headers, use the PDF button." onclick="window.print()" class="primary-button text-xs py-1.5 px-4 bg-emerald-700 hover:bg-emerald-800 flex items-center gap-1.5 font-bold shadow-sm">
                     <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
                     </svg>
@@ -114,165 +163,129 @@
             </div>
         </div>
 
-        @if($reportType === 'form_53_abstract' && !empty($data['d36_sections']['demands']))
-            <!-- ========================================== -->
-            <!-- FORMAT 1: OFFICIAL D-36 FORM-53 ABSTRACT   -->
-            <!-- ========================================== -->
-            @php
-                // whole rupees in Indian grouping (1,43,06,198) like the sheet's own abstract; two decimals only if some amount really has paise
-                $d36Dec = 0;
-                array_walk_recursive($data['d36_sections']['demands'], function ($v, $k) use (&$d36Dec) {
-                    if (in_array($k, ['last_month', 'during_month', 'progressive', 'total_last_month', 'total_during_month', 'total_progressive'], true) && is_numeric($v) && abs($v - round($v)) > 0.0049) {
-                        $d36Dec = 2;
-                    }
-                });
-                $amt = fn ($v) => \App\Support\Format::inr($v, $d36Dec);
-            @endphp
-            @foreach($data['d36_sections']['demands'] as $dIndex => $demand)
-                <div class="d36-section bg-white rounded-xl border border-slate-300 p-6 sm:p-8 shadow-sm print:border-none print:shadow-none print:p-0 print:rounded-none mb-6 {{ !$loop->last ? 'd36-page-break' : '' }}">
-                    
-                    <!-- Official D-36 Header -->
-                    <div class="mb-3 text-slate-900">
-                        <div class="flex items-start justify-between">
-                            <img src="{{ $data['logo_url'] ?? asset('images/gujarat-forest-logo.svg') }}" alt="Logo" class="h-14 w-14 object-contain">
-                            <div style="font-size:22pt; font-weight:800; line-height:1">D-36</div>
-                        </div>
-                        <div class="d36-title" style="font-size:12pt">
-                            <div>ABSTRACT: {{ $demand['demand_title'] }}</div>
-                            <div>Statement showing the abstract of expenditure figures for the month {{ $month }}-{{ $data['month_year'] }}</div>
-                            <div>Office of {{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}, {{ $data['division_name'] }}</div>
-                            @if(!empty($data['address']))<div style="font-size:9pt; font-weight:400">{{ $data['address'] }}</div>@endif
-                        </div>
-                        <div class="d36-class mt-3 space-y-0.5 pl-1" style="font-weight:700">
-                            <div>Demand No.: {{ $demand['demand_no'] }}</div>
-                            <div>Sector: {{ $demand['sector'] }}</div>
-                            <div>Sub Sector: {{ $demand['sub_sector'] }}</div>
-                            <div>Major Head: {{ $demand['major_head'] }}</div>
-                            <div>Sub Major Head: {{ $demand['sub_major_head'] }}</div>
-                            <div style="font-weight:400">Payment Mode: {{ $paymentMode }}@if($paymentMode === 'IFMS') &nbsp;|&nbsp; Bill types: {{ !empty($selectedItems) ? implode(' + ', $selectedItems) : 'All (Simple Receipt + Contingency)' }}@endif</div>
-                        </div>
-                    </div>
+        @if($reportType === 'form_53_abstract')
+            @if(!empty($data['d36_sections']['demands']))
+                @php
+                    $d36Dec = 0;
+                    array_walk_recursive($data['d36_sections']['demands'], function ($v, $k) use (&$d36Dec) {
+                        if (in_array($k, ['last_month', 'during_month', 'progressive', 'total_last_month', 'total_during_month', 'total_progressive'], true) && is_numeric($v) && abs($v - round($v)) > 0.0049) {
+                            $d36Dec = 2;
+                        }
+                    });
+                    $amt = fn ($v) => \App\Support\Format::inr($v, $d36Dec);
+                @endphp
+                @foreach($data['d36_sections']['demands'] as $demand)
+                    <div class="d36-section {{ !$loop->last ? 'd36-page-break' : '' }}">
+                        <header class="d36-header">
+                            <div class="d36-page-code">D-36</div>
+                            <div class="d36-title">ABSTRACT: {{ $demand['demand_title'] }}</div>
+                            <div class="d36-subtitle">Statement showing the abstract of expenditure figures for the month {{ $month }}-{{ $data['month_year'] }}</div>
+                            <div class="d36-office">Office of {{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}, {{ $data['division_name'] }}</div>
+                            @if(!empty($data['address']))
+                                <div class="text-center">{{ $data['address'] }}</div>
+                            @endif
+                        </header>
 
-                    <!-- D-36 Master Abstract Table -->
-                    <table class="w-full text-xs border border-slate-400 border-collapse mb-3">
-                        <thead>
-                            <tr class="bg-slate-100 text-slate-900 font-bold border-b border-slate-400">
-                                <th class="p-1 border border-slate-300 text-center w-10 whitespace-nowrap">Sr. No.</th>
-                                <th class="p-1 border border-slate-300 text-left w-64">Sub Head</th>
-                                <th class="p-1 border border-slate-300 text-left">Object Head</th>
-                                <th class="p-1 border border-slate-300 text-right w-28 whitespace-nowrap">Up to the Last Month (₹)</th>
-                                <th class="p-1 border border-slate-300 text-right w-28 whitespace-nowrap">During the Month (₹)</th>
-                                <th class="p-1 border border-slate-300 text-right w-28 whitespace-nowrap font-bold text-emerald-950 bg-emerald-50">Progressive Total (₹)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($demand['minor_heads'] as $minor)
-                                <!-- Minor Head Banner -->
-                                <tr class="bg-slate-50/80 font-bold text-slate-900 border-t border-b border-slate-300">
-                                    <td colspan="3" class="p-1 border border-slate-300 font-semibold text-emerald-950 pl-2">
-                                        {{ $minor['name'] }}
-                                    </td>
-                                    <td colspan="3" class="p-1 border border-slate-300 bg-slate-50/50"></td>
-                                </tr>
-
-                                @foreach($minor['sub_heads'] as $sub)
-                                    @foreach($sub['objects'] as $oIdx => $obj)
-                                        <tr class="border-b border-slate-200">
-                                            @if($oIdx === 0)
-                                                <td rowspan="{{ count($sub['objects']) }}" class="p-1 border border-slate-300 text-center font-bold align-top whitespace-nowrap">
-                                                    {{ $sub['sr_no'] }}
-                                                </td>
-                                                <td rowspan="{{ count($sub['objects']) }}" class="p-1 border border-slate-300 font-semibold text-slate-900 align-top">
-                                                    {{ $sub['name'] }}
-                                                </td>
-                                            @endif
-                                            <td class="p-1 border border-slate-300 text-slate-800">
-                                                {{ $obj['name'] }}
-                                            </td>
-                                            <td class="p-1 border border-slate-300 text-right font-mono font-medium whitespace-nowrap">
-                                                {{ $amt($obj['last_month']) }}
-                                            </td>
-                                            <td class="p-1 border border-slate-300 text-right font-mono font-medium whitespace-nowrap">
-                                                {{ $amt($obj['during_month']) }}
-                                            </td>
-                                            <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/30 whitespace-nowrap">
-                                                {{ $amt($obj['progressive']) }}
-                                            </td>
-                                        </tr>
-                                    @endforeach
-
-                                    <!-- Sub-Head Subtotal -->
-                                    <tr class="bg-slate-50/60 font-semibold text-slate-900 border-b border-slate-300 text-[11px]">
-                                        <td colspan="3" class="p-1 border border-slate-300 text-right pr-2">
-                                            <span class="font-bold">Total of Sub-Head: {{ $sub['name'] }}</span>
-                                            <span class="d36-code block text-[10px] font-mono text-slate-600">{{ $sub['code'] }}</span>
-                                        </td>
-                                        <td class="p-1 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                            {{ $amt($sub['total_last_month']) }}
-                                        </td>
-                                        <td class="p-1 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                            {{ $amt($sub['total_during_month']) }}
-                                        </td>
-                                        <td class="p-1 border border-slate-300 text-right font-mono font-bold text-emerald-950 bg-emerald-50/40 whitespace-nowrap">
-                                            {{ $amt($sub['total_progressive']) }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-
-                                <!-- Minor-Head Subtotal -->
-                                <tr class="bg-slate-100 font-bold text-slate-950 border-b-2 border-slate-400 text-[11px]">
-                                    <td colspan="3" class="p-1.5 border border-slate-300 text-right pr-2">
-                                        <span>Total of {{ $minor['name'] }}</span>
-                                        <span class="d36-code block text-[10px] font-mono text-slate-600">{{ $minor['code'] }}</span>
-                                    </td>
-                                    <td class="p-1.5 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                        {{ $amt($minor['total_last_month']) }}
-                                    </td>
-                                    <td class="p-1.5 border border-slate-300 text-right font-mono font-bold whitespace-nowrap">
-                                        {{ $amt($minor['total_during_month']) }}
-                                    </td>
-                                    <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 bg-emerald-50/60 whitespace-nowrap">
-                                        {{ $amt($minor['total_progressive']) }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                            {{-- the demand total closes the table once (it was a repeating footer, which printed the full total at the bottom of every page) --}}
-                            <tr class="d36-grand bg-slate-200 font-bold text-slate-950 border-t-2 border-slate-900 text-xs">
-                                <td colspan="3" class="p-1.5 border border-slate-300 text-right uppercase">
-                                    Total of {{ $demand['demand_title'] }}:
-                                </td>
-                                <td class="p-1.5 border border-slate-300 text-right font-mono font-black whitespace-nowrap">
-                                    {{ $amt($demand['total_last_month']) }}
-                                </td>
-                                <td class="p-1.5 border border-slate-300 text-right font-mono font-black whitespace-nowrap">
-                                    {{ $amt($demand['total_during_month']) }}
-                                </td>
-                                <td class="p-1.5 border border-slate-300 text-right font-mono font-black text-emerald-950 bg-emerald-100/60 whitespace-nowrap">
-                                    {{ $amt($demand['total_progressive']) }}
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <!-- D-36 Footer & Official Signature -->
-                    <div class="signatures-block flex justify-between items-end pt-4 text-xs font-bold text-slate-900">
-                        <div class="text-[11px] text-slate-700">
-                            <strong>Date:</strong> <span class="inline-block w-32 border-b border-slate-700">&nbsp;</span>   {{-- left blank: it is the signing date, not the day the page was printed --}}
-                        </div>
-                        <div class="text-center px-4">
-                            <div class="border-t-2 border-slate-800 pt-1 w-64">
-                                @if(!empty($data['officer_name']))
-                                    <div class="font-bold text-slate-950">{{ $data['officer_name'] }}</div>
+                        <div class="d36-classification">
+                            <div><strong>Demand No.:</strong> {{ $demand['demand_no'] }}</div>
+                            <div><strong>Sector:</strong> {{ $demand['sector'] }}</div>
+                            <div><strong>Sub Sector:</strong> {{ $demand['sub_sector'] }}</div>
+                            <div><strong>Major Head:</strong> {{ $demand['major_head'] }}</div>
+                            <div><strong>Sub Major Head:</strong> {{ $demand['sub_major_head'] }}</div>
+                            <div class="font-normal">
+                                Payment Mode: {{ $paymentMode }}
+                                @if($paymentMode === 'IFMS')
+                                    | Bill types: {{ $selectedItems ? implode(' + ', $selectedItems) : 'All (Simple Receipt + Contingency)' }}
                                 @endif
-                                <div>{{ $data['officer_designation_gujarati'] ?? 'નાયબ વન સંરક્ષક' }}</div>
-                                <div class="text-[11px] font-medium text-slate-600">{{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}</div>
-                                <div class="text-[11px] font-semibold text-slate-700">{{ $data['division_name'] }}</div>
+                            </div>
+                        </div>
+
+                        <table class="d36-table">
+                            <colgroup>
+                                <col style="width: 4.2%">
+                                <col style="width: 29%">
+                                <col style="width: 29%">
+                                <col style="width: 12.6%">
+                                <col style="width: 12.6%">
+                                <col style="width: 12.6%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>Sr.<br>No.</th>
+                                    <th>Sub Head</th>
+                                    <th>Object Head</th>
+                                    <th>Up to the<br>Last Month</th>
+                                    <th>During the<br>Month</th>
+                                    <th>Progressive<br>Total</th>
+                                </tr>
+                            </thead>
+                            @foreach($demand['minor_heads'] as $minor)
+                                @foreach($minor['sub_heads'] as $sub)
+                                    <tbody class="d36-subhead-group">
+                                        @if($loop->first)
+                                            <tr><td colspan="6" class="d36-minor-head">{{ $minor['name'] }}</td></tr>
+                                        @endif
+                                        @foreach($sub['objects'] as $oIdx => $obj)
+                                            <tr>
+                                                @if($oIdx === 0)
+                                                    <td rowspan="{{ count($sub['objects']) }}" class="d36-entry-shaded" style="text-align: center">{{ $sub['sr_no'] }}</td>
+                                                    <td rowspan="{{ count($sub['objects']) }}" class="d36-entry-shaded">{{ $sub['name'] }}</td>
+                                                @endif
+                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}">{{ $obj['name'] }}</td>
+                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['last_month']) }}</td>
+                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['during_month']) }}</td>
+                                                <td class="{{ $loop->odd ? 'd36-entry-shaded' : '' }}" style="text-align: right; white-space: nowrap">{{ $amt($obj['progressive']) }}</td>
+                                            </tr>
+                                        @endforeach
+
+                                        <tr class="d36-subtotal">
+                                            <td colspan="3">
+                                                <strong>Total of Sub-Head: {{ $sub['name'] }}</strong>
+                                                <span class="d36-code">{{ $sub['code'] }}</span>
+                                            </td>
+                                            <td style="text-align: right; white-space: nowrap">{{ $amt($sub['total_last_month']) }}</td>
+                                            <td style="text-align: right; white-space: nowrap">{{ $amt($sub['total_during_month']) }}</td>
+                                            <td style="text-align: right; white-space: nowrap">{{ $amt($sub['total_progressive']) }}</td>
+                                        </tr>
+                                    </tbody>
+                                @endforeach
+                                <tbody>
+                                    <tr class="d36-minor-total">
+                                        <td colspan="3">
+                                            <span>Total of {{ $minor['name'] }}</span>
+                                            <span class="d36-code">{{ $minor['code'] }}</span>
+                                        </td>
+                                        <td style="text-align: right; white-space: nowrap">{{ $amt($minor['total_last_month']) }}</td>
+                                        <td style="text-align: right; white-space: nowrap">{{ $amt($minor['total_during_month']) }}</td>
+                                        <td style="text-align: right; white-space: nowrap">{{ $amt($minor['total_progressive']) }}</td>
+                                    </tr>
+                                </tbody>
+                            @endforeach
+                            <tbody>
+                                <tr class="d36-grand">
+                                    <td colspan="3" style="text-align: right">Total of {{ $demand['demand_title'] }}</td>
+                                    <td style="text-align: right; white-space: nowrap">{{ $amt($demand['total_last_month']) }}</td>
+                                    <td style="text-align: right; white-space: nowrap">{{ $amt($demand['total_during_month']) }}</td>
+                                    <td style="text-align: right; white-space: nowrap">{{ $amt($demand['total_progressive']) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="d36-signatures">
+                            <div class="d36-date"><strong>Date:</strong></div>
+                            <div class="d36-officer">
+                                <div>{{ $data['officer_designation'] ?? 'Dy. Conservator of Forests' }}</div>
+                                <div>{{ $data['division_name'] }}</div>
                             </div>
                         </div>
                     </div>
-
+                @endforeach
+            @else
+                <div class="d36-empty rounded-lg border border-slate-300 bg-white p-6 text-center">
+                    <h2 class="font-bold">Form-53 Abstract (D-36) - {{ $month }}-{{ $data['month_year'] }}</h2>
+                    <p class="mt-2">No expenditure data is available for this month in the current financial year.</p>
                 </div>
-            @endforeach
+            @endif
 
         @elseif($reportType === 'epayment_report')
             <!-- ========================================== -->
