@@ -1,69 +1,18 @@
 <x-layouts.admin title="Vavetar Register | Forest Inventory" heading="Vavetar Register" subheading="Range Finance System - Plantation & Afforestation Expenditure Register">
-    <style>
-        .maroon-border-field {
-            border: 2px solid #5c0606 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .maroon-border-field:focus {
-            border-color: #38bdf8 !important;
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
-            outline: none !important;
-        }
-        .maroon-select {
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23334155' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") !important;
-            background-position: right 0.75rem center !important;
-            background-repeat: no-repeat !important;
-            background-size: 1.25em 1.25em !important;
-            padding-right: 2.25rem !important;
-        }
-        .blue-border-field {
-            border: 2px solid #90bdf8 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .blue-border-field:focus {
-            border-color: #2563eb !important;
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25) !important;
-            outline: none !important;
-        }
-        .gray-readonly-field {
-            background-color: #e9ecef !important;
-            border: 1px solid #ced4da !important;
-            border-radius: 0.375rem !important;
-            color: #495057 !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            width: 100% !important;
-            min-height: 2.5rem !important;
-        }
-        .vavetar-warning-box {
-            background-color: #ffc107 !important;
-            color: #212529 !important;
-            padding: 0.75rem !important;
-            border-radius: 0.25rem !important;
-            text-align: center !important;
-        }
-    </style>
-
     <div class="space-y-6" id="vavetarRegisterModule"
         data-locations-url="{{ route('finance.vavetar-register.locations') }}"
         data-preview-url="{{ route('finance.vavetar-register.preview') }}"
         data-print-url="{{ route('finance.vavetar-register.print') }}">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                {{ auth()->user()->name }}
+            </span>
+        </div>
 
         @if(session('status'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between shadow-sm">
@@ -79,97 +28,71 @@
 
         <div id="vavetarAlertBox" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold shadow-sm"></div>
 
-        <!-- Section 1: Main "Vavetar Register" Form Card (Exact Match to Reference Image) -->
-        <section class="max-w-xs sm:max-w-sm mx-auto">
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden transition-all">
-                <!-- Header -->
-                <div class="flex items-center justify-between px-5 py-4 bg-slate-50/80 border-b border-slate-100">
-                    <h2 class="text-base font-bold text-slate-800 tracking-tight">
-                        Vavetar Register
-                    </h2>
-                    <button type="button" id="closeVavetarFormBtn" title="Close" class="text-slate-500 hover:text-slate-800 text-xl font-bold transition-colors focus:outline-none leading-none">
-                        ✕
-                    </button>
-                </div>
-
-                <!-- Form Body -->
-                <form id="vavetarRegisterForm" method="GET" action="{{ route('finance.vavetar-register.print') }}" target="_blank" class="p-5 sm:p-6 space-y-4">
-                    <input type="hidden" name="report_type" id="reportTypeInput" value="date_wise">
-
-                    <!-- 1. Round -->
+        <!-- Section 1: Vavetar Register control card -->
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                    </span>
                     <div>
-                        <label for="round" class="block text-sm font-semibold text-slate-800 text-center mb-1">
-                            Round
-                        </label>
-                        <select id="round" name="round" class="maroon-border-field maroon-select cursor-pointer text-center">
+                        <h2 class="text-lg font-bold text-slate-950">Plantation expenditure register</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-5 text-slate-600">Pick a location, then generate the register date-wise or work-wise. Reports open in a new tab.</p>
+                    </div>
+                </div>
+                <button type="button" id="closeVavetarFormBtn" class="secondary-button shrink-0 self-start text-xs sm:self-auto">Reset</button>
+            </div>
+
+            <form id="vavetarRegisterForm" method="GET" action="{{ route('finance.vavetar-register.print') }}" target="_blank" class="space-y-6 p-5 sm:p-6">
+                <input type="hidden" name="report_type" id="reportTypeInput" value="date_wise">
+
+                <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <label for="round" class="form-label">Round</label>
+                        <select id="round" name="round" class="form-select">
                             <option value="">Choose...</option>
                             @foreach(array_keys($locationMap) as $r)
                                 <option value="{{ $r }}" @selected($selectedRound === $r)>{{ $r }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <!-- 2. Beat -->
                     <div>
-                        <label for="beat" class="block text-sm font-semibold text-slate-800 text-center mb-1">
-                            Beat
-                        </label>
-                        <select id="beat" name="beat" class="maroon-border-field maroon-select cursor-pointer text-center">
-                            <option value="">First Choose Round</option>
+                        <label for="beat" class="form-label">Beat</label>
+                        <select id="beat" name="beat" class="form-select">
+                            <option value="">First choose round</option>
                         </select>
                     </div>
-
-                    <!-- 3. Place -->
                     <div>
-                        <label for="place" class="block text-sm font-semibold text-slate-800 text-center mb-1">
-                            Place
-                        </label>
-                        <select id="place" name="place" class="blue-border-field maroon-select cursor-pointer text-center">
-                            <option value="">First Choose Beat</option>
+                        <label for="place" class="form-label">Place</label>
+                        <select id="place" name="place" class="form-select">
+                            <option value="">First choose beat</option>
                         </select>
                     </div>
-
-                    <!-- 4. Area -->
                     <div>
-                        <label for="area" class="block text-sm font-semibold text-slate-800 text-center mb-1">
-                            Area
-                        </label>
+                        <label for="area" class="form-label">Area <span class="font-normal text-slate-400">· auto</span></label>
                         <input type="text" id="area" name="area" readonly
                             value="{{ $selectedArea }}"
-                            class="gray-readonly-field text-center font-mono"
-                            placeholder="">
+                            class="form-input bg-slate-100 font-mono cursor-not-allowed"
+                            placeholder="—">
                     </div>
+                </div>
 
-                    <!-- 5. Date Wise Button -->
-                    <div class="pt-2">
-                        <button type="button" id="btnDateWise"
-                            class="w-full inline-flex items-center justify-center rounded-md bg-[#1877f2] hover:bg-blue-600 text-white font-bold py-2.5 px-4 text-sm shadow-sm transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-200">
-                            Date Wise
-                        </button>
-                    </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" id="btnDateWise" class="primary-button inline-flex items-center gap-1.5">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        <span>Date Wise</span>
+                    </button>
+                    <button type="button" id="btnWorkWise" class="secondary-button inline-flex items-center gap-1.5">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                        <span>Work Wise</span>
+                    </button>
+                </div>
 
-                    <!-- 6. Work Wise Button -->
-                    <div>
-                        <button type="button" id="btnWorkWise"
-                            class="w-full inline-flex items-center justify-center rounded-md bg-[#1877f2] hover:bg-blue-600 text-white font-bold py-2.5 px-4 text-sm shadow-sm transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-200">
-                            Work Wise
-                        </button>
-                    </div>
-
-                    <!-- 7. Warning Box (Exact Match to Image) -->
-                    <div class="vavetar-warning-box shadow-sm space-y-1 mt-3">
-                        <div class="inline-block bg-[#495057] text-white text-[11px] font-bold px-2 py-0.5 rounded">
-                            'Warning':
-                        </div>
-                        <p class="text-xs font-black text-[#1e293b] leading-tight pt-0.5">
-                            Report will be generated on the basis of passed voucher entries.
-                        </p>
-                        <p class="text-[11px] font-bold text-white leading-tight">
-                            If any correction is required, please inform us.
-                        </p>
-                    </div>
-                </form>
-            </div>
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
+                    <span class="mb-1 inline-block rounded bg-amber-200 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-900">Note</span>
+                    <p class="font-semibold">Report is generated from passed voucher entries only. If any correction is required, please inform the division.</p>
+                </div>
+            </form>
         </section>
 
         <!-- Section 2: Online Live Vavetar Register Preview Section -->

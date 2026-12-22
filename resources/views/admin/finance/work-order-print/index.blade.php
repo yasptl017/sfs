@@ -1,57 +1,18 @@
 <x-layouts.admin title="Work Order Print | Forest Inventory" heading="Work Order Print" subheading="Range Finance System - Generate and Print Official Forestry Work Orders">
-    <style>
-        .maroon-border-field {
-            border: 2px solid #5c0606 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .maroon-border-field:focus {
-            border-color: #38bdf8 !important;
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
-            outline: none !important;
-        }
-        .maroon-select {
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23334155' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") !important;
-            background-position: right 0.75rem center !important;
-            background-repeat: no-repeat !important;
-            background-size: 1.25em 1.25em !important;
-            padding-right: 2.25rem !important;
-        }
-        .blue-border-field {
-            border: 2px solid #90bdf8 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .blue-border-field:focus {
-            border-color: #2563eb !important;
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25) !important;
-            outline: none !important;
-        }
-        .toggle-switch-checkbox:checked + .toggle-switch-track {
-            background-color: #1877f2 !important;
-        }
-        .toggle-switch-checkbox:checked + .toggle-switch-track .toggle-switch-thumb {
-            transform: translateX(1.25rem) !important;
-        }
-    </style>
-
     <div class="space-y-6" id="workOrderPrintModule"
         data-dockets-url="{{ route('finance.work-order-print.dockets') }}"
         data-preview-url="{{ route('finance.work-order-print.preview') }}"
         data-print-url="{{ route('finance.work-order-print.print') }}">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                {{ auth()->user()->name }}
+            </span>
+        </div>
 
         @if(session('status'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between shadow-sm">
@@ -67,94 +28,72 @@
 
         <div id="workOrderAlertBox" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold shadow-sm"></div>
 
-        <!-- Section 1: Main "Work Order Print:" Form Card (Exact Match to Reference Image) -->
-        <section class="max-w-xs sm:max-w-sm mx-auto">
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden transition-all">
-                <!-- Header -->
-                <div class="flex items-center justify-between px-5 py-4 bg-slate-50/80 border-b border-slate-100">
-                    <h2 class="text-base font-bold text-slate-800 tracking-tight">
-                        Work Order Print:
-                    </h2>
-                    <button type="button" id="closeWorkOrderFormBtn" title="Close" class="text-slate-500 hover:text-slate-800 text-xl font-bold transition-colors focus:outline-none leading-none">
-                        ✕
-                    </button>
-                </div>
-
-                <!-- Form Body -->
-                <form id="workOrderPrintForm" method="GET" action="{{ route('finance.work-order-print.print') }}" target="_blank" class="p-5 sm:p-6 space-y-4">
-                    
-                    <!-- 1. Month -->
+        <!-- Section 1: Work Order Print control card -->
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 13h6M10 17h4"/></svg>
+                    </span>
                     <div>
-                        <label for="month" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Month
-                        </label>
-                        <select id="month" name="month" required class="maroon-border-field maroon-select cursor-pointer">
+                        <h2 class="text-lg font-bold text-slate-950">Generate work orders</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-5 text-slate-600">Work orders are prepared from recorded voucher entries. Set the month and options below &mdash; the preview updates automatically, and <span class="font-semibold text-slate-700">Print</span> opens a new tab.</p>
+                    </div>
+                </div>
+                <button type="button" id="closeWorkOrderFormBtn" class="secondary-button shrink-0 self-start text-xs sm:self-auto">Reset</button>
+            </div>
+
+            <form id="workOrderPrintForm" method="GET" action="{{ route('finance.work-order-print.print') }}" target="_blank" class="space-y-6 p-5 sm:p-6">
+                <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 md:grid-cols-3">
+                    <div>
+                        <label for="month" class="form-label">Month</label>
+                        <select id="month" name="month" required class="form-select">
                             @foreach($months as $m)
                                 <option value="{{ $m }}" @selected($selectedMonth === $m)>{{ $m }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <!-- 2. Party wise separate attachments ? -->
                     <div>
-                        <label for="attachment_mode" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Party wise separate attachments ?
-                        </label>
-                        <select id="attachment_mode" name="attachment_mode" class="blue-border-field maroon-select cursor-pointer">
+                        <label for="attachment_mode" class="form-label">Party-wise separate attachments?</label>
+                        <select id="attachment_mode" name="attachment_mode" class="form-select">
                             <option value="Separate" @selected($attachmentMode === 'Separate')>Separate</option>
                             <option value="Combined" @selected($attachmentMode === 'Combined')>Combined</option>
                         </select>
                     </div>
-
-                    <!-- 3. No. of days to extend the work end date by -->
                     <div>
-                        <label for="extend_days" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            No. of days to extend the work end date by
-                        </label>
+                        <label for="extend_days" class="form-label">Extend work end date by (days)</label>
                         <input type="number" id="extend_days" name="extend_days" min="0" max="365"
-                            value="{{ $extendDays }}"
-                            class="maroon-border-field">
+                            value="{{ $extendDays }}" class="form-input">
                     </div>
+                </div>
 
-                    <!-- 4. Print all dockets of the month ? (Toggle) -->
-                    <div class="pt-1 flex items-center justify-between">
-                        <label for="print_all_dockets" class="text-sm font-semibold text-slate-800 cursor-pointer select-none">
-                            Print all dockets of the month ?
-                        </label>
-                        <label class="relative inline-flex items-center cursor-pointer">
+                <div class="grid gap-4 sm:grid-cols-2 sm:items-end">
+                    <label class="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white px-4 py-3 cursor-pointer select-none">
+                        <span class="text-sm font-medium text-slate-800">Print all dockets of the month</span>
+                        <span class="relative inline-flex shrink-0 items-center">
                             <input type="checkbox" id="print_all_dockets" name="print_all_dockets" value="1"
-                                class="sr-only toggle-switch-checkbox" @checked($printAllDockets)>
-                            <div class="toggle-switch-track w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer transition-colors">
-                                <div class="toggle-switch-thumb w-5 h-5 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out mt-0.5 ml-0.5"></div>
-                            </div>
-                        </label>
-                    </div>
-
-                    <!-- 5. Docket No. -->
+                                class="peer sr-only" @checked($printAllDockets)>
+                            <span class="h-6 w-11 rounded-full bg-slate-300 transition-colors peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300"></span>
+                            <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
+                        </span>
+                    </label>
                     <div id="docketInputContainer" class="{{ $printAllDockets ? 'opacity-50 pointer-events-none' : '' }}">
-                        <label for="docket_no" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Docket No.
-                        </label>
+                        <label for="docket_no" class="form-label">Docket No.</label>
                         <input type="text" id="docket_no" name="docket_no"
-                            value="{{ $docketNo }}"
-                            placeholder=""
-                            class="maroon-border-field">
+                            value="{{ $docketNo }}" placeholder="e.g. 12" class="form-input">
                     </div>
+                </div>
 
-                    <!-- 6. Print Button -->
-                    <div class="pt-1">
-                        <button type="submit" id="btnPrintSubmit"
-                            class="inline-flex items-center justify-center rounded-md bg-[#1877f2] hover:bg-blue-600 text-white font-bold py-2.5 px-6 text-sm shadow-sm transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-200">
-                            Print
-                        </button>
-                    </div>
-
-                    <!-- 7. Footer Notice -->
-                    <div class="pt-2 text-xs text-slate-600 leading-relaxed">
-                        These work order reports are prepared from voucher entry.
-                    </div>
-                </form>
-            </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" id="btnPrintSubmit" class="primary-button inline-flex items-center gap-1.5">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Print</span>
+                    </button>
+                    <p class="text-xs text-slate-500">These work order reports are prepared from voucher entry.</p>
+                </div>
+            </form>
         </section>
 
         <!-- Section 2: Online Live Work Order Preview Section -->

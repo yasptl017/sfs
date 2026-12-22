@@ -1,36 +1,18 @@
 <x-layouts.admin title="Voucher Print | Forest Inventory" heading="Voucher Print" subheading="Range Finance System - Print and Generate Official Range Vouchers">
-    <style>
-        .maroon-border-box {
-            border: 2px solid #5c0606 !important;
-            border-radius: 0.5rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.65rem 0.85rem !important;
-            font-size: 0.95rem !important;
-            transition: all 0.15s ease-in-out !important;
-        }
-        .maroon-border-box:focus {
-            border-color: #38bdf8 !important;
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
-            outline: none !important;
-        }
-        .sky-focus-select {
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23334155' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") !important;
-            background-position: right 0.85rem center !important;
-            background-repeat: no-repeat !important;
-            background-size: 1.25em 1.25em !important;
-            padding-right: 2.5rem !important;
-            border: 2px solid #38bdf8 !important;
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.2) !important;
-            border-radius: 0.5rem !important;
-        }
-    </style>
-
     <div class="space-y-6" id="voucherPrintModule"
         data-entries-url="{{ route('finance.voucher-print.entries') }}"
         data-preview-url="{{ route('finance.voucher-print.preview') }}"
         data-print-url="{{ route('finance.voucher-print.print') }}">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                {{ auth()->user()->name }}
+            </span>
+        </div>
 
         @if(session('status'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between shadow-sm">
@@ -46,98 +28,82 @@
 
         <div id="voucherPrintAlert" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold shadow-sm"></div>
 
-        <!-- Section 1: Main "Voucher Print:" Form Card (Exact Match to Reference Images) -->
-        <section class="max-w-md mx-auto">
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden transition-all">
-                <!-- Header -->
-                <div class="flex items-center justify-between px-6 py-4 bg-slate-50/80 border-b border-slate-100">
-                    <h2 class="text-base font-bold text-slate-800 tracking-tight">
-                        Voucher Print:
-                    </h2>
-                    <button type="button" id="closeVoucherFormBtn" title="Close" class="text-slate-500 hover:text-slate-800 text-xl font-bold transition-colors focus:outline-none leading-none">
-                        ✕
-                    </button>
-                </div>
-
-                <!-- Form Body -->
-                <form id="voucherPrintForm" method="GET" action="{{ route('finance.voucher-print.print') }}" target="_blank" class="p-6 sm:p-7 space-y-4">
-                    <!-- 1. Which entry to print ? -->
+        <!-- Section 1: Voucher Print control card -->
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+                    </span>
                     <div>
-                        <label for="entry_type" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Which entry to print ?
-                        </label>
-                        <select id="entry_type" name="entry_type" required class="sky-focus-select w-full bg-white font-semibold text-slate-900 text-sm py-2.5 px-3.5 cursor-pointer">
+                        <h2 class="text-lg font-bold text-slate-950">Print range vouchers</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-5 text-slate-600">Pick an entry type and the serial numbers to print, then preview online or send straight to print. Reports open in a new tab.</p>
+                    </div>
+                </div>
+                <button type="button" id="closeVoucherFormBtn" class="secondary-button shrink-0 self-start text-xs sm:self-auto">Reset</button>
+            </div>
+
+            <form id="voucherPrintForm" method="GET" action="{{ route('finance.voucher-print.print') }}" target="_blank" class="space-y-6 p-5 sm:p-6">
+                <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 md:grid-cols-2">
+                    <div>
+                        <label for="entry_type" class="form-label">Which entry to print?</label>
+                        <select id="entry_type" name="entry_type" required class="form-select">
                             @foreach($entryTypes as $type)
                                 <option value="{{ $type }}" @selected($selectedType === $type)>{{ $type }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <!-- 2. Serial numbers -->
                     <div>
-                        <div class="flex flex-col gap-1 mb-1.5">
-                            <label for="serial_numbers" class="text-sm font-semibold text-slate-800">
-                                Serial numbers
-                            </label>
-                            <div>
-                                <span class="bg-amber-300 text-slate-900 font-bold px-1.5 py-0.5 rounded text-xs inline-block">
-                                    seperated by comma / dash
-                                </span>
-                            </div>
-                        </div>
+                        <label for="serial_numbers" class="form-label">
+                            Serial numbers
+                            <span class="ml-1 font-normal text-slate-400">· separated by comma / dash</span>
+                        </label>
                         <input type="text" id="serial_numbers" name="serial_numbers"
                             value="{{ $suggestedRange }}"
                             placeholder="e.g. 1-4, 19, 23-25, 47"
-                            class="maroon-border-box w-full font-medium text-slate-900 placeholder:text-slate-400">
-                        <p class="mt-1 text-[11px] text-slate-500">Leave blank to print all available vouchers of selected entry type.</p>
+                            class="form-input">
+                        <p class="mt-1 text-xs text-slate-500">Leave blank to print all available vouchers of the selected entry type.</p>
                     </div>
+                </div>
 
-                    <!-- 3. Checkboxes -->
-                    <div class="space-y-2.5 pt-1">
-                        <!-- Checkbox 1: With Work Order Numbers -->
-                        <label class="flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none">
-                            <input type="checkbox" id="with_work_order" name="with_work_order" value="1"
-                                class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
-                            <span>With Work Order Numbers</span>
-                        </label>
+                <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8">
+                    <label class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none">
+                        <input type="checkbox" id="with_work_order" name="with_work_order" value="1"
+                            class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                        <span>With Work Order Numbers</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none">
+                        <input type="checkbox" id="fit_to_page" name="fit_to_page" value="1"
+                            class="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                        <span>Fit to page <span class="text-xs font-normal text-slate-500">(કોઈ પણ સંજોગોમા એક જ પેજ મા રાખો)</span></span>
+                    </label>
+                </div>
 
-                        <!-- Checkbox 2: Fit to page (Gujarati note) -->
-                        <label class="flex items-start gap-2.5 text-sm font-medium text-slate-800 cursor-pointer select-none">
-                            <input type="checkbox" id="fit_to_page" name="fit_to_page" value="1"
-                                class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer mt-0.5">
-                            <span class="leading-tight">
-                                Fit to page <span class="text-xs text-slate-500">(કોઈ પણ સંજોગોમા એક જ પેજ મા રાખો)</span>
-                            </span>
-                        </label>
-                    </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="submit" id="btnDirectPrint" class="primary-button inline-flex items-center gap-1.5">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Print</span>
+                    </button>
+                    <button type="button" id="btnLivePreview" class="secondary-button inline-flex items-center gap-1.5">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Preview Online</span>
+                    </button>
+                </div>
 
-                    <!-- 4. Print Action Buttons -->
-                    <div class="pt-2 flex items-center gap-3">
-                        <button type="submit" id="btnDirectPrint"
-                            class="inline-flex items-center justify-center rounded-md bg-[#1877f2] hover:bg-blue-600 text-white font-bold px-6 py-2 text-sm shadow-sm transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-200">
-                            Print
-                        </button>
-                        <button type="button" id="btnLivePreview"
-                            class="secondary-button text-xs py-2 px-4 border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 flex items-center gap-1.5">
-                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-                                <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
-                            </svg>
-                            <span>Preview Online</span>
-                        </button>
-                    </div>
-
-                    <!-- 5. Instructions Note Box (Exact text from screenshot) -->
-                    <div class="pt-4 border-t border-slate-100 text-xs text-slate-700 space-y-2.5 leading-relaxed bg-slate-50/60 -mx-6 -mb-6 p-5 sm:-mx-7 sm:-mb-7 sm:p-6 border-b-0">
-                        <p class="text-slate-800 font-medium">
-                            જો Approval No. બોક્સમાં, letter numbers પ્રિન્ટ ના થયા હોય તો ડિવિજન માંથી પાર્ટી એન્ટ્રી કરતી વખતે એન્ટર કરવાના રહી ગયા હશે, તેમને જાણ કરો અને પાર્ટી એડિટ કરવાનું કહો ('Division Finance System' માંથી 'Entry' માં 'Party Registration').
-                        </p>
-                        <p class="text-slate-600">
-                            In Approval No. box, if letter numbers are not printed, then ask division to write letter numbers using 'Party Registration' menu of 'Division Finance System'.
-                        </p>
-                    </div>
-                </form>
-            </div>
+                <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900 space-y-2">
+                    <p class="font-semibold">
+                        જો Approval No. બોક્સમાં, letter numbers પ્રિન્ટ ના થયા હોય તો ડિવિજન માંથી પાર્ટી એન્ટ્રી કરતી વખતે એન્ટર કરવાના રહી ગયા હશે, તેમને જાણ કરો અને પાર્ટી એડિટ કરવાનું કહો ('Division Finance System' માંથી 'Entry' માં 'Party Registration').
+                    </p>
+                    <p class="text-amber-800">
+                        In Approval No. box, if letter numbers are not printed, then ask division to write letter numbers using 'Party Registration' menu of 'Division Finance System'.
+                    </p>
+                </div>
+            </form>
         </section>
 
         <!-- Section 2: Online Live Voucher Preview Container -->

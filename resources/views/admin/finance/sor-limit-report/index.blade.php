@@ -1,63 +1,19 @@
 <x-layouts.admin title="SOR Limit Report | Forest Inventory" heading="SOR Limit Report" subheading="Range Finance System - Schedule of Rates (SOR) Limit Verification & Expenditure Monitoring">
-    <style>
-        .maroon-border-field {
-            border: 2px solid #5c0606 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .maroon-border-field:focus {
-            border-color: #38bdf8 !important;
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
-            outline: none !important;
-        }
-        .maroon-select {
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23334155' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") !important;
-            background-position: right 0.75rem center !important;
-            background-repeat: no-repeat !important;
-            background-size: 1.25em 1.25em !important;
-            padding-right: 2.25rem !important;
-        }
-        .blue-border-field {
-            border: 2px solid #90bdf8 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .blue-border-field:focus {
-            border-color: #2563eb !important;
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25) !important;
-            outline: none !important;
-        }
-        .gray-readonly-field {
-            background-color: #e9ecef !important;
-            border: 1px solid #ced4da !important;
-            border-radius: 0.375rem !important;
-            color: #495057 !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            width: 100% !important;
-            min-height: 2.5rem !important;
-        }
-    </style>
-
     <div class="space-y-6" id="sorLimitReportModule"
         data-filters-url="{{ route('finance.sor-limit-report.filters') }}"
         data-preview-url="{{ route('finance.sor-limit-report.preview') }}"
         data-print-url="{{ route('finance.sor-limit-report.print') }}"
         data-export-url="{{ route('finance.sor-limit-report.export') }}">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                {{ auth()->user()->name }}
+            </span>
+        </div>
 
         @if(session('status'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between shadow-sm">
@@ -105,7 +61,7 @@
                             <label for="budgetCodeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                 Budget Code / Scheme <span class="text-rose-500">*</span>
                             </label>
-                            <select id="budgetCodeSelect" name="budget_code" class="maroon-border-field maroon-select">
+                            <select id="budgetCodeSelect" name="budget_code" class="form-select">
                                 <option value="">All Budget Codes (બધા બજેટ કોડ)</option>
                                 @foreach($budgetCodes as $b)
                                     <option value="{{ $b->budget_code }}" @selected($selectedBudget === $b->budget_code) data-scheme="{{ $b->scheme }}">
@@ -121,7 +77,7 @@
                                 <label for="monthSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                     Month (માસ)
                                 </label>
-                                <select id="monthSelect" name="month" class="maroon-border-field maroon-select">
+                                <select id="monthSelect" name="month" class="form-select">
                                     <option value="">All Months</option>
                                     @foreach($months as $m)
                                         <option value="{{ $m }}" @selected($selectedMonth === $m)>{{ $m }}</option>
@@ -132,7 +88,7 @@
                                 <label for="yearInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                     Fin. Year (વર્ષ)
                                 </label>
-                                <input type="text" id="yearInput" name="year" value="{{ $selectedYear }}" readonly title="Follows the financial year selected in the header" class="maroon-border-field" placeholder="2026-27">
+                                <input type="text" id="yearInput" name="year" value="{{ $selectedYear }}" readonly title="Follows the financial year selected in the header" class="form-input bg-slate-100 cursor-not-allowed" placeholder="2026-27">
                             </div>
                         </div>
 
@@ -141,7 +97,7 @@
                             <label for="roundSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                 Round (રાઉન્ડ)
                             </label>
-                            <select id="roundSelect" name="round" class="maroon-border-field maroon-select">
+                            <select id="roundSelect" name="round" class="form-select">
                                 <option value="">All Rounds (બધા રાઉન્ડ)</option>
                                 @foreach(array_keys($locationHierarchy) as $r)
                                     <option value="{{ $r }}" @selected($selectedRound === $r)>{{ $r }}</option>
@@ -154,7 +110,7 @@
                             <label for="beatSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                 Beat (બીટ)
                             </label>
-                            <select id="beatSelect" name="beat" class="maroon-border-field maroon-select">
+                            <select id="beatSelect" name="beat" class="form-select">
                                 <option value="">All Beats (બધી બીટ)</option>
                             </select>
                         </div>
@@ -164,7 +120,7 @@
                             <label for="placeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                 Plantation Site / Place (સ્થળ)
                             </label>
-                            <select id="placeSelect" name="place" class="maroon-border-field maroon-select">
+                            <select id="placeSelect" name="place" class="form-select">
                                 <option value="">All Plantation Sites (બધા સ્થળો)</option>
                             </select>
                         </div>
@@ -174,7 +130,7 @@
                             <label for="sorCodeSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                                 SOR Item / Operation (કામગીરી કોડ)
                             </label>
-                            <select id="sorCodeSelect" name="sor_code" class="maroon-border-field maroon-select">
+                            <select id="sorCodeSelect" name="sor_code" class="form-select">
                                 <option value="">All SOR Operations (બધી કામગીરી)</option>
                                 @foreach($sorList as $sor)
                                     <option value="{{ $sor['code'] }}" @selected($selectedSorCode === $sor['code'])>

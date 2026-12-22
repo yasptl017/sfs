@@ -1,60 +1,18 @@
 <x-layouts.admin title="Abstract Print | Forest Inventory" heading="Abstract Print" subheading="Range Finance System - Monthly Docket & Voucher Abstract Generation">
-    <style>
-        .maroon-border-field {
-            border: 2px solid #5c0606 !important;
-            border-radius: 0.375rem !important;
-            color: #0f172a !important;
-            background-color: #ffffff !important;
-            padding: 0.55rem 0.75rem !important;
-            font-size: 0.925rem !important;
-            font-weight: 600 !important;
-            transition: all 0.15s ease-in-out !important;
-            width: 100% !important;
-        }
-        .maroon-border-field:focus {
-            border-color: #38bdf8 !important;
-            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25) !important;
-            outline: none !important;
-        }
-        .maroon-select {
-            appearance: none !important;
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23334155' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") !important;
-            background-position: right 0.75rem center !important;
-            background-repeat: no-repeat !important;
-            background-size: 1.25em 1.25em !important;
-            padding-right: 2.25rem !important;
-        }
-        .cyan-callout-box {
-            background-color: #00c5ff !important;
-            color: #0c4a6e !important;
-            font-weight: 700 !important;
-            font-size: 0.78rem !important;
-            line-height: 1.35 !important;
-            padding: 0.65rem 0.75rem !important;
-            border-radius: 0.125rem !important;
-        }
-        .cyan-print-btn {
-            background-color: #00c5ff !important;
-            color: #0f172a !important;
-            font-weight: 700 !important;
-            font-size: 0.875rem !important;
-            padding: 0.45rem 1.75rem !important;
-            border-radius: 0.375rem !important;
-            transition: all 0.15s ease-in-out !important;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-        }
-        .cyan-print-btn:hover {
-            background-color: #00b0e6 !important;
-        }
-    </style>
-
     <div class="space-y-6" id="abstractPrintModule"
         data-dockets-url="{{ route('finance.abstract-print.dockets') }}"
         data-preview-url="{{ route('finance.abstract-print.preview') }}"
         data-print-url="{{ route('finance.abstract-print.print') }}">
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <a class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-900" href="{{ route('reports.index') }}">
+                <span aria-hidden="true">&larr;</span> Reports &amp; Statements
+            </a>
+            <span class="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+                <span class="h-2 w-2 rounded-full bg-emerald-600"></span>
+                {{ auth()->user()->name }}
+            </span>
+        </div>
 
         @if(session('status'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 flex items-center justify-between shadow-sm">
@@ -70,68 +28,56 @@
 
         <div id="abstractAlertBox" class="hidden rounded-lg border px-4 py-3 text-sm font-semibold shadow-sm"></div>
 
-        <!-- Section 1: Main "Abstract Print:" Form Card (Exact Match to Reference Image) -->
-        <section class="max-w-xs sm:max-w-sm mx-auto">
-            <div class="rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden transition-all">
-                <!-- Header -->
-                <div class="flex items-center justify-between px-5 py-4 bg-slate-50/80 border-b border-slate-100">
-                    <h2 class="text-base font-bold text-slate-800 tracking-tight">
-                        Abstract Print:
-                    </h2>
-                    <button type="button" id="closeAbstractFormBtn" title="Close" class="text-slate-500 hover:text-slate-800 text-xl font-bold transition-colors focus:outline-none leading-none">
-                        ✕
-                    </button>
-                </div>
-
-                <!-- Form Body -->
-                <form id="abstractPrintForm" method="GET" action="{{ route('finance.abstract-print.print') }}" target="_blank" class="p-5 sm:p-6 space-y-4">
-                    <input type="hidden" name="mode" id="printModeInput" value="detailed">
-
-                    <!-- 1. Month -->
+        <!-- Section 1: Abstract Print control card -->
+        <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div class="flex flex-col gap-4 border-b border-slate-200 bg-gradient-to-r from-emerald-50 via-white to-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div class="flex items-start gap-3">
+                    <span class="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-emerald-100 bg-white text-emerald-700 shadow-sm">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v6h6M10 12h6M10 16h6M10 8h2"/></svg>
+                    </span>
                     <div>
-                        <label for="month" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Month
-                        </label>
-                        <select id="month" name="month" required class="maroon-border-field maroon-select cursor-pointer">
+                        <h2 class="text-lg font-bold text-slate-950">Monthly docket abstract</h2>
+                        <p class="mt-1 max-w-2xl text-sm leading-5 text-slate-600">Choose a month and docket, then print the detailed or summary abstract. Reports open in a new tab.</p>
+                    </div>
+                </div>
+                <button type="button" id="closeAbstractFormBtn" class="secondary-button shrink-0 self-start text-xs sm:self-auto">Reset</button>
+            </div>
+
+            <form id="abstractPrintForm" method="GET" action="{{ route('finance.abstract-print.print') }}" target="_blank" class="space-y-6 p-5 sm:p-6">
+                <input type="hidden" name="mode" id="printModeInput" value="detailed">
+
+                <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 md:grid-cols-2">
+                    <div>
+                        <label for="month" class="form-label">Month</label>
+                        <select id="month" name="month" required class="form-select">
                             @foreach($months as $m)
                                 <option value="{{ $m }}" @selected($selectedMonth === $m)>{{ $m }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <!-- 2. Docket No. -->
                     <div>
-                        <label for="docket_no" class="block text-sm font-semibold text-slate-800 mb-1.5">
-                            Docket No.
-                        </label>
+                        <label for="docket_no" class="form-label">Docket No.</label>
                         <input type="text" id="docket_no" name="docket_no"
-                            value="{{ $docketNo }}"
-                            placeholder=""
-                            class="maroon-border-field">
+                            value="{{ $docketNo }}" placeholder="e.g. 12" class="form-input">
                     </div>
+                </div>
 
-                    <!-- 3. Primary Button: Print (with Rate and Quantity) -->
-                    <div class="pt-1">
-                        <button type="button" id="btnPrintDetailed"
-                            class="w-full inline-flex items-center justify-center rounded-md bg-[#1877f2] hover:bg-blue-600 text-white font-bold py-2.5 px-4 text-xs sm:text-sm shadow-sm transition-all active:scale-95 focus:outline-none focus:ring-4 focus:ring-blue-200">
-                            Print (with Rate and Quantity)
-                        </button>
-                    </div>
+                <div class="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs font-medium leading-relaxed text-sky-900">
+                    <strong class="font-semibold">Detailed abstract</strong> includes plot area, rate, quantity and work dates. Use <strong class="font-semibold">Summary</strong> for the general abstract only.
+                </div>
 
-                    <!-- 4. Cyan Callout Highlight Note -->
-                    <div class="cyan-callout-box">
-                        To print, the detailed Abstract with plot area, Rate, Quantity and work dates, then click above button
-                    </div>
-
-                    <!-- 5. Secondary Button: Print (General / Summary Abstract) -->
-                    <div>
-                        <button type="button" id="btnPrintSummary"
-                            class="cyan-print-btn active:scale-95 focus:outline-none focus:ring-4 focus:ring-cyan-200">
-                            Print
-                        </button>
-                    </div>
-                </form>
-            </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button type="button" id="btnPrintDetailed" class="primary-button inline-flex items-center gap-1.5">
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0H7v3h6V4zm0 8H7v4h6v-4z" clip-rule="evenodd" />
+                        </svg>
+                        <span>Print detailed (Rate &amp; Quantity)</span>
+                    </button>
+                    <button type="button" id="btnPrintSummary" class="secondary-button inline-flex items-center gap-1.5">
+                        <span>Print summary</span>
+                    </button>
+                </div>
+            </form>
         </section>
 
         <!-- Section 2: Online Live Abstract Preview Section -->
