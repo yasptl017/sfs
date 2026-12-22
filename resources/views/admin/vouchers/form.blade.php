@@ -72,8 +72,8 @@
         <section class="rounded-lg border border-emerald-100 bg-white shadow-sm">
             <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">Voucher</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
-                <div><label class="form-label">Sr. No.</label><input class="form-input bg-slate-50" value="{{ $next }}" readonly></div>
-                <div><label class="form-label">Entry type</label><input class="form-input bg-slate-50" value="{{ $label }}" readonly></div>
+                <div><label class="form-label" for="v_sr_no">Sr. No.</label><input id="v_sr_no" class="form-input bg-slate-50" value="{{ $next }}" readonly></div>
+                <div><label class="form-label" for="v_entry_type_label">Entry type</label><input id="v_entry_type_label" class="form-input bg-slate-50" value="{{ $label }}" readonly></div>
                 <div><label class="form-label" for="v_entry_month">Entry month *</label>
                     <select id="v_entry_month" name="v[entry_month]" class="form-select" required><option value="">Choose...</option>@foreach($months as $m)<option @selected($value('entry_month') === $m)>{{ $m }}</option>@endforeach</select></div>
                 {!! $field('docket_no', 'Docket No.', 'number') !!}
@@ -100,7 +100,7 @@
                 @else
                     {!! $field('tender_code', 'Tender code') !!}
                 @endif
-                <div class="md:col-span-2 xl:col-span-2"><label class="form-label">Scheme / class / model / scheme year (from budget code)</label><input id="budgetInfo" class="form-input bg-slate-50" readonly></div>
+                <div class="md:col-span-2 xl:col-span-2"><label class="form-label" for="budgetInfo">Scheme / class / model / scheme year (from budget code)</label><input id="budgetInfo" class="form-input bg-slate-50" readonly></div>
             </div>
         </section>
 
@@ -125,7 +125,7 @@
         </section>
 
         <section id="voucherPayee" class="scroll-mt-20 rounded-lg border border-emerald-100 bg-white shadow-sm">
-            <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">{{ $isBene ? 'Beneficiary &amp; bank' : ($isDw ? 'D.Wager &amp; bank' : 'Party &amp; bank') }}</h2></div>
+            <div class="border-b border-emerald-100 px-5 py-3"><h2 class="text-base font-semibold text-slate-950">{{ $isBene ? 'Beneficiary & bank' : ($isDw ? 'D.Wager & bank' : 'Party & bank') }}</h2></div>
             <div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                 <div class="md:col-span-2 xl:col-span-4"><label class="form-label" for="picker">Pick from the register (fills the fields below)</label>
                     <select id="picker" class="form-select"><option value="">Choose...</option></select></div>

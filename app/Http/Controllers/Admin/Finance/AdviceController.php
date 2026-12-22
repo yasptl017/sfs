@@ -97,10 +97,10 @@ class AdviceController extends Controller
 
         $q->orderBy('range_id')->orderBy('entry_type')->orderBy('serial_number');
         \App\Support\ListTools::sort($q, $request, ['range' => fn ($q, $d) => $q->orderBy(User::select('name')->whereColumn('users.id', 'vouchers.range_id'), $d), 'type' => ['entry_type', 'serial_number'],
-            'sr' => 'serial_number', 'month' => 'entry_month', 'budget' => 'budget_code', 'party' => 'party_name', 'mode' => 'payment_mode', 'payable' => 'payable_total_amount', 'net' => 'net_amount']);
+            'sr' => 'serial_number', 'bill_no' => 'bill_no', 'month' => 'entry_month', 'budget' => 'budget_code', 'party' => 'party_name', 'mode' => 'payment_mode', 'payable' => 'payable_total_amount', 'net' => 'net_amount']);
         if ($format = \App\Support\ListTools::exportFormat($request)) {
             return \App\Support\ListTools::export($format, $receiveMode ? 'Vouchers not yet received' : 'Vouchers ready for an advice', [
-                ['Range', fn ($v) => $v->range?->name], ['Entry type', 'entry_type'], ['Sr. no.', 'serial_number', 'number'], ['Month', 'entry_month'], ['Budget code', 'budget_code'],
+                ['Range', fn ($v) => $v->range?->name], ['Entry type', 'entry_type'], ['Sr. no.', 'serial_number', 'number'], ['Bill no.', 'bill_no'], ['Month', 'entry_month'], ['Budget code', 'budget_code'],
                 ['Party', 'party_name'], ['Payment mode', 'payment_mode'], ['Payable', 'payable_total_amount', 'money'], ['Net', 'net_amount', 'money'],
             ], $q->lazy(1000), \App\Support\ListTools::filterLines($request, ['range_id' => 'Range id', 'payment_mode' => 'Payment mode', 'entry_type' => 'Entry type']));
         }

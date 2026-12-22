@@ -1,7 +1,6 @@
 <x-layouts.admin title="Allotment to Range | Forest Inventory" heading="Allotment to Range" subheading="Distribute division allotments across ranges">
     <form class="space-y-5" method="POST" action="{{ route('division.allotments-to-range.store') }}" data-allotment-to-range-form data-details-url="{{ url('division/allotment-to-range/budget-details') }}">
         @csrf
-        @if(session('status'))<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{{ session('status') }}</div>@endif
         <section class="rounded-lg border border-emerald-100 bg-white shadow-sm"><div class="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-6">
             <div><label class="form-label" for="budget_code_id">Budget Code</label><select id="budget_code_id" class="form-select" name="budget_code_id" required data-range-budget-code><option value="" selected disabled>Choose...</option>@foreach($budgetCodes as $budgetCode)<option value="{{ $budgetCode->id }}">{{ $budgetCode->budget_code }}</option>@endforeach</select></div>
             <div><label class="form-label">Rate</label><input class="form-input bg-slate-50" readonly data-budget-rate></div><div><label class="form-label">Target</label><input class="form-input bg-slate-50" readonly data-budget-target></div>

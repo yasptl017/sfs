@@ -231,4 +231,41 @@ class MonthlyReportTest extends TestCase
         $this->assertStringContainsString('id="dynamic_select" name="bill_types[]"', $html);   // it was name="items[]", which Print / PDF / Excel never read - every bill type was always included
         $this->assertStringContainsString("'schemes[]'", $html);                                 // SNA switches the box to the scheme list the server reads
     }
+
+    public function test_january_preview_uses_next_calendar_year_and_flags_approved_bills_missing_d36_rows(): void
+    {
+        $div = User::factory()->create(['role' => 'division']);
+        $range = User::factory()->create(['role' => 'range', 'division_id' => $div->id]);
+        Voucher::create([
+            'financial_year_id' => CurrentFinancialYear::id(), 'range_id' => $range->id, 'entry_type' => 'Tender Entry', 'serial_number' => 1, 'budget_code' => 'NOHEAD',
+            'scheme' => '02- Divisional', 'party_name' => 'No Head Party', 'payable_total_amount' => 1500, 'total_deduction' => 0, 'net_amount' => 1500,
+            'payment_mode' => 'IFMS', 'ifms_bill_type' => 'Simple Receipt', 'advice_no' => 91, 'advice_date' => '2027-01-10', 'bill_register_no' => '91/2026-27',
+            'treasury_status' => 'Approved', 'treasury_approval_date' => '2027-01-15', 'treasury_approval_month' => 'Jan', 'treasury_voucher_no' => '91',
+        ]);
+
+        $preview = $this->actingAs($div)->postJson(route('division.monthly-reports.preview'), [
+            'month' => 'Jan',
+            'payment_mode' => 'IFMS',
+            'bill_types' => ['Simple Receipt'],
+            'report_type' => 'form_53_abstract',
+        ])->assertOk();
+
+        $preview->assertJsonPath('data.month_year', '2027')
+            ->assertJsonPath('data.totals.count', 1)
+            ->assertJsonPath('data.d36_sections.demands', []);
+
+        $this->actingAs($div)->get(route('division.monthly-reports.print', [
+            'month' => 'Jan',
+            'payment_mode' => 'IFMS',
+            'bill_types' => ['Simple Receipt'],
+            'report_type' => 'form_53_abstract',
+        ]))->assertOk()->assertSee('Jan-2027');
+
+        $this->actingAs($div)->get(route('division.monthly-reports.index'))
+            ->assertOk()
+            ->assertSee('id="snaScope"', false)
+            ->assertSee('id="previewStatus"', false)
+            ->assertSee('data.month_year', false)
+            ->assertSee('Approved bills exist but no D-36 rows were found. Check the budget codes and operating heads with Division.');
+    }
 }

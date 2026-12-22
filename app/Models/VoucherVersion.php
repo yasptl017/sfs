@@ -27,6 +27,8 @@ class VoucherVersion extends Model
             'division_workbook_snapshot' => 'Division workbook (6 Nov 2026)',
             'before_edit' => 'Before edit on '.$this->created_at?->format('d-m-Y H:i'),
             'deleted' => 'Deleted on '.$this->created_at?->format('d-m-Y H:i'),
+            'acf:approved' => 'ACF verified on '.$this->created_at?->format('d-m-Y H:i'),
+            'acf:rejected' => 'ACF rejected on '.$this->created_at?->format('d-m-Y H:i'),
             default => str_starts_with((string) $this->version_kind, 'advice:') ? 'Division processing ('.str_replace('_', ' ', substr($this->version_kind, 7)).') on '.$this->created_at?->format('d-m-Y H:i') : $this->version_kind,
         };
     }

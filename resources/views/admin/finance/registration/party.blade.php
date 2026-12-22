@@ -95,7 +95,7 @@
             <div class="grid gap-4 p-5 md:grid-cols-2">
                 <div>
                     <label class="form-label" for="BankName">Bank Name *</label>
-                    <select class="form-select" aria-label="BankName" id="BankName" name="bank_name" required data-party-field>
+                    <select class="form-select" id="BankName" name="bank_name" required data-party-field>
                         <option value="" @selected(blank($field('bank_name'))) disabled>Choose...</option>
                         @foreach($banks as $bank)
                             <option @selected($field('bank_name') === $bank)>{{ $bank }}</option>

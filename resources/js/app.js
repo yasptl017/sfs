@@ -125,6 +125,11 @@ if (partyForm) {
                 return;
             }
 
+            if (field.tagName === 'SELECT' && field.options[0]?.value === '') {
+                field.selectedIndex = 0;
+                return;
+            }
+
             field.value = '';
         });
 
@@ -497,6 +502,11 @@ if (divisionPartyForm) {
                 return;
             }
 
+            if (field.tagName === 'SELECT' && field.options[0]?.value === '') {
+                field.selectedIndex = 0;
+                return;
+            }
+
             field.value = '';
         });
 
@@ -777,6 +787,11 @@ function initVoucherForm(form, options) {
     const clearForm = (nextSerial = serialField.value) => {
         fields.forEach((field) => {
             field.disabled = false;
+            if (field.tagName === 'SELECT' && field.options[0]?.value === '') {
+                field.selectedIndex = 0;
+                return;
+            }
+
             field.value = '';
         });
 
@@ -1074,6 +1089,11 @@ function initBeneficiaryEntryForm(form, options) {
     const clearForm = (nextSerial = serialField.value) => {
         fields.forEach((field) => {
             field.disabled = false;
+            if (field.tagName === 'SELECT' && field.options[0]?.value === '') {
+                field.selectedIndex = 0;
+                return;
+            }
+
             field.value = '';
         });
 

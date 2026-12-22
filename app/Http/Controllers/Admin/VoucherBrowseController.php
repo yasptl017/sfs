@@ -148,10 +148,15 @@ class VoucherBrowseController extends Controller
                 if ($h === 'Item Details' || ! isset($columns[$h])) {
                     continue;
                 }
+                $older = $this->display($h, $columns[$h], $this->rawOlder($v->olderValue($h), $columns[$h][1])) ?? '-';
+                $live = $this->display($h, $columns[$h], $voucher->{$columns[$h][0]}) ?? '-';
+                if ($older === $live) {
+                    continue;
+                }
                 $changes[] = [
                     'field' => $h,
-                    'older' => $this->display($h, $columns[$h], $this->rawOlder($v->olderValue($h), $columns[$h][1])) ?? '-',
-                    'live' => $this->display($h, $columns[$h], $voucher->{$columns[$h][0]}) ?? '-',
+                    'older' => $older,
+                    'live' => $live,
                 ];
             }
 

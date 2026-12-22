@@ -122,11 +122,12 @@
                 <div class="divide-y divide-emerald-50">
                     @foreach($versions as $row)
                         @php($v = $row['version'])
-                        <details class="overflow-x-auto px-5 py-3" @if(count($row['changes']) && count($row['changes']) <= 6) open @endif>
+                        @php($diffCount = count($row['changes']) + ($row['itemsChanged'] ? 1 : 0))
+                        <details class="overflow-x-auto px-5 py-3" @if($diffCount && $diffCount <= 6) open @endif>
                             <summary class="cursor-pointer text-sm font-semibold text-slate-800">
                                 {{ $v->kind_label }}
-                                @if($v->differs_from_live)<span class="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{{ count($v->diff_fields ?? []) }} field(s) differ</span>
-                                @else<span class="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">identical</span>@endif
+                                @if($diffCount > 0)<span class="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">{{ $diffCount }} field(s) differ</span>
+                                @elseif(! $v->differs_from_live)<span class="ml-2 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">identical</span>@endif
                             </summary>
                             @if($row['changes'])
                                 <table class="data-table compact-data-table mt-3">

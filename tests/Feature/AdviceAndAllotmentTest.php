@@ -275,6 +275,55 @@ class AdviceAndAllotmentTest extends TestCase
         $this->assertSame('Received', $b->received_at_division, 'deleting an advice returns vouchers to "ready to process", not "not received"');
     }
 
+    public function test_treasury_query_and_approval_clear_stale_details_on_the_advice(): void
+    {
+        $v = $this->voucher($this->rangeA, ['advice_no' => 15, 'ifms_bill_type' => 'Simple Receipt']);
+
+        $this->actingAs($this->division)->get(route('division.advices.show', 15))
+            ->assertOk()
+            ->assertSee('id="treasuryResult"', false)
+            ->assertSee('id="treasuryHint"', false);
+
+        $this->put(route('division.advices.treasury', 15), [
+            'treasury_status' => 'Query',
+            'treasury_return_date' => '2026-07-05',
+            'treasury_return_reason' => 'Bill register mismatch',
+        ])->assertRedirect();
+
+        $v->refresh();
+        $this->assertSame('Query', $v->treasury_status);
+        $this->assertSame('Bill register mismatch', $v->treasury_return_reason);
+        $this->assertNull($v->treasury_voucher_no);
+        $this->assertNull($v->treasury_approval_date);
+
+        $this->put(route('division.advices.treasury', 15), [
+            'treasury_status' => 'Approved',
+            'treasury_voucher_no' => 'TV-15',
+            'treasury_approval_date' => '2026-07-12',
+            'epayment_code' => 'EP-15',
+            'utr_no' => 'UTR-15',
+        ])->assertRedirect();
+
+        $v->refresh();
+        $this->assertSame('Approved', $v->treasury_status);
+        $this->assertSame('TV-15', $v->treasury_voucher_no);
+        $this->assertSame('EP-15', $v->epayment_code);
+        $this->assertSame('UTR-15', $v->utr_no);
+        $this->assertNull($v->treasury_return_date);
+        $this->assertNull($v->treasury_return_reason);
+
+        $this->put(route('division.advices.treasury', 15), ['treasury_status' => 'Pending'])->assertRedirect();
+
+        $v->refresh();
+        $this->assertSame('Pending', $v->treasury_status);
+        $this->assertNull($v->treasury_voucher_no);
+        $this->assertNull($v->treasury_approval_date);
+        $this->assertNull($v->epayment_code);
+        $this->assertNull($v->utr_no);
+        $this->assertNull($v->treasury_return_date);
+        $this->assertNull($v->treasury_return_reason);
+    }
+
     // ---------------------------------------------------------------- registers
     public function test_registers_are_scoped_by_role(): void
     {
